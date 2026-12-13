@@ -180,7 +180,7 @@ export default async function OrderConfirmationPage({
           )}
           {order.shippingMethod === "express" && (
             <p className="mb-3 font-body text-xs text-muted">
-              Expedited delivery to the US takes under a week once your order is printed.
+              Express delivery to the US takes under a week once your order is printed.
               {(order.items ?? []).some((item) => item.illustrationMode === "designer")
                 ? ` ${EXPRESS_DESIGNER_NOTE}`
                 : ""}

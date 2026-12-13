@@ -4,17 +4,16 @@ export const STANDARD_SHIPPING_CENTS = 599
 const EXPRESS_SHIPPING_CENTS = 1299
 
 const STANDARD_SHIPPING_LABEL = 'Standard shipping'
-const EXPRESS_SHIPPING_LABEL = 'Expedited shipping'
-const EXPRESS_CHECKOUT_LABEL = 'Expedited (under 1 week) – US only'
+const EXPRESS_SHIPPING_LABEL = 'Express shipping'
 
 export const STANDARD_SHIPPING_ESTIMATE = 'About 1–2 weeks'
-export const EXPRESS_SHIPPING_ESTIMATE = '3–6 business days'
+export const EXPRESS_SHIPPING_ESTIMATE = 'Under 1 week · 3–6 business days'
 
 export const EXPRESS_SHIPPING_COUNTRY = 'US'
 const EXPRESS_PRODUCT_TYPE = 't-shirt'
 
 export const EXPRESS_DESIGNER_NOTE =
-  'Designer artwork takes 1–2 days before printing starts, on top of the expedited delivery time.'
+  'Designer artwork takes 1–2 days before printing starts, on top of the express delivery time.'
 
 export function isShippingMethod(value: unknown): value is ShippingMethod {
   return value === 'standard' || value === 'express'
@@ -26,10 +25,6 @@ export function shippingCents(method: ShippingMethod) {
 
 export function shippingLabel(method: ShippingMethod) {
   return method === 'express' ? EXPRESS_SHIPPING_LABEL : STANDARD_SHIPPING_LABEL
-}
-
-export function checkoutShippingLabel(method: ShippingMethod) {
-  return method === 'express' ? EXPRESS_CHECKOUT_LABEL : STANDARD_SHIPPING_LABEL
 }
 
 export function isExpressEligible(productTypes: string[]) {

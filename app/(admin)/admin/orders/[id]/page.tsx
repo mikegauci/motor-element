@@ -256,7 +256,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
             {order.externalOrderId ? ` #${order.externalOrderId}` : ""}
           </StatusBadge>
           {order.shippingMethod === "express" && (
-            <StatusBadge tone="attention">Expedited shipping</StatusBadge>
+            <StatusBadge tone="attention">Express shipping</StatusBadge>
           )}
           <span>{formatDateTime(order.createdAt)}</span>
           <span className="font-mono text-xs">{order.id}</span>

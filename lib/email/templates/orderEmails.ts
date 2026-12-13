@@ -116,8 +116,8 @@ function expressNote(data: OrderEmailData) {
   if (data.shipping?.method !== 'express') return null
   const designer = data.items.some((item) => item.designer)
   return designer
-    ? `You chose expedited shipping, so delivery takes under a week once your order is printed. ${EXPRESS_DESIGNER_NOTE}`
-    : 'You chose expedited shipping, so your order should arrive in under a week.'
+    ? `You chose express shipping, so delivery takes under a week once your order is printed. ${EXPRESS_DESIGNER_NOTE}`
+    : 'You chose express shipping, so your order should arrive in under a week.'
 }
 
 function addressLines(address: OrderShippingAddress) {
