@@ -105,17 +105,36 @@ async function buildPrintifyOrderPayload(
   };
 }
 
-export async function submitOrder(
-  order: Order
-): Promise<{ printifyOrderId: string | null; payload: PrintifyOrderPayload }> {
+async function createWithExpressFallback(
+  payload: PrintifyOrderPayload
+): Promise<{ printifyOrderId: string; payload: PrintifyOrderPayload; expressRejected: string | null }> {
+  try {
+    const printifyOrder = await createPrintifyOrder(payload);
+    return { printifyOrderId: printifyOrder.id, payload, expressRejected: null };
+  } catch (error) {
+    if (payload.shippingMethod !== PRINTIFY_SHIPPING_METHOD.express) throw error;
+    const standardPayload = { ...payload, shippingMethod: PRINTIFY_SHIPPING_METHOD.standard };
+    const printifyOrder = await createPrintifyOrder(standardPayload);
+    return {
+      printifyOrderId: printifyOrder.id,
+      payload: standardPayload,
+      expressRejected: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+export async function submitOrder(order: Order): Promise<{
+  printifyOrderId: string | null;
+  payload: PrintifyOrderPayload;
+  expressRejected: string | null;
+}> {
   try {
     const payload = await buildPrintifyOrderPayload(order);
     if (isPrintifyDryRun()) {
       console.log("[printify] dry run, not submitting", JSON.stringify(payload));
-      return { printifyOrderId: null, payload };
+      return { printifyOrderId: null, payload, expressRejected: null };
     }
-    const printifyOrder = await createPrintifyOrder(payload);
-    return { printifyOrderId: printifyOrder.id, payload };
+    return await createWithExpressFallback(payload);
   } catch (error) {
     await captureServerError(error, "printify_submit", {
       orderId: order.id,
