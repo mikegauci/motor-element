@@ -13,6 +13,7 @@ import {
 import { isPrintifyCancellable } from "@/lib/printify/helpers";
 import { isPrintifyDryRun } from "@/lib/printify/client";
 import { downloadFileSource } from "@/lib/shop/downloadArtwork";
+import { shippingLabel } from "@/lib/shop/shipping";
 import {
   getPaymentRefundState,
   stripeDashboardUrl,
@@ -254,6 +255,9 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
             {order.channel}
             {order.externalOrderId ? ` #${order.externalOrderId}` : ""}
           </StatusBadge>
+          {order.shippingMethod === "express" && (
+            <StatusBadge tone="attention">Express shipping</StatusBadge>
+          )}
           <span>{formatDateTime(order.createdAt)}</span>
           <span className="font-mono text-xs">{order.id}</span>
         </span>
@@ -312,6 +316,11 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
 
           <Panel title="Payment">
             <Row label="Order total">{formatCents(order.total)}</Row>
+            {order.channel === "web" && (
+              <Row label="Shipping">
+                {shippingLabel(order.shippingMethod)} · {formatCents(order.amountShipping)}
+              </Row>
+            )}
             {order.amountDiscount > 0 && (
               <Row label="Discount">
                 −{formatCents(order.amountDiscount)}

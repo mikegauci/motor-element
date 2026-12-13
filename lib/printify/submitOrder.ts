@@ -1,6 +1,7 @@
 import { getFulfillmentPrintAreas } from "@/lib/supabase/queries/catalog";
 import type { Order, OrderItem, OrderShippingAddress } from "@/types/order";
 import {
+  PRINTIFY_SHIPPING_METHOD,
   createPrintifyOrder,
   getPrintifyProductBlueprint,
   type PrintifyAddress,
@@ -9,11 +10,13 @@ import {
 import { buildPrintAreas } from "./printAreas";
 import { isPrintifyDryRun } from "./client";
 import { captureServerError } from "@/lib/observability/server";
+import { EXPRESS_SHIPPING_COUNTRY } from "@/lib/shop/shipping";
 
 type PrintifyOrderPayload = {
   externalId: string;
   lineItems: PrintifyLineItem[];
   address: PrintifyAddress;
+  shippingMethod: number;
 };
 
 function isPrintableItem(item: OrderItem): boolean {
@@ -88,10 +91,17 @@ async function buildPrintifyOrderPayload(
     );
   }
 
+  const express =
+    order.shippingMethod === "express" &&
+    order.shippingAddress.country === EXPRESS_SHIPPING_COUNTRY;
+
   return {
     externalId: order.id,
     lineItems: await Promise.all(items.map(toPrintifyLineItem)),
     address: toPrintifyAddress(order.shippingAddress, order.customerEmail),
+    shippingMethod: express
+      ? PRINTIFY_SHIPPING_METHOD.express
+      : PRINTIFY_SHIPPING_METHOD.standard,
   };
 }
 

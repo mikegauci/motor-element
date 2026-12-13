@@ -12,6 +12,8 @@ export type OrderStatus =
 
 export type OrderChannel = "web" | "etsy" | "manual";
 
+export type OrderShippingMethod = "standard" | "express";
+
 export type IllustrationMode = "ai" | "designer";
 
 export interface OrderItemCustomization {
@@ -94,6 +96,8 @@ export interface Order {
   total: number;
   amountDiscount: number;
   discountCode: string | null;
+  shippingMethod: OrderShippingMethod;
+  amountShipping: number;
   amountRefunded: number;
   marketingOptIn: boolean;
   createdAt: string;

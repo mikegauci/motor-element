@@ -2,6 +2,7 @@ import { sanitizeBriefImageUrl } from '@/lib/email/safeImageUrl'
 import { orderItemDownloadLinks, PAID_ORDER_STATUSES } from '@/lib/shop/downloadArtwork'
 import { getProductsByIds } from '@/lib/supabase/queries/products'
 import type { Order, OrderStatus } from '@/types/order'
+import { shippingLabel } from '@/lib/shop/shipping'
 
 export type CustomerOrderItemView = {
   id: string
@@ -28,6 +29,7 @@ export type CustomerOrderView = {
   shippedAt: string | null
   deliveredAt: string | null
   items: CustomerOrderItemView[]
+  shipping: { label: string; amount: number } | null
   discount: number
   discountCode: string | null
   total: number
@@ -121,6 +123,10 @@ function toView(order: Order, names: Map<string, string>): CustomerOrderView {
         null,
       downloads: isPaid ? orderItemDownloadLinks(item, order.stripeSessionId) : [],
     })),
+    shipping:
+      order.amountShipping > 0 || order.shippingMethod === 'express'
+        ? { label: shippingLabel(order.shippingMethod), amount: order.amountShipping }
+        : null,
     discount: order.amountDiscount,
     discountCode: order.discountCode,
     total: order.total - order.amountDiscount,

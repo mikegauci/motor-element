@@ -20,6 +20,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 
 function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
@@ -202,7 +203,9 @@ export default function CartPage() {
             )}
             <div className="flex justify-between font-body text-sm">
               <span className="text-muted">Shipping</span>
-              <span className="text-white">Calculated at checkout</span>
+              <span className="text-white">
+                From {formatPrice(STANDARD_SHIPPING_CENTS)}
+              </span>
             </div>
           </div>
 

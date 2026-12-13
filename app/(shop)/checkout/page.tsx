@@ -19,6 +19,20 @@ import {
   designerSourceFilesUnits,
   designerPriorityUnits,
 } from "@/lib/shop/designerAddons";
+import {
+  EXPRESS_DESIGNER_NOTE,
+  EXPRESS_SHIPPING_ESTIMATE,
+  STANDARD_SHIPPING_ESTIMATE,
+  isExpressEligible,
+  shippingCents,
+  shippingLabel,
+  type ShippingMethod,
+} from "@/lib/shop/shipping";
+
+const SHIPPING_CHOICES: Array<{ method: ShippingMethod; detail: string }> = [
+  { method: "standard", detail: `${STANDARD_SHIPPING_ESTIMATE} · Ships worldwide` },
+  { method: "express", detail: `${EXPRESS_SHIPPING_ESTIMATE} · US addresses only` },
+];
 
 function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
@@ -91,6 +105,7 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [shippingChoice, setShippingChoice] = useState<ShippingMethod>("standard");
 
   const downloadFee = downloadArtworkFeeCents(items);
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
@@ -99,6 +114,9 @@ export default function CheckoutPage() {
   const priorityFee = designerPriorityFeeCents(items);
   const priorityUnits = designerPriorityUnits(items);
   const hasDesigner = items.some(isDesignerItem);
+  const expressEligible = isExpressEligible(items.map((item) => item.type));
+  const shippingMethod: ShippingMethod = expressEligible ? shippingChoice : "standard";
+  const shippingFee = shippingCents(shippingMethod);
 
   useEffect(() => {
     if (items.length === 0 && !loading) {
@@ -117,6 +135,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           items: items.map(toCheckoutItem),
           marketingOptIn,
+          shippingMethod,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -227,12 +246,60 @@ export default function CheckoutPage() {
               )}
             </div>
 
+            <fieldset className="mt-6 border-t border-border pt-6">
+              <legend className="sr-only">Shipping</legend>
+              <h3 className="font-heading text-xl text-white">SHIPPING</h3>
+              <div className="mt-4 space-y-3">
+                {SHIPPING_CHOICES.filter(
+                  (choice) => choice.method === "standard" || expressEligible
+                ).map((choice) => (
+                  <label
+                    key={choice.method}
+                    className={`flex cursor-pointer items-start justify-between gap-4 border px-4 py-3 ${
+                      shippingMethod === choice.method ? "border-ignition" : "border-border"
+                    }`}
+                  >
+                    <span className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="shipping"
+                        value={choice.method}
+                        checked={shippingMethod === choice.method}
+                        onChange={() => setShippingChoice(choice.method)}
+                        className="mt-1 h-4 w-4 shrink-0 accent-ignition"
+                      />
+                      <span>
+                        <span className="block font-body text-sm text-white">
+                          {shippingLabel(choice.method)}
+                        </span>
+                        <span className="block font-body text-xs text-muted">
+                          {choice.detail}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="font-mono text-sm text-white">
+                      {formatPrice(shippingCents(choice.method))}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {expressEligible ? (
+                shippingMethod === "express" && hasDesigner ? (
+                  <p className="mt-3 font-body text-xs text-muted">{EXPRESS_DESIGNER_NOTE}</p>
+                ) : null
+              ) : (
+                <p className="mt-3 font-body text-xs text-muted">
+                  Express shipping (under 1 week) is available for US orders when every item is a t-shirt.
+                </p>
+              )}
+            </fieldset>
+
             <div className="mt-6 border-t border-border pt-6">
               <div className="flex justify-between font-heading text-xl">
                 <span className="text-white">
                   TOTAL ({totalItems} {totalItems === 1 ? "item" : "items"})
                 </span>
-                <span className="text-white">{formatPrice(totalPrice)}</span>
+                <span className="text-white">{formatPrice(totalPrice + shippingFee)}</span>
               </div>
             </div>
 

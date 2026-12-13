@@ -11,6 +11,7 @@ import type {
   OrderItemCustomization,
   OrderShipment,
   OrderShippingAddress,
+  OrderShippingMethod,
   OrderStatus,
 } from "@/types/order";
 import type { QueryResult } from "./types";
@@ -34,6 +35,8 @@ function toOrder(row: OrderRow): Order {
     total: row.total,
     amountDiscount: row.amount_discount ?? 0,
     discountCode: row.discount_code,
+    shippingMethod: row.shipping_method === "express" ? "express" : "standard",
+    amountShipping: row.amount_shipping ?? 0,
     amountRefunded: row.amount_refunded ?? 0,
     marketingOptIn: row.marketing_opt_in ?? false,
     createdAt: row.created_at,
@@ -360,6 +363,8 @@ export async function createPendingOrder(order: {
   total: number;
   channel: OrderChannel;
   marketingOptIn?: boolean;
+  shippingMethod: OrderShippingMethod;
+  amountShipping: number;
   items: PendingOrderItemInput[];
 }): Promise<QueryResult<{ id: string }>> {
   const supabase = requireServiceClient();
@@ -371,6 +376,8 @@ export async function createPendingOrder(order: {
       channel: order.channel,
       status: "pending",
       marketing_opt_in: order.marketingOptIn ?? false,
+      shipping_method: order.shippingMethod,
+      amount_shipping: order.amountShipping,
     })
     .select("id")
     .single();

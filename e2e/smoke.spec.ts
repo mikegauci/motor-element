@@ -62,7 +62,8 @@ async function payOnStripe(page: Page, email: string) {
 
   await field("Email").fill(email);
   await field("Full name").fill("Smoke Test");
-  await form.getByRole("combobox", { name: "Country or region" }).selectOption("US");
+  const country = form.getByRole("combobox", { name: "Country or region" });
+  if (await country.isEnabled().catch(() => false)) await country.selectOption("US");
   await field("Address line 1").fill("123 Test Street");
   await page.keyboard.press("Escape");
   await field("City").fill("Austin");
@@ -124,6 +125,9 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
         checkoutBody = await response.json();
         await route.fulfill({ response, json: checkoutBody });
       });
+      const express = page.getByRole("radio", { name: /Express shipping/ });
+      await expect(express).toBeVisible();
+      await express.check();
       await page.getByRole("button", { name: "PAY SECURELY" }).click();
       await expect.poll(() => checkoutBody.orderId ?? checkoutBody.error ?? null).not.toBeNull();
       expect(checkoutBody.error ?? null).toBeNull();
@@ -156,7 +160,7 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
 
       const { data: order, error } = await supabase
         .from("orders")
-        .select("id, status, customer_email, printify_order_id")
+        .select("id, status, customer_email, printify_order_id, shipping_method, amount_shipping")
         .eq("id", orderId!)
         .single();
       expect(error).toBeNull();
@@ -166,6 +170,18 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
       ).toBeNull();
       expect(order?.status).toBe("paid");
       expect(order?.customer_email).toBe(customerEmail);
+      expect(order?.shipping_method).toBe("express");
+      expect(order?.amount_shipping).toBe(1299);
+
+      const { data: dryRuns } = await supabase
+        .from("order_events")
+        .select("data")
+        .eq("order_id", orderId!)
+        .eq("type", "printify_dry_run");
+      const shippingMethods = (dryRuns ?? []).map(
+        (event) => (event.data as { payload?: { shippingMethod?: number } } | null)?.payload?.shippingMethod
+      );
+      expect(shippingMethods).toContain(3);
 
       const printifyCalls = await printifyStubRequests();
       expect(printifyCalls.filter((call) => call.method !== "GET")).toEqual([]);
@@ -183,6 +199,7 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
       await page.waitForURL(`**/admin/orders/${orderId}`, { timeout: 30_000 });
       await expect(page.getByText(orderId!.slice(0, 8), { exact: false }).first()).toBeVisible();
       await expect(page.getByText(/paid/i).first()).toBeVisible();
+      await expect(page.getByText("Express shipping").first()).toBeVisible();
     });
   } finally {
     await cleanUp(supabase, { orderId, customerEmail, adminId, eventIds, uploads });

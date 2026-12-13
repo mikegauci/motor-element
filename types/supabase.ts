@@ -648,6 +648,7 @@ export type Database = {
       orders: {
         Row: {
           amount_discount: number
+          amount_shipping: number
           amount_refunded: number
           channel: string
           created_at: string
@@ -665,6 +666,7 @@ export type Database = {
           shipments: Json
           shipped_at: string | null
           shipping_address: Json | null
+          shipping_method: string
           status: string
           stripe_payment_id: string | null
           stripe_session_id: string | null
@@ -675,6 +677,7 @@ export type Database = {
         }
         Insert: {
           amount_discount?: number
+          amount_shipping?: number
           amount_refunded?: number
           channel?: string
           created_at?: string
@@ -692,6 +695,7 @@ export type Database = {
           shipments?: Json
           shipped_at?: string | null
           shipping_address?: Json | null
+          shipping_method?: string
           status?: string
           stripe_payment_id?: string | null
           stripe_session_id?: string | null
@@ -702,6 +706,7 @@ export type Database = {
         }
         Update: {
           amount_discount?: number
+          amount_shipping?: number
           amount_refunded?: number
           channel?: string
           created_at?: string
@@ -719,6 +724,7 @@ export type Database = {
           shipments?: Json
           shipped_at?: string | null
           shipping_address?: Json | null
+          shipping_method?: string
           status?: string
           stripe_payment_id?: string | null
           stripe_session_id?: string | null

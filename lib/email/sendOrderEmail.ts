@@ -108,6 +108,10 @@ async function buildOrderEmailData(
     orderId: order.id,
     customerName: order.shippingAddress?.name ?? null,
     total: order.total - order.amountDiscount,
+    shipping:
+      order.amountShipping > 0 || order.shippingMethod === 'express'
+        ? { method: order.shippingMethod, amount: order.amountShipping }
+        : null,
     discount:
       order.amountDiscount > 0
         ? { code: order.discountCode, amount: order.amountDiscount }

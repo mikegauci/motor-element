@@ -152,6 +152,12 @@ export function CustomerOrderDetails({ order }: { order: CustomerOrderView }) {
       </div>
 
       <div className="mt-2 border-t border-border pt-4">
+        {order.shipping && (
+          <div className="mb-2 flex justify-between font-body text-sm text-muted">
+            <span>{order.shipping.label}</span>
+            <span>{formatPrice(order.shipping.amount)}</span>
+          </div>
+        )}
         {order.discount > 0 && (
           <div className="mb-2 flex justify-between font-body text-sm text-muted">
             <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>
