@@ -139,18 +139,18 @@ export async function fulfillOrder(
       await addOrderEvent({
         orderId: order.id,
         type: "printify_express_rejected",
-        message: "Printify rejected expedited shipping; the order was created with standard shipping",
+        message: "Printify rejected express shipping; the order was created with standard shipping",
         data: { error: expressRejected.slice(0, 2000) },
         stripeEventId,
       });
       await sendAdminAlert({
-        subject: `Set expedited shipping in Printify for order ${order.id}`,
+        subject: `Set express shipping in Printify for order ${order.id}`,
         orderId: order.id,
         lines: [
           ["Printify order", printifyOrderId],
           ["Customer", order.customerEmail],
           ["Printify error", expressRejected.slice(0, 4000)],
-          ["Next step", "The customer paid for expedited shipping. Switch the Printify order to expedited before approving it."],
+          ["Next step", "The customer paid for express shipping. Switch the Printify order to express before approving it."],
         ],
       });
     }
