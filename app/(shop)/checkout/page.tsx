@@ -23,15 +23,15 @@ import {
   EXPRESS_DESIGNER_NOTE,
   EXPRESS_SHIPPING_ESTIMATE,
   STANDARD_SHIPPING_ESTIMATE,
+  checkoutShippingLabel,
   isExpressEligible,
   shippingCents,
-  shippingLabel,
   type ShippingMethod,
 } from "@/lib/shop/shipping";
 
 const SHIPPING_CHOICES: Array<{ method: ShippingMethod; detail: string }> = [
   { method: "standard", detail: `${STANDARD_SHIPPING_ESTIMATE} · Ships worldwide` },
-  { method: "express", detail: `${EXPRESS_SHIPPING_ESTIMATE} · US addresses only` },
+  { method: "express", detail: EXPRESS_SHIPPING_ESTIMATE },
 ];
 
 function formatPrice(cents: number) {
@@ -270,7 +270,7 @@ export default function CheckoutPage() {
                       />
                       <span>
                         <span className="block font-body text-sm text-white">
-                          {shippingLabel(choice.method)}
+                          {checkoutShippingLabel(choice.method)}
                         </span>
                         <span className="block font-body text-xs text-muted">
                           {choice.detail}
@@ -289,7 +289,7 @@ export default function CheckoutPage() {
                 ) : null
               ) : (
                 <p className="mt-3 font-body text-xs text-muted">
-                  Express shipping (under 1 week) is available for US orders when every item is a t-shirt.
+                  Expedited shipping (under 1 week) is available for US orders when every item is a t-shirt.
                 </p>
               )}
             </fieldset>

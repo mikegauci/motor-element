@@ -81,7 +81,7 @@ async function handleCheckout(request: Request) {
     !isExpressEligible(lines.map((line) => line.product.type))
   ) {
     return NextResponse.json(
-      { error: "Express shipping is only available when every item is a t-shirt." },
+      { error: "Expedited shipping is only available when every item is a t-shirt." },
       { status: 400 }
     );
   }

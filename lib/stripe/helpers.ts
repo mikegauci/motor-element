@@ -14,8 +14,8 @@ import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
 import {
   EXPRESS_SHIPPING_COUNTRY,
+  checkoutShippingLabel,
   shippingCents,
-  shippingLabel,
   type ShippingMethod,
 } from "@/lib/shop/shipping";
 
@@ -50,7 +50,7 @@ function shippingOption(method: ShippingMethod): ShippingOption {
   return {
     shipping_rate_data: {
       type: "fixed_amount",
-      display_name: shippingLabel(method),
+      display_name: checkoutShippingLabel(method),
       fixed_amount: { amount: shippingCents(method), currency: "usd" },
       delivery_estimate: SHIPPING_DELIVERY_ESTIMATES[method],
       metadata: { shippingMethod: method },

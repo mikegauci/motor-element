@@ -125,7 +125,7 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
         checkoutBody = await response.json();
         await route.fulfill({ response, json: checkoutBody });
       });
-      const express = page.getByRole("radio", { name: /Express shipping/ });
+      const express = page.getByRole("radio", { name: /Expedited \(under 1 week\)/ });
       await expect(express).toBeVisible();
       await express.check();
       await page.getByRole("button", { name: "PAY SECURELY" }).click();
@@ -199,7 +199,7 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
       await page.waitForURL(`**/admin/orders/${orderId}`, { timeout: 30_000 });
       await expect(page.getByText(orderId!.slice(0, 8), { exact: false }).first()).toBeVisible();
       await expect(page.getByText(/paid/i).first()).toBeVisible();
-      await expect(page.getByText("Express shipping").first()).toBeVisible();
+      await expect(page.getByText("Expedited shipping").first()).toBeVisible();
     });
   } finally {
     await cleanUp(supabase, { orderId, customerEmail, adminId, eventIds, uploads });
