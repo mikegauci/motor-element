@@ -50,8 +50,9 @@ function sampleData(type: OrderEmailType): OrderEmailData {
   return {
     orderId: "4f9c2a1e-7b3d-4c55-9e21-0a8b6c4d2f10",
     customerName: "Alex Driver",
-    total: designer ? 6498 : 5497,
+    total: designer ? 7797 : 6796,
     discount: null,
+    shipping: { method: "express", amount: 1299 },
     items: [
       {
         name: "Classic Tee",

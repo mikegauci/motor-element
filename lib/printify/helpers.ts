@@ -80,12 +80,17 @@ export async function getPrintifyProductBlueprint(
   return { blueprintId: product.blueprint_id, printProviderId: product.print_provider_id };
 }
 
+export const PRINTIFY_SHIPPING_METHOD = {
+  standard: 1,
+  express: 3,
+} as const;
+
 export async function createPrintifyOrder({
   externalId,
   lineItems,
   address,
   sendShippingNotification = false,
-  shippingMethod = 1,
+  shippingMethod = PRINTIFY_SHIPPING_METHOD.standard,
 }: {
   externalId: string;
   lineItems: PrintifyLineItem[];
@@ -99,6 +104,7 @@ export async function createPrintifyOrder({
       external_id: externalId,
       line_items: lineItems,
       shipping_method: shippingMethod,
+      is_printify_express: shippingMethod === PRINTIFY_SHIPPING_METHOD.express,
       send_shipping_notification: sendShippingNotification,
       address_to: address,
     }),

@@ -12,6 +12,12 @@ import {
 } from "@/lib/shop/designerAddons";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
+import {
+  EXPRESS_SHIPPING_COUNTRY,
+  shippingCents,
+  shippingLabel,
+  type ShippingMethod,
+} from "@/lib/shop/shipping";
 
 type SessionCreateParams = NonNullable<
   Parameters<Stripe["checkout"]["sessions"]["create"]>[0]
@@ -20,10 +26,41 @@ type LineItem = NonNullable<SessionCreateParams["line_items"]>[number];
 type AllowedCountry = NonNullable<
   SessionCreateParams["shipping_address_collection"]
 >["allowed_countries"][number];
+type ShippingOption = NonNullable<SessionCreateParams["shipping_options"]>[number];
 
 const SHIPPING_COUNTRY_CODES: AllowedCountry[] = SHIPPING_COUNTRIES.map(
   (country) => country.code
 );
+
+const SHIPPING_DELIVERY_ESTIMATES: Record<
+  ShippingMethod,
+  NonNullable<NonNullable<ShippingOption["shipping_rate_data"]>["delivery_estimate"]>
+> = {
+  standard: {
+    minimum: { unit: "week", value: 1 },
+    maximum: { unit: "week", value: 2 },
+  },
+  express: {
+    minimum: { unit: "business_day", value: 3 },
+    maximum: { unit: "business_day", value: 6 },
+  },
+};
+
+function shippingOption(method: ShippingMethod): ShippingOption {
+  return {
+    shipping_rate_data: {
+      type: "fixed_amount",
+      display_name: shippingLabel(method),
+      fixed_amount: { amount: shippingCents(method), currency: "usd" },
+      delivery_estimate: SHIPPING_DELIVERY_ESTIMATES[method],
+      metadata: { shippingMethod: method },
+    },
+  };
+}
+
+function shippingCountries(method: ShippingMethod): AllowedCountry[] {
+  return method === "express" ? [EXPRESS_SHIPPING_COUNTRY] : SHIPPING_COUNTRY_CODES;
+}
 
 function priceLine(name: string, unitAmount: number, quantity: number): LineItem {
   return {
@@ -102,12 +139,14 @@ export const CHECKOUT_EXPIRY_MINUTES = 60;
 export async function createCheckoutSession({
   orderId,
   lines,
+  shippingMethod,
   origin,
   expiresInMinutes,
   recovery = false,
 }: {
   orderId: string;
   lines: PricedLine[];
+  shippingMethod: ShippingMethod;
   origin: string;
   expiresInMinutes?: number;
   recovery?: boolean;
@@ -120,10 +159,11 @@ export async function createCheckoutSession({
       line_items: toStripeLineItems(lines),
       allow_promotion_codes: true,
       client_reference_id: orderId,
-      shipping_address_collection: { allowed_countries: SHIPPING_COUNTRY_CODES },
+      shipping_address_collection: { allowed_countries: shippingCountries(shippingMethod) },
+      shipping_options: [shippingOption(shippingMethod)],
       success_url: `${origin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cart`,
-      metadata: { orderId },
+      metadata: { orderId, shippingMethod },
       ...(expiresInMinutes && {
         expires_at: Math.floor(Date.now() / 1000) + expiresInMinutes * 60,
       }),

@@ -11,7 +11,8 @@ import {
   sectionHeading,
   siteUrl,
 } from '../layout'
-import type { OrderShippingAddress } from '@/types/order'
+import type { OrderShippingAddress, OrderShippingMethod } from '@/types/order'
+import { EXPRESS_DESIGNER_NOTE, shippingLabel } from '@/lib/shop/shipping'
 
 export type OrderEmailType =
   | 'order_confirmation'
@@ -38,6 +39,7 @@ export interface OrderEmailData {
   customerName: string | null
   total: number
   discount: { code: string | null; amount: number } | null
+  shipping: { method: OrderShippingMethod; amount: number } | null
   items: OrderEmailItem[]
   shippingAddress: OrderShippingAddress | null
   orderUrl: string | null
@@ -96,14 +98,26 @@ function discountLabel(discount: { code: string | null }) {
 
 function itemsHtml(data: OrderEmailData, withDownloads: boolean, withTotal: boolean) {
   const rows = data.items.map((item) => itemRowHtml(item, withDownloads)).join('')
+  const shipping =
+    withTotal && data.shipping
+      ? `<tr><td colspan="2" style="padding:14px 0 0;border-top:1px solid #E5E7EB;font-size:14px;color:#1A1A1A;">${escapeHtml(shippingLabel(data.shipping.method))}</td><td style="padding:14px 0 0;border-top:1px solid #E5E7EB;text-align:right;font-size:14px;color:#1A1A1A;">${formatPrice(data.shipping.amount)}</td></tr>`
+      : ''
   const discount =
     withTotal && data.discount
       ? `<tr><td colspan="2" style="padding:14px 0 0;border-top:1px solid #E5E7EB;font-size:14px;color:#1A1A1A;">${escapeHtml(discountLabel(data.discount))}</td><td style="padding:14px 0 0;border-top:1px solid #E5E7EB;text-align:right;font-size:14px;color:#1A1A1A;">−${formatPrice(data.discount.amount)}</td></tr>`
       : ''
   const total = withTotal
-    ? `${discount}<tr><td colspan="2" style="padding:14px 0 0;border-top:1px solid #E5E7EB;font-size:14px;font-weight:600;color:#0A0A0A;">Total</td><td style="padding:14px 0 0;border-top:1px solid #E5E7EB;text-align:right;font-size:14px;font-weight:600;color:#0A0A0A;">${formatPrice(data.total)}</td></tr>`
+    ? `${shipping}${discount}<tr><td colspan="2" style="padding:14px 0 0;border-top:1px solid #E5E7EB;font-size:14px;font-weight:600;color:#0A0A0A;">Total</td><td style="padding:14px 0 0;border-top:1px solid #E5E7EB;text-align:right;font-size:14px;font-weight:600;color:#0A0A0A;">${formatPrice(data.total)}</td></tr>`
     : ''
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">${rows}${total}</table>`
+}
+
+function expressNote(data: OrderEmailData) {
+  if (data.shipping?.method !== 'express') return null
+  const designer = data.items.some((item) => item.designer)
+  return designer
+    ? `You chose express shipping, so delivery takes under a week once your order is printed. ${EXPRESS_DESIGNER_NOTE}`
+    : 'You chose express shipping, so your order should arrive in under a week.'
 }
 
 function addressLines(address: OrderShippingAddress) {
@@ -131,6 +145,9 @@ function itemsText(data: OrderEmailData, withDownloads: boolean, withTotal: bool
     if (withDownloads) {
       for (const d of item.downloads) lines.push(`  HQ artwork, ${d.label}: ${d.url}`)
     }
+  }
+  if (withTotal && data.shipping) {
+    lines.push(`${shippingLabel(data.shipping.method)}: ${formatPrice(data.shipping.amount)}`)
   }
   if (withTotal && data.discount) {
     lines.push(`${discountLabel(data.discount)}: −${formatPrice(data.discount.amount)}`)
@@ -193,6 +210,7 @@ function confirmation(data: OrderEmailData): RenderedEmail {
       paragraph(greeting(data)),
       paragraph(intro),
       downloadNote ? paragraph(downloadNote) : '',
+      expressNote(data) ? paragraph(expressNote(data)!) : '',
       orderButton(data),
       sectionHeading('Order summary'),
       itemsHtml(data, true, true),
@@ -203,6 +221,7 @@ function confirmation(data: OrderEmailData): RenderedEmail {
     greeting(data),
     intro,
     downloadNote,
+    expressNote(data),
     `Order ${number}`,
     itemsText(data, true, true),
     addressText(data.shippingAddress),
@@ -230,6 +249,7 @@ function designerReceived(data: OrderEmailData): RenderedEmail {
       paragraph(intro),
       paragraph(turnaround),
       paragraph(next),
+      expressNote(data) ? paragraph(expressNote(data)!) : '',
       orderButton(data),
       sectionHeading('Order summary'),
       itemsHtml(data, true, true),
@@ -241,6 +261,7 @@ function designerReceived(data: OrderEmailData): RenderedEmail {
     intro,
     turnaround,
     next,
+    expressNote(data),
     `Order ${number}`,
     itemsText(data, true, true),
     addressText(data.shippingAddress),

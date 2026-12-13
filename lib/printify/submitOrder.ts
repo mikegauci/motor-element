@@ -1,6 +1,7 @@
 import { getFulfillmentPrintAreas } from "@/lib/supabase/queries/catalog";
 import type { Order, OrderItem, OrderShippingAddress } from "@/types/order";
 import {
+  PRINTIFY_SHIPPING_METHOD,
   createPrintifyOrder,
   getPrintifyProductBlueprint,
   type PrintifyAddress,
@@ -9,11 +10,13 @@ import {
 import { buildPrintAreas } from "./printAreas";
 import { isPrintifyDryRun } from "./client";
 import { captureServerError } from "@/lib/observability/server";
+import { EXPRESS_SHIPPING_COUNTRY } from "@/lib/shop/shipping";
 
 type PrintifyOrderPayload = {
   externalId: string;
   lineItems: PrintifyLineItem[];
   address: PrintifyAddress;
+  shippingMethod: number;
 };
 
 function isPrintableItem(item: OrderItem): boolean {
@@ -88,24 +91,50 @@ async function buildPrintifyOrderPayload(
     );
   }
 
+  const express =
+    order.shippingMethod === "express" &&
+    order.shippingAddress.country === EXPRESS_SHIPPING_COUNTRY;
+
   return {
     externalId: order.id,
     lineItems: await Promise.all(items.map(toPrintifyLineItem)),
     address: toPrintifyAddress(order.shippingAddress, order.customerEmail),
+    shippingMethod: express
+      ? PRINTIFY_SHIPPING_METHOD.express
+      : PRINTIFY_SHIPPING_METHOD.standard,
   };
 }
 
-export async function submitOrder(
-  order: Order
-): Promise<{ printifyOrderId: string | null; payload: PrintifyOrderPayload }> {
+async function createWithExpressFallback(
+  payload: PrintifyOrderPayload
+): Promise<{ printifyOrderId: string; payload: PrintifyOrderPayload; expressRejected: string | null }> {
+  try {
+    const printifyOrder = await createPrintifyOrder(payload);
+    return { printifyOrderId: printifyOrder.id, payload, expressRejected: null };
+  } catch (error) {
+    if (payload.shippingMethod !== PRINTIFY_SHIPPING_METHOD.express) throw error;
+    const standardPayload = { ...payload, shippingMethod: PRINTIFY_SHIPPING_METHOD.standard };
+    const printifyOrder = await createPrintifyOrder(standardPayload);
+    return {
+      printifyOrderId: printifyOrder.id,
+      payload: standardPayload,
+      expressRejected: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+export async function submitOrder(order: Order): Promise<{
+  printifyOrderId: string | null;
+  payload: PrintifyOrderPayload;
+  expressRejected: string | null;
+}> {
   try {
     const payload = await buildPrintifyOrderPayload(order);
     if (isPrintifyDryRun()) {
       console.log("[printify] dry run, not submitting", JSON.stringify(payload));
-      return { printifyOrderId: null, payload };
+      return { printifyOrderId: null, payload, expressRejected: null };
     }
-    const printifyOrder = await createPrintifyOrder(payload);
-    return { printifyOrderId: printifyOrder.id, payload };
+    return await createWithExpressFallback(payload);
   } catch (error) {
     await captureServerError(error, "printify_submit", {
       orderId: order.id,

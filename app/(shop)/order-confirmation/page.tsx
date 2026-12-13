@@ -12,6 +12,7 @@ import {
   PAID_ORDER_STATUSES,
 } from "@/lib/shop/downloadArtwork";
 import type { Order } from "@/types/order";
+import { EXPRESS_DESIGNER_NOTE, shippingLabel } from "@/lib/shop/shipping";
 
 const SESSION_ID_PATTERN = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
@@ -171,6 +172,20 @@ export default async function OrderConfirmationPage({
         </div>
 
         <div className="mt-6 border-t border-border pt-6">
+          {(order.amountShipping > 0 || order.shippingMethod === "express") && (
+            <div className="mb-3 flex justify-between font-body text-sm text-muted">
+              <span>{shippingLabel(order.shippingMethod)}</span>
+              <span>{formatPrice(order.amountShipping)}</span>
+            </div>
+          )}
+          {order.shippingMethod === "express" && (
+            <p className="mb-3 font-body text-xs text-muted">
+              Express delivery to the US takes under a week once your order is printed.
+              {(order.items ?? []).some((item) => item.illustrationMode === "designer")
+                ? ` ${EXPRESS_DESIGNER_NOTE}`
+                : ""}
+            </p>
+          )}
           {order.amountDiscount > 0 && (
             <div className="mb-3 flex justify-between font-body text-sm text-muted">
               <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>

@@ -74,6 +74,7 @@ const columns: Column<Order>[] = [
         <span className="flex items-center gap-2 whitespace-nowrap">
           <span className="font-mono">{items.length}</span>
           {designer > 0 && <StatusBadge tone="attention">{designer} designer</StatusBadge>}
+          {order.shippingMethod === "express" && <StatusBadge tone="attention">Express</StatusBadge>}
         </span>
       );
     },

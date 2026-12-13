@@ -20,6 +20,12 @@ import {
 } from "@/lib/api/rateLimit";
 import { readJsonBody } from "@/lib/api/imageInput";
 import { captureServerError, withErrorCapture } from "@/lib/observability/server";
+import {
+  isExpressEligible,
+  isShippingMethod,
+  shippingCents,
+  type ShippingMethod,
+} from "@/lib/shop/shipping";
 
 export const runtime = "nodejs";
 
@@ -43,7 +49,11 @@ async function handleCheckout(request: Request) {
   ]);
   if (limited) return limited;
 
-  const parsed = await readJsonBody<{ items?: unknown; marketingOptIn?: unknown }>(request, MAX_BODY_BYTES);
+  const parsed = await readJsonBody<{
+    items?: unknown;
+    marketingOptIn?: unknown;
+    shippingMethod?: unknown;
+  }>(request, MAX_BODY_BYTES);
   if (parsed.response) return parsed.response;
 
   let lines;
@@ -61,10 +71,28 @@ async function handleCheckout(request: Request) {
     );
   }
 
+  const requestedShipping = parsed.data?.shippingMethod ?? "standard";
+  if (!isShippingMethod(requestedShipping)) {
+    return NextResponse.json({ error: "Invalid shipping method" }, { status: 400 });
+  }
+  const shippingMethod: ShippingMethod = requestedShipping;
+  if (
+    shippingMethod === "express" &&
+    !isExpressEligible(lines.map((line) => line.product.type))
+  ) {
+    return NextResponse.json(
+      { error: "Express shipping is only available when every item is a t-shirt." },
+      { status: 400 }
+    );
+  }
+  const amountShipping = shippingCents(shippingMethod);
+
   const { data: order, error: orderError } = await createPendingOrder({
-    total: orderTotal(lines),
+    total: orderTotal(lines) + amountShipping,
     channel: "web",
     marketingOptIn: parsed.data?.marketingOptIn === true,
+    shippingMethod,
+    amountShipping,
     items: lines.map((line) => line.order),
   });
   if (!order) {
@@ -104,6 +132,7 @@ async function handleCheckout(request: Request) {
     const session = await createCheckoutSession({
       orderId: order.id,
       lines,
+      shippingMethod,
       origin,
       expiresInMinutes: hasDrop ? DROP_CHECKOUT_EXPIRY_MINUTES : CHECKOUT_EXPIRY_MINUTES,
       recovery: !hasDrop,

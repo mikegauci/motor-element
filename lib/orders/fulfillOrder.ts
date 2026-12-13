@@ -110,7 +110,7 @@ export async function fulfillOrder(
   }
 
   try {
-    const { printifyOrderId, payload } = await submitOrder(order);
+    const { printifyOrderId, payload, expressRejected } = await submitOrder(order);
 
     if (!printifyOrderId) {
       await addOrderEvent({
@@ -128,9 +128,32 @@ export async function fulfillOrder(
       orderId: order.id,
       type: "printify_submitted",
       message: `Printify order ${printifyOrderId} created`,
-      data: { printifyOrderId, lineItems: payload.lineItems.length },
+      data: {
+        printifyOrderId,
+        lineItems: payload.lineItems.length,
+        shippingMethod: payload.shippingMethod,
+      },
       stripeEventId,
     });
+    if (expressRejected) {
+      await addOrderEvent({
+        orderId: order.id,
+        type: "printify_express_rejected",
+        message: "Printify rejected express shipping; the order was created with standard shipping",
+        data: { error: expressRejected.slice(0, 2000) },
+        stripeEventId,
+      });
+      await sendAdminAlert({
+        subject: `Set express shipping in Printify for order ${order.id}`,
+        orderId: order.id,
+        lines: [
+          ["Printify order", printifyOrderId],
+          ["Customer", order.customerEmail],
+          ["Printify error", expressRejected.slice(0, 4000)],
+          ["Next step", "The customer paid for express shipping. Switch the Printify order to express before approving it."],
+        ],
+      });
+    }
     return "submitted";
   } catch (err) {
     const message = errorMessage(err);
