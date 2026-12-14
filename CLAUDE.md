@@ -67,7 +67,7 @@ The customer journey on a product page ([components/shop/customizer/ProductCusto
 
 ### Printify integration
 
-[lib/printify/client.ts](lib/printify/client.ts) is the only place that talks to `https://api.printify.com/v1` — it injects auth headers, throws on non-2xx, and provides `shopPath()` to scope to the configured shop. All other Printify helpers (`helpers.ts`, `variants.ts`, `uploads.ts`) go through `printifyFetch`.
+[lib/printify/client.ts](lib/printify/client.ts) is the only place that talks to `https://api.printify.com/v1` — it injects auth headers, throws on non-2xx, and provides `shopPath()` to scope to the configured shop. All other Printify helpers (`helpers.ts`, `variants.ts`) go through `printifyFetch`.
 
 ### Images / Next image config
 

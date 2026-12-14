@@ -2,9 +2,10 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
+import { isAdminUser } from "@/lib/auth/roles";
 
 const LINK_MESSAGES: Record<string, string> = {
   expired: "That sign-in link has expired or was already used. Request a new one below.",
@@ -151,7 +152,6 @@ function MagicLinkForm() {
 }
 
 function PasswordForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -163,7 +163,7 @@ function PasswordForm() {
     setError(null);
     setLoading(true);
 
-    const { error: authError } = await supabase.auth.signInWithPassword({
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -176,9 +176,12 @@ function PasswordForm() {
 
     const next = searchParams.get("next");
     const destination =
-      next && next.startsWith("/") && !next.startsWith("//") ? next : "/account";
-    router.push(destination);
-    router.refresh();
+      next && next.startsWith("/") && !next.startsWith("//")
+        ? next
+        : isAdminUser(data.user)
+          ? "/admin"
+          : "/account";
+    window.location.assign(destination);
   }
 
   return (

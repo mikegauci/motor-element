@@ -1,6 +1,6 @@
 const ALLOWED_HOST_SUFFIXES = ['.supabase.co'] as const
 
-export function isAllowedBriefImageUrl(url: string | null | undefined): boolean {
+function isAllowedBriefImageUrl(url: string | null | undefined): boolean {
   if (!url?.trim()) return false
   try {
     const parsed = new URL(url.trim())
