@@ -2,7 +2,7 @@ import { loadImageElement } from './helpers'
 import type { PrintZone } from './placement'
 import type { MockupPlacement } from './types'
 
-const FIT_FILL = 0.96
+const FIT_FILL = 0.78
 const SAMPLE_WIDTH = 512
 const ALPHA_THRESHOLD = 12
 
