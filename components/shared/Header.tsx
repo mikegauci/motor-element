@@ -12,19 +12,20 @@ import {
   SHOP_CATEGORIES,
   categoryHref,
 } from "@/lib/shop/productCategories";
+import { CUSTOMERS_CORNER_ENABLED } from "@/lib/shop/customersCorner";
 
 const DESIGN_LABEL = "DESIGN YOURS";
 
 const navLinks = [
-  { href: "/customers-corner", label: "CUSTOMER'S CORNER" },
+  ...(CUSTOMERS_CORNER_ENABLED
+    ? [{ href: "/customers-corner", label: "CUSTOMER'S CORNER" }]
+    : []),
   { href: "/track-order", label: "TRACK ORDER" },
   { href: "/about", label: "ABOUT" },
-];
-
-const mobileExtraLinks = [
-  { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "CONTACT" },
 ];
+
+const mobileExtraLinks = [{ href: "/faq", label: "FAQ" }];
 
 const navLinkClass =
   "font-sub font-bold uppercase tracking-widest text-sm transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";

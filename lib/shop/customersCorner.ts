@@ -1,3 +1,5 @@
+export const CUSTOMERS_CORNER_ENABLED = false
+
 export const CORNER_PHOTO_BUCKET = 'car-uploads'
 
 const CORNER_PHOTO_REF =
