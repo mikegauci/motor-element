@@ -253,7 +253,7 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
       } else {
         const art = await trimmedArtwork(artworkSource!);
         const [printUrl, thumbnailUrl] = await Promise.all([
-          renderPrintFile(product.type, art).then((blob) => uploadAsset("print", blob)),
+          renderPrintFile(product.type, activeSize, art).then((blob) => uploadAsset("print", blob)),
           thumbnailPromise,
         ]);
         addItem({

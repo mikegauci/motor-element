@@ -790,13 +790,12 @@ export async function buildPrintAreaPng(
   side: 'front' | 'back' = 'front',
   printMultiplierOverrides?: PrintExportMultiplierOverrides | null,
   cornersSrc?: string | null,
+  sizeTitle?: string | null,
 ): Promise<Blob> {
-  const { getProductProfile } = await import('./constants')
-  const { getArtworkRect, getPrintAreaRect } = await import('./placement')
-  const profile = getProductProfile(productType)
-  const printSide = profile.printArea[side] ? side : 'front'
-  const { width: paW, height: paH } = profile.printArea[printSide]!
-  const printAreaRect = getPrintAreaRect(profile, printSide)
+  const { getPrintAreaSize } = await import('./constants')
+  const { getArtworkRect } = await import('./placement')
+  const { width: paW, height: paH } = getPrintAreaSize(productType, side, sizeTitle)
+  const printAreaRect = { x: 0, y: 0, w: paW, h: paH }
 
   const [img, cornersImg] = await Promise.all([
     loadImageElement(artworkSrc),

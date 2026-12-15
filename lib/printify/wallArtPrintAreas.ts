@@ -1,6 +1,6 @@
 import { printifyFetch } from "./client";
 import type { PrintAreas } from "./printAreas";
-import { WALL_ART_FIT, wallArtFillUrl } from "@/lib/shop/wallArt";
+import { wallArtArtworkScale, wallArtFillUrl } from "@/lib/shop/wallArt";
 
 type CatalogVariant = {
   id: number;
@@ -53,12 +53,16 @@ export async function buildWallArtPrintAreas({
     throw new Error(`Printify variant ${variantId} has no front print area`);
   }
   const { width, height } = placeholder;
+  const artworkScale = wallArtArtworkScale(variantId);
+  if (artworkScale === null) {
+    throw new Error(`Printify variant ${variantId} is not a known wall art size`);
+  }
   const fillUrl = wallArtFillUrl(color);
   const artwork = {
     src: artworkUrl,
     x: 0.5,
     y: 0.5,
-    scale: round((WALL_ART_FIT * Math.min(width, height)) / width),
+    scale: round(artworkScale),
     angle: 0,
   };
   return {
