@@ -41,7 +41,6 @@ import DownloadArtworkSection from './DownloadArtworkSection'
 import DesignerYesNoSection from './DesignerYesNoSection'
 import MockupPreviewModal from './MockupPreviewModal'
 import CollapsibleTweak from './parts/CollapsibleTweak'
-import WhiteGapEraser from './WhiteGapEraser'
 
 import { useCustomizer } from './CustomizerContext'
 import { useTextLayers } from '@/hooks/useTextLayers'
@@ -123,7 +122,6 @@ export default function ProductCustomizer() {
   const [isVehicleTweakOpen, setIsVehicleTweakOpen] = useState(false)
   const [isDesignerHandoffOpen, setIsDesignerHandoffOpen] = useState(false)
   const [isBackgroundTweakOpen, setIsBackgroundTweakOpen] = useState(false)
-  const [isErasingArtwork, setIsErasingArtwork] = useState(false)
   const [carStepExpanded, setCarStepExpanded] = useState(false)
 
   // ---- Composite position state ----
@@ -776,7 +774,6 @@ export default function ProductCustomizer() {
     setArtworkHasExtras(false)
     setIsVehicleTweakOpen(false)
     setIsDesignerHandoffOpen(false)
-    setIsErasingArtwork(false)
   }
 
   function handleMobileDockTouchStart(e: React.TouchEvent<HTMLButtonElement>) {
@@ -925,16 +922,6 @@ export default function ProductCustomizer() {
                         <button className={styles.btnPrimary} onClick={carGen.runGeneration} disabled={!canRun}>
                           {carGen.running ? 'Generating…' : 'Tweak'}
                         </button>
-                        {!!viewingUrl && !carGen.running && (
-                          <button
-                            type="button"
-                            className={styles.btn}
-                            onClick={() => setIsErasingArtwork(true)}
-                            title="Tap on white gaps in the artwork to make them transparent"
-                          >
-                            Erase white gaps
-                          </button>
-                        )}
                         {carGen.running && (
                           <button type="button" className={styles.btn} onClick={carGen.cancelCarGeneration}>Cancel request</button>
                         )}
@@ -1258,24 +1245,6 @@ export default function ProductCustomizer() {
       />
 
       <input ref={cornerImageFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCornerImageFile} disabled={backgroundControlsLocked} />
-
-      {isErasingArtwork && viewingUrl && (
-        <WhiteGapEraser
-          imageUrl={viewingUrl}
-          onCancel={() => setIsErasingArtwork(false)}
-          onSave={(newUrl) => {
-            carGen.setRevisions((prev) => {
-              const next = [
-                ...prev,
-                { url: newUrl, label: `${prev.length + 1} · Erased`, transparent: true },
-              ]
-              carGen.setViewIndex(next.length - 1)
-              return next
-            })
-            setIsErasingArtwork(false)
-          }}
-        />
-      )}
 
       {composite.renderHiddenCanvas()}
     </main>
