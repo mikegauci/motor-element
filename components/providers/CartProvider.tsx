@@ -127,6 +127,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       items,
+      hydrated: loaded,
       addItem,
       removeItem,
       updateQuantity,
@@ -140,6 +141,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       items,
+      loaded,
       addItem,
       removeItem,
       updateQuantity,

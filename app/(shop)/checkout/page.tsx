@@ -100,7 +100,7 @@ function isDesignerItem(item: CartItem) {
 }
 
 export default function CheckoutPage() {
-  const { items, totalPrice, totalItems, unitPrice } = useCart();
+  const { items, hydrated, totalPrice, totalItems, unitPrice } = useCart();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,10 +119,10 @@ export default function CheckoutPage() {
   const shippingFee = shippingCents(shippingMethod);
 
   useEffect(() => {
-    if (items.length === 0 && !loading) {
+    if (hydrated && items.length === 0 && !loading) {
       router.replace("/cart");
     }
-  }, [items.length, loading, router]);
+  }, [hydrated, items.length, loading, router]);
 
   async function handleCheckout() {
     setLoading(true);

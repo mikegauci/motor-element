@@ -40,6 +40,7 @@ export interface CartItem {
 
 interface CartContextValue {
   items: CartItem[];
+  hydrated: boolean;
   addItem: (item: Omit<CartItem, "quantity">) => void;
   removeItem: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;

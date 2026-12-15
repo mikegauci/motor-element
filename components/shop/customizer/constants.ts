@@ -3,8 +3,8 @@ import type { BackgroundPreset, FontOption } from './types'
 export const SESSION_KEY = 'car-vector-session-v1'
 export const PENDING_GENERATION_KEY = 'car-vector-pending-generation-v1'
 export const PENDING_BACKGROUND_KEY = 'car-vector-pending-background-v1'
-export const DESIGNER_PLACEHOLDER_BLACK_URL = '/placeholders/your-custom-designed-artwork-black.svg'
-export const DESIGNER_PLACEHOLDER_WHITE_URL = '/placeholders/your-custom-designed-artwork-white.svg'
+const DESIGNER_PLACEHOLDER_BLACK_URL = '/placeholders/your-custom-designed-artwork-black.svg'
+const DESIGNER_PLACEHOLDER_WHITE_URL = '/placeholders/your-custom-designed-artwork-white.svg'
 export const NO_BACKGROUND_PRESET_URL = '/presets/no-background.svg'
 
 export function isRealBackgroundUrl(url: string | null | undefined): boolean {

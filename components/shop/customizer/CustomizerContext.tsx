@@ -86,7 +86,7 @@ interface LockedBackground {
   name: string
 }
 
-export type MockupTextDragStart = (xPct: number, yPct: number) => ((dxPct: number, dyPct: number) => void) | null
+type MockupTextDragStart = (xPct: number, yPct: number) => ((dxPct: number, dyPct: number) => void) | null
 
 const CustomizerContext = createContext<CustomizerContextValue | null>(null)
 
