@@ -123,7 +123,7 @@ const PRODUCT_COPY: Partial<Record<ProductType, ProductCopy>> = {
     details: [
       "Satin poster paper, 210 g/m²",
       "Low-glare finish for indoor display",
-      "Your full design is centred with a border, nothing is cropped",
+      "Your full design is sized to fill the print, nothing is cropped",
       "Printed to order, frame not included",
     ],
     care: [

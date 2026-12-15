@@ -15,6 +15,7 @@ import {
   resolveDesignerPlaceholderUrl,
   isRealBackgroundUrl,
   LOGO_CORNER_PRESETS,
+  getMockupPrintZone,
 } from './constants'
 import {
   readFileAsDataUrl,
@@ -47,7 +48,8 @@ import { useCustomizer } from './CustomizerContext'
 import { useTextLayers } from '@/hooks/useTextLayers'
 import { useCarTags } from '@/hooks/useCarTags'
 import { rankPresetIds, textDefaultsFor } from '@/lib/shop/recommendations'
-import { isFrontOnlyProduct } from '@/lib/shop/wallArt'
+import { isFrontOnlyProduct, isWallArt } from '@/lib/shop/wallArt'
+import { fitPlacementToContent } from './wallArtFit'
 import { useCarGeneration } from '@/hooks/useCarGeneration'
 import { useBackgroundGeneration } from '@/hooks/useBackgroundGeneration'
 import { useCompositeCanvas } from '@/hooks/useCompositeCanvas'
@@ -70,10 +72,12 @@ export default function ProductCustomizer() {
     setArtworkOnlyDataUrl,
     setTextOnlyDataUrl,
     setCornersOnlyDataUrl,
+    compositeDataUrl,
     setCompositeDataUrl,
     setGenerationStatus,
     productType,
     mockupPlacement,
+    setMockupPlacement,
     mockupBaseNaturalWidth,
     mockupBaseNaturalHeight,
     selectedColorTitle,
@@ -388,6 +392,53 @@ export default function ProductCustomizer() {
     mockupBaseNaturalWidth, mockupBaseNaturalHeight,
     printZoneCornerImage,
   })
+
+  const wallArtContentKey =
+    isWallArt(productType) && !isDesignerMode && transparentCarUrlForPreset
+      ? `${transparentCarUrlForPreset}|${selectedBackgroundSrc ?? ''}`
+      : null
+  const wallArtFitRef = useRef<{ contentKey: string | null; staleComposite: string | null; fittedKey: string | null }>({
+    contentKey: null,
+    staleComposite: null,
+    fittedKey: null,
+  })
+  const compositeDataUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    wallArtFitRef.current.contentKey = wallArtContentKey
+    wallArtFitRef.current.staleComposite = compositeDataUrlRef.current
+  }, [wallArtContentKey])
+
+  useEffect(() => {
+    compositeDataUrlRef.current = compositeDataUrl
+    const state = wallArtFitRef.current
+    if (!wallArtContentKey || !compositeDataUrl) return
+    if (state.contentKey !== wallArtContentKey || compositeDataUrl === state.staleComposite) return
+    const fitKey = `${wallArtContentKey}|${selectedSizeTitle ?? ''}`
+    if (state.fittedKey === fitKey) return
+    let cancelled = false
+    fitPlacementToContent(
+      compositeDataUrl,
+      getMockupPrintZone(productType, 'front', selectedSizeTitle),
+      mockupBaseNaturalWidth ?? 1,
+      mockupBaseNaturalHeight ?? 1,
+    ).then((placement) => {
+      if (cancelled || !placement) return
+      state.fittedKey = fitKey
+      setMockupPlacement(placement)
+    }).catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [
+    wallArtContentKey,
+    compositeDataUrl,
+    selectedSizeTitle,
+    productType,
+    mockupBaseNaturalWidth,
+    mockupBaseNaturalHeight,
+    setMockupPlacement,
+  ])
 
   function getPrintZoneCornerPosition(corner: PrintZoneCorner) {
     const width = 2048
