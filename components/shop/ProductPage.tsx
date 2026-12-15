@@ -34,6 +34,7 @@ import {
   DESIGNER_SOURCE_FILES_PRICE_CENTS,
 } from "@/lib/shop/designerAddons";
 import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
+import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
 import StepSection from "./product/StepSection";
 import TrustBlock from "./product/TrustBlock";
 import StickyCartBar from "./product/StickyCartBar";
@@ -100,7 +101,7 @@ export default function ProductPage({
   const [selectedSize, setSelectedSize] = useState<number | null>(() => {
     if (!options || options.sizes.length === 0) return null;
     const preferred =
-      product.type === "mug" || options.colors.length === 0
+      isFrontOnlyProduct(product.type) || options.colors.length === 0
         ? options.sizes[0]
         : (options.sizes[2] ?? options.sizes[0]);
     return preferred.id;
@@ -115,7 +116,7 @@ export default function ProductPage({
     () => (!isStudio && galleryImageCount > 0 ? 0 : null)
   );
 
-  const isMug = product.type === "mug";
+  const isFrontOnly = isFrontOnlyProduct(product.type);
   const dropStatus = useDropStatus(drop);
   const dropBlocked = !!drop && dropStatus.phase !== "live";
   const dropClosed = dropBlocked && dropStatus.phase !== null;
@@ -131,10 +132,10 @@ export default function ProductPage({
   }, [product.type, setProductType]);
 
   useEffect(() => {
-    if (!isMug) return;
+    if (!isFrontOnly) return;
     setArtworkSide("front");
     setTextPlacement("same");
-  }, [isMug, setArtworkSide, setTextPlacement]);
+  }, [isFrontOnly, setArtworkSide, setTextPlacement]);
 
   const printMultiplierOverrides = useMemo((): PrintExportMultiplierOverrides | null => {
     const o: PrintExportMultiplierOverrides = {};
@@ -234,7 +235,7 @@ export default function ProductPage({
   }, [carGenerating]);
 
   useEffect(() => {
-    const colorTitle = selectedColorObj?.title ?? (isMug ? "White" : undefined);
+    const colorTitle = selectedColorObj?.title ?? (isFrontOnly ? "White" : undefined);
     const blank = getBlankMockupImage(
       product.type,
       colorTitle,
@@ -248,16 +249,16 @@ export default function ProductPage({
     selectedSizeObj?.title,
     mockupViewSide,
     setTshirtBaseImage,
-    isMug,
+    isFrontOnly,
   ]);
 
   useEffect(() => {
-    setSelectedColorHex(selectedColorObj?.hex ?? (isMug ? "#ffffff" : null));
-  }, [selectedColorObj?.hex, setSelectedColorHex, isMug]);
+    setSelectedColorHex(selectedColorObj?.hex ?? (isFrontOnly ? "#ffffff" : null));
+  }, [selectedColorObj?.hex, setSelectedColorHex, isFrontOnly]);
 
   useEffect(() => {
-    setSelectedColorTitle(selectedColorObj?.title ?? (isMug ? "White" : null));
-  }, [selectedColorObj?.title, setSelectedColorTitle, isMug]);
+    setSelectedColorTitle(selectedColorObj?.title ?? (isFrontOnly ? "White" : null));
+  }, [selectedColorObj?.title, setSelectedColorTitle, isFrontOnly]);
 
   useEffect(() => {
     setSelectedSizeTitle(selectedSizeObj?.title ?? null);
@@ -477,7 +478,7 @@ export default function ProductPage({
           name: product.name,
           type: product.type,
           size: selectedSizeObj.title,
-          color: selectedColorObj?.title ?? (isMug ? "White" : ""),
+          color: selectedColorObj?.title ?? (isFrontOnly ? "White" : ""),
           price: displayPrice,
           artworkSide,
           illustrationMode: "designer",
@@ -608,7 +609,7 @@ export default function ProductPage({
       name: product.name,
       type: product.type,
       size: selectedSizeObj.title,
-      color: selectedColorObj?.title ?? (isMug ? "White" : ""),
+      color: selectedColorObj?.title ?? (isFrontOnly ? "White" : ""),
       price: displayPrice,
       artworkSide,
       illustrationMode: "ai",
@@ -730,7 +731,7 @@ export default function ProductPage({
                   {canEmailDesign && (
                     <EmailMyDesign
                       productSlug={product.slug}
-                      colorTitle={selectedColorObj?.title ?? (isMug ? "White" : null)}
+                      colorTitle={selectedColorObj?.title ?? (isFrontOnly ? "White" : null)}
                       sizeTitle={selectedSizeObj?.title ?? null}
                       buildMockup={() => buildThumbnail(1200)}
                     />
@@ -1029,7 +1030,7 @@ export default function ProductPage({
                 product,
                 variantId: selectedVariant?.id ?? null,
                 variantPrice: selectedVariant?.price ?? null,
-                colorTitle: selectedColorObj?.title ?? (isMug ? "White" : null),
+                colorTitle: selectedColorObj?.title ?? (isFrontOnly ? "White" : null),
                 sizeTitle: selectedSizeObj?.title ?? null,
                 ready: !!selectedVariant && !!artworkUrl && !generationRunning && !isDesignerMode,
                 printSources: currentPrintSources(),

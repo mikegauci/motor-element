@@ -11,6 +11,9 @@ import { buildPrintAreas } from "./printAreas";
 import { isPrintifyDryRun } from "./client";
 import { captureServerError } from "@/lib/observability/server";
 import { EXPRESS_SHIPPING_COUNTRY } from "@/lib/shop/shipping";
+import { getProductsByIds } from "@/lib/supabase/queries/products";
+import { isWallArt } from "@/lib/shop/wallArt";
+import { buildWallArtPrintAreas } from "./wallArtPrintAreas";
 
 type PrintifyOrderPayload = {
   externalId: string;
@@ -44,6 +47,23 @@ function toPrintifyAddress(
     address2: shipping.line2 ?? "",
     city: shipping.city,
     zip: shipping.postalCode,
+  };
+}
+
+async function toWallArtLineItem(item: OrderItem): Promise<PrintifyLineItem> {
+  const blueprint = await getPrintifyProductBlueprint(item.printifyProductId!);
+  return {
+    blueprint_id: blueprint.blueprintId,
+    print_provider_id: blueprint.printProviderId,
+    variant_id: item.printifyVariantId!,
+    quantity: item.quantity,
+    print_areas: await buildWallArtPrintAreas({
+      blueprintId: blueprint.blueprintId,
+      printProviderId: blueprint.printProviderId,
+      variantId: item.printifyVariantId!,
+      artworkUrl: (item.frontArtworkUrl ?? item.backArtworkUrl)!,
+      color: item.color,
+    }),
   };
 }
 
@@ -91,13 +111,25 @@ async function buildPrintifyOrderPayload(
     );
   }
 
+  const { data: products, error: productsError } = await getProductsByIds(
+    Array.from(new Set(items.map((item) => item.productId)))
+  );
+  if (!products) throw new Error(`Products unavailable: ${productsError}`);
+  const wallArtProductIds = new Set(
+    products.filter((product) => isWallArt(product.type)).map((product) => product.id)
+  );
+
   const express =
     order.shippingMethod === "express" &&
     order.shippingAddress.country === EXPRESS_SHIPPING_COUNTRY;
 
   return {
     externalId: order.id,
-    lineItems: await Promise.all(items.map(toPrintifyLineItem)),
+    lineItems: await Promise.all(
+      items.map((item) =>
+        wallArtProductIds.has(item.productId) ? toWallArtLineItem(item) : toPrintifyLineItem(item)
+      )
+    ),
     address: toPrintifyAddress(order.shippingAddress, order.customerEmail),
     shippingMethod: express
       ? PRINTIFY_SHIPPING_METHOD.express

@@ -9,6 +9,7 @@ import {
 import type { Product } from "@/types/product";
 import type { OrderItemCustomization } from "@/types/order";
 import { isCornerPhotoRef } from "@/lib/shop/customersCorner";
+import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
 import { carImageExists } from "@/lib/supabase/queries/generations";
 import { getDropStock, getDropsByProductIds } from "@/lib/supabase/queries/drops";
 import { dropPhase } from "@/lib/drops/phase";
@@ -288,8 +289,8 @@ export async function priceCheckoutItems(
         if (!frontArtworkUrl && !backArtworkUrl) {
           fail("Customize your design before checking out");
         }
-        if (product.type === "mug" && !frontArtworkUrl) {
-          fail("Mug artwork must be on the front");
+        if (isFrontOnlyProduct(product.type) && !frontArtworkUrl) {
+          fail(`${product.name} artwork must be on the front`);
         }
         if (addons.downloadArtwork === true) {
           const downloads = {

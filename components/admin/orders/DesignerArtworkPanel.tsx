@@ -16,6 +16,7 @@ import {
   getMockupPrintZone,
 } from "@/components/shop/customizer/constants";
 import { formatDate } from "@/components/admin/orders/format";
+import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { useAdminAction } from "@/components/admin/ui/useAdminAction";
@@ -106,7 +107,7 @@ function DesignerItemCard({
   editable: boolean;
 }) {
   const sides: Side[] =
-    item.productType === "mug" ? ["front"] : [item.artworkSide, item.artworkSide === "front" ? "back" : "front"];
+    isFrontOnlyProduct(item.productType) ? ["front"] : [item.artworkSide, item.artworkSide === "front" ? "back" : "front"];
 
   return (
     <div className="border border-border p-4">

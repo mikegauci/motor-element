@@ -11,6 +11,7 @@ import {
   designerSourceFilesFeeCents,
 } from "@/lib/shop/designerAddons";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
+import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
 import {
   EXPRESS_SHIPPING_COUNTRY,
@@ -58,8 +59,10 @@ function shippingOption(method: ShippingMethod): ShippingOption {
   };
 }
 
-function shippingCountries(method: ShippingMethod): AllowedCountry[] {
-  return method === "express" ? [EXPRESS_SHIPPING_COUNTRY] : SHIPPING_COUNTRY_CODES;
+function shippingCountries(method: ShippingMethod, lines: PricedLine[]): AllowedCountry[] {
+  if (method === "express") return [EXPRESS_SHIPPING_COUNTRY];
+  const blocked = new Set(wallArtBlockedCountries(lines.map((line) => line.product.type)));
+  return SHIPPING_COUNTRY_CODES.filter((code) => !blocked.has(code));
 }
 
 function priceLine(name: string, unitAmount: number, quantity: number): LineItem {
@@ -159,7 +162,7 @@ export async function createCheckoutSession({
       line_items: toStripeLineItems(lines),
       allow_promotion_codes: true,
       client_reference_id: orderId,
-      shipping_address_collection: { allowed_countries: shippingCountries(shippingMethod) },
+      shipping_address_collection: { allowed_countries: shippingCountries(shippingMethod, lines) },
       shipping_options: [shippingOption(shippingMethod)],
       success_url: `${origin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cart`,

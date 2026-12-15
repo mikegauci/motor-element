@@ -1,4 +1,5 @@
 import type { BackgroundPreset, FontOption } from './types'
+import { isWallArt, wallArtBlankMockup, wallArtMockupZone } from '@/lib/shop/wallArt'
 
 export const SESSION_KEY = 'car-vector-session-v1'
 export const PENDING_GENERATION_KEY = 'car-vector-pending-generation-v1'
@@ -184,6 +185,9 @@ export function getBlankMockupImage(
   if (productType === 'mug') {
     return resolveMugMockup(sizeTitle, colorTitle)
   }
+  if (isWallArt(productType)) {
+    return wallArtBlankMockup(productType, colorTitle, sizeTitle)
+  }
   const sideMap = BLANK_MOCKUP_IMAGES[side]
   if (!sideMap) return null
   const typeMap = sideMap[productType ?? '']
@@ -206,6 +210,16 @@ export interface ProductProfile {
   mockupZone: { front: SideBox; back?: SideBox }
   printArea: { front: SideSize; back?: SideSize }
   printExportMultiplier: { front: number; back?: number }
+}
+
+const WALL_ART_PROFILE: ProductProfile = {
+  mockupZone: {
+    front: { xPct: 0.2, yPct: 0.2, widthPct: 0.6 },
+  },
+  printArea: {
+    front: { width: COMPOSITE.exportSize, height: COMPOSITE.exportSize },
+  },
+  printExportMultiplier: { front: 1 },
 }
 
 const PRODUCT_PROFILES: Record<string, ProductProfile> = {
@@ -240,6 +254,8 @@ const PRODUCT_PROFILES: Record<string, ProductProfile> = {
     },
     printExportMultiplier: { front: 0.35 },
   },
+  poster: WALL_ART_PROFILE,
+  canvas: WALL_ART_PROFILE,
 }
 
 const DEFAULT_PRODUCT_PROFILE = PRODUCT_PROFILES['t-shirt']
@@ -269,6 +285,7 @@ export function getMockupPrintZone(
   side: 'front' | 'back' = 'front',
   sizeTitle?: string | null,
 ) {
+  if (isWallArt(productType)) return wallArtMockupZone(productType, sizeTitle)
   const profile = getProductProfile(productType)
   const resolvedSide = productType === 'mug' ? 'front' : side
   let z = profile.mockupZone[resolvedSide] ?? profile.mockupZone.front

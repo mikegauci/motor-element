@@ -114,6 +114,64 @@ const PRODUCT_COPY: Partial<Record<ProductType, ProductCopy>> = {
     sizeGuide: null,
     sizingNote: "Choose the capacity that suits your coffee habit.",
   },
+  poster: {
+    benefits: [
+      "A one-off illustration of your own car, included in the price",
+      "Low-glare satin paper that keeps colours rich",
+      "Portrait or landscape, on a white or black background",
+    ],
+    details: [
+      "Satin poster paper, 210 g/m²",
+      "Low-glare finish for indoor display",
+      "Your full design is centred with a border, nothing is cropped",
+      "Printed to order, frame not included",
+    ],
+    care: [
+      "For indoor use only",
+      "Keep out of direct sunlight to stop fading",
+      "Handle by the edges and keep dry",
+    ],
+    sizeGuide: {
+      columns: ["Width (in)", "Height (in)"],
+      rows: [
+        { size: "12×18", values: [12, 18] },
+        { size: "16×20", values: [16, 20] },
+        { size: "18×24", values: [18, 24] },
+        { size: "24×36", values: [24, 36] },
+      ],
+      note: "Width × height in inches. Landscape sizes are the same, turned on their side. Allow ±1/16 inch.",
+    },
+    sizingNote: "Sizes are width × height in inches. Pick 18×12 or wider for landscape.",
+  },
+  canvas: {
+    benefits: [
+      "A one-off illustration of your own car, included in the price",
+      "Matte canvas on a 1.25\" deep pine frame, ready to hang",
+      "Portrait or landscape, on a white or black background",
+    ],
+    details: [
+      "Cotton and polyester matte canvas",
+      "Stretched over a 1.25\" radiata pine frame",
+      "Back hanging and rubber wall bumpers included",
+      "The background colour wraps around the edges",
+      "Printed to order",
+    ],
+    care: [
+      "For indoor use only",
+      "Dust with a soft, dry cloth",
+      "Keep out of direct sunlight and damp rooms",
+    ],
+    sizeGuide: {
+      columns: ["Width (in)", "Height (in)"],
+      rows: [
+        { size: "8×10", values: [8, 10] },
+        { size: "12×16", values: [12, 16] },
+        { size: "16×20", values: [16, 20] },
+      ],
+      note: "Width × height in inches, plus 1.25 inch depth. Landscape sizes are the same, turned on their side. Allow ±1/8 inch.",
+    },
+    sizingNote: "Sizes are width × height in inches. Canvas can't ship to New Zealand.",
+  },
 };
 
 export function productCopy(type: ProductType): ProductCopy {
