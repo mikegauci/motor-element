@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
+import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { Button } from "@/components/ui/Button";
 import {
@@ -117,6 +119,8 @@ export default function CheckoutPage() {
   const expressEligible = isExpressEligible(items.map((item) => item.type));
   const shippingMethod: ShippingMethod = expressEligible ? shippingChoice : "standard";
   const shippingFee = shippingCents(shippingMethod);
+  const blockedCountryNames = wallArtBlockedCountries(items.map((item) => item.type))
+    .map((code) => SHIPPING_COUNTRIES.find((country) => country.code === code)?.name ?? code);
 
   useEffect(() => {
     if (hydrated && items.length === 0 && !loading) {
@@ -160,6 +164,12 @@ export default function CheckoutPage() {
       <div className="mt-12 border border-border bg-obsidian p-8">
         <>
             <h2 className="font-heading text-2xl text-white">ORDER REVIEW</h2>
+
+            {blockedCountryNames.length > 0 && (
+              <p className="mt-2 rounded bg-white/5 px-3 py-2 font-body text-xs text-muted">
+                Canvas prints can&apos;t ship to {blockedCountryNames.join(", ")}.
+              </p>
+            )}
 
             {hasDesigner && (
               <p className="mt-2 rounded bg-white/5 px-3 py-2 font-body text-xs text-muted">

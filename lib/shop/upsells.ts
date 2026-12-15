@@ -2,7 +2,7 @@ import type { CartItem, CartLineKind } from '@/hooks/useCart'
 
 export const BUNDLE_DISCOUNT_PERCENT = 15
 export const BUNDLE_LABEL = `Bundle · ${BUNDLE_DISCOUNT_PERCENT}% off`
-export const UPSELL_PRODUCT_TYPES = ['hoodie', 'mug', 't-shirt'] as const
+export const UPSELL_PRODUCT_TYPES = ['hoodie', 'mug', 't-shirt', 'poster', 'canvas'] as const
 export const UPSELL_DISMISS_KEY = 'motorelement-upsell-dismissed'
 
 export const BRAND_TEE_PRODUCT_SLUG = 'classic-tee'

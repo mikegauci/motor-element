@@ -47,6 +47,7 @@ import { useCustomizer } from './CustomizerContext'
 import { useTextLayers } from '@/hooks/useTextLayers'
 import { useCarTags } from '@/hooks/useCarTags'
 import { rankPresetIds, textDefaultsFor } from '@/lib/shop/recommendations'
+import { isFrontOnlyProduct } from '@/lib/shop/wallArt'
 import { useCarGeneration } from '@/hooks/useCarGeneration'
 import { useBackgroundGeneration } from '@/hooks/useBackgroundGeneration'
 import { useCompositeCanvas } from '@/hooks/useCompositeCanvas'
@@ -222,7 +223,7 @@ export default function ProductCustomizer() {
   }, [carImageDataUrl, setCustomerPhotoDataUrl])
 
   useEffect(() => {
-    if (productType !== 'mug') return
+    if (!isFrontOnlyProduct(productType)) return
     setArtworkSide('front')
     setTextPlacement('same')
   }, [productType, setArtworkSide, setTextPlacement])
@@ -1030,7 +1031,7 @@ export default function ProductCustomizer() {
               )}
               <input ref={customBackgroundFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCustomBackgroundFile} disabled={backgroundControlsLocked} />
 
-              {productType !== 'mug' && (
+              {!isFrontOnlyProduct(productType) && (
                 <ArtworkPositionSelector
                   artworkSide={artworkSide}
                   setArtworkSide={setArtworkSide}
@@ -1042,7 +1043,7 @@ export default function ProductCustomizer() {
                 onChange={handleAddTextToggle}
                 disabled={false}
               />
-              {addTextEnabled && productType !== 'mug' && (
+              {addTextEnabled && !isFrontOnlyProduct(productType) && (
                 <TextPlacementSelector
                   placement={textPlacement}
                   onChange={setTextPlacement}
@@ -1145,7 +1146,7 @@ export default function ProductCustomizer() {
                     backgroundControlsLocked={backgroundControlsLocked}
                     onInViewChange={handleAdjustCompositionInView}
                   />
-                  {productType !== 'mug' && (
+                  {!isFrontOnlyProduct(productType) && (
                     <ArtworkPositionSelector
                       artworkSide={artworkSide}
                       setArtworkSide={setArtworkSide}
@@ -1157,7 +1158,7 @@ export default function ProductCustomizer() {
                     onChange={handleAddTextToggle}
                     disabled={backgroundControlsLocked}
                   />
-                  {addTextEnabled && productType !== 'mug' && (
+                  {addTextEnabled && !isFrontOnlyProduct(productType) && (
                     <TextPlacementSelector
                       placement={textPlacement}
                       onChange={setTextPlacement}
