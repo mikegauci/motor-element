@@ -81,8 +81,8 @@ export async function renderMockup(
   return buildMockupThumbnail(blank, artworkSrc, CENTERED, productType, 'front', null, size)
 }
 
-export function renderPrintFile(productType: string, artworkSrc: string): Promise<Blob> {
-  return buildPrintAreaPng(artworkSrc, CENTERED, productType, 'front')
+export function renderPrintFile(productType: string, size: string, artworkSrc: string): Promise<Blob> {
+  return buildPrintAreaPng(artworkSrc, CENTERED, productType, 'front', null, null, size)
 }
 
 export async function uploadAsset(kind: 'print' | 'thumbnail', blob: Blob): Promise<string> {

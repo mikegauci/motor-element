@@ -2,7 +2,8 @@ const WALL_ART_TYPES = ['poster', 'canvas'] as const
 
 type WallArtType = (typeof WALL_ART_TYPES)[number]
 
-export const WALL_ART_FIT = 0.84
+const WALL_ART_INSET = 5 / 800
+const WALL_ART_PRINT_LONG_SIDE = 4096
 const WALL_ART_BLOCKED_COUNTRIES: Record<WallArtType, readonly string[]> = {
   poster: [],
   canvas: ['NZ'],
@@ -66,13 +67,29 @@ export function wallArtBlankMockup(
 
 export function wallArtMockupZone(productType: WallArtType, sizeTitle?: string | null) {
   const { face } = wallArtSize(productType, sizeTitle)
-  const side = WALL_ART_FIT * Math.min(face.wPct, face.hPct)
   return {
-    xPct: face.xPct + (face.wPct - side) / 2,
-    yPct: face.yPct + (face.hPct - side) / 2,
-    widthPct: side,
-    heightPct: side,
+    xPct: face.xPct + WALL_ART_INSET,
+    yPct: face.yPct + WALL_ART_INSET,
+    widthPct: face.wPct - 2 * WALL_ART_INSET,
+    heightPct: face.hPct - 2 * WALL_ART_INSET,
   }
+}
+
+export function wallArtPrintSize(productType: WallArtType, sizeTitle?: string | null) {
+  const zone = wallArtMockupZone(productType, sizeTitle)
+  const aspect = zone.widthPct / zone.heightPct
+  return {
+    width: Math.round(WALL_ART_PRINT_LONG_SIDE * Math.min(1, aspect)),
+    height: Math.round(WALL_ART_PRINT_LONG_SIDE * Math.min(1, 1 / aspect)),
+  }
+}
+
+export function wallArtArtworkScale(variantId: number): number | null {
+  for (const sizes of Object.values(WALL_ART_SIZES)) {
+    const match = Object.values(sizes).find((size) => size.variantId === variantId)
+    if (match) return (match.face.wPct - 2 * WALL_ART_INSET) / match.face.wPct
+  }
+  return null
 }
 
 export function wallArtFillUrl(color: string | null | undefined): string | null {

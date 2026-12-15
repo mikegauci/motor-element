@@ -1,5 +1,5 @@
 import type { BackgroundPreset, FontOption } from './types'
-import { isWallArt, wallArtBlankMockup, wallArtMockupZone } from '@/lib/shop/wallArt'
+import { isWallArt, wallArtBlankMockup, wallArtMockupZone, wallArtPrintSize } from '@/lib/shop/wallArt'
 
 export const SESSION_KEY = 'car-vector-session-v1'
 export const PENDING_GENERATION_KEY = 'car-vector-pending-generation-v1'
@@ -206,7 +206,7 @@ type SideBox = {
 
 type SideSize = { width: number; height: number }
 
-export interface ProductProfile {
+interface ProductProfile {
   mockupZone: { front: SideBox; back?: SideBox }
   printArea: { front: SideSize; back?: SideSize }
   printExportMultiplier: { front: number; back?: number }
@@ -260,7 +260,7 @@ const PRODUCT_PROFILES: Record<string, ProductProfile> = {
 
 const DEFAULT_PRODUCT_PROFILE = PRODUCT_PROFILES['t-shirt']
 
-export function getProductProfile(productType?: string): ProductProfile {
+function getProductProfile(productType?: string): ProductProfile {
   return PRODUCT_PROFILES[productType ?? ''] ?? DEFAULT_PRODUCT_PROFILE
 }
 
@@ -278,6 +278,16 @@ export function getPrintExportMultiplier(
   const o = overrides?.[side]
   if (o != null && Number.isFinite(o) && o > 0) return o
   return base
+}
+
+export function getPrintAreaSize(
+  productType?: string,
+  side: 'front' | 'back' = 'front',
+  sizeTitle?: string | null,
+): SideSize {
+  if (isWallArt(productType)) return wallArtPrintSize(productType, sizeTitle)
+  const profile = getProductProfile(productType)
+  return profile.printArea[side] ?? profile.printArea.front
 }
 
 export function getMockupPrintZone(

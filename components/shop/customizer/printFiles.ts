@@ -13,6 +13,7 @@ export interface PrintFileSources {
   artworkSide: ArtworkSide
   mockupPlacement: MockupPlacement
   productType: string
+  sizeTitle?: string | null
   printMultiplierOverrides: PrintExportMultiplierOverrides | null
 }
 
@@ -53,6 +54,7 @@ export function buildPrintFileBlobs(sources: PrintFileSources): PrintFileBlobs |
       sources.artworkSide,
       sources.printMultiplierOverrides,
       cornersForArtworkSide,
+      sources.sizeTitle,
     ),
     artworkSide: sources.artworkSide,
     text:
@@ -64,6 +66,7 @@ export function buildPrintFileBlobs(sources: PrintFileSources): PrintFileBlobs |
             textSide,
             sources.printMultiplierOverrides,
             cornersForOppositeSide,
+            sources.sizeTitle,
           )
         : null,
     textSide,
@@ -79,5 +82,6 @@ export function buildCarOnlyPrintBlob(sources: PrintFileSources): Promise<Blob> 
     sources.artworkSide,
     sources.printMultiplierOverrides,
     null,
+    sources.sizeTitle,
   )
 }

@@ -306,6 +306,7 @@ export default function ProductPage({
       artworkSide,
       mockupPlacement,
       productType: product.type,
+      sizeTitle: selectedSizeObj?.title ?? null,
       printMultiplierOverrides,
     };
   }

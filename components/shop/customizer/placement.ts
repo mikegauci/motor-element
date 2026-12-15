@@ -1,5 +1,3 @@
-import type { ProductProfile } from './constants'
-
 export interface Placement {
   xPct: number
   yPct: number
@@ -63,12 +61,4 @@ export function getArtworkRect(
     w,
     h,
   }
-}
-
-export function getPrintAreaRect(
-  profile: ProductProfile,
-  side: 'front' | 'back' = 'front',
-): Rect {
-  const pa = profile.printArea[side] ?? profile.printArea.front
-  return { x: 0, y: 0, w: pa.width, h: pa.height }
 }
