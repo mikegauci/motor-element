@@ -1,19 +1,144 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
-import { ShoppingBag, User, Menu, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ChevronDown, ShoppingBag, User, Menu, X } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { Container } from "@/components/ui/Container";
+import { PRIMARY_BUILD_HREF } from "@/components/shop/homeCta";
+import {
+  SHOP_ALL_HREF,
+  SHOP_CATEGORIES,
+  categoryHref,
+} from "@/lib/shop/productCategories";
+import { CUSTOMERS_CORNER_ENABLED } from "@/lib/shop/customersCorner";
+
+const DESIGN_LABEL = "DESIGN YOURS";
 
 const navLinks = [
-  { href: "/products", label: "SHOP ALL" },
+  ...(CUSTOMERS_CORNER_ENABLED
+    ? [{ href: "/customers-corner", label: "CUSTOMER'S CORNER" }]
+    : []),
+  { href: "/track-order", label: "TRACK ORDER" },
   { href: "/about", label: "ABOUT" },
+  { href: "/contact", label: "CONTACT" },
 ];
+
+const mobileExtraLinks = [{ href: "/faq", label: "FAQ" }];
+
+const navLinkClass =
+  "font-sub font-bold uppercase tracking-widest text-sm transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
+
+const designButtonClass =
+  "inline-flex items-center justify-center bg-ignition font-sub text-sm font-bold uppercase tracking-widest text-white transition-colors hover:bg-ignition/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function ShopMenu({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const active = isActivePath(pathname, SHOP_ALL_HREF);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  const closeAfterSelect = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.currentTarget.blur();
+    setOpen(false);
+  };
+
+  return (
+    <div
+      ref={wrapperRef}
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={(event) => {
+        if (!wrapperRef.current?.contains(event.relatedTarget as Node | null)) {
+          setOpen(true);
+        }
+      }}
+      onBlur={(event) => {
+        if (!wrapperRef.current?.contains(event.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          buttonRef.current?.focus();
+        }
+      }}
+    >
+      <div className="flex items-center gap-1">
+        <Link
+          href={SHOP_ALL_HREF}
+          aria-current={active ? "page" : undefined}
+          className={`${navLinkClass} ${active ? "text-white" : "text-muted"}`}
+        >
+          SHOP
+        </Link>
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label="Shop categories"
+          onClick={() => setOpen((value) => !value)}
+          className="text-muted transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <ChevronDown
+            size={16}
+            className={`transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+      </div>
+      <div
+        id={menuId}
+        hidden={!open}
+        className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-4"
+      >
+        <ul className="min-w-[200px] border border-border bg-carbon py-2 shadow-xl">
+          <li>
+            <Link
+              href={SHOP_ALL_HREF}
+              onClick={closeAfterSelect}
+              className="block px-5 py-2 font-sub text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-white/5 focus-visible:bg-white/10 focus-visible:outline-none"
+            >
+              Shop all
+            </Link>
+          </li>
+          {SHOP_CATEGORIES.map((category) => (
+            <li key={category.slug}>
+              <Link
+                href={categoryHref(category)}
+                onClick={closeAfterSelect}
+                className="block px-5 py-2 font-sub text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none"
+              >
+                {category.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { totalItems, openCart } = useCart();
+  const pathname = usePathname() ?? "";
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 bg-carbon">
@@ -22,16 +147,24 @@ export function Header() {
           MOTOR ELEMENT
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="font-sub font-bold uppercase tracking-widest text-sm text-muted transition-colors hover:text-white"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-8">
+          <Link href={PRIMARY_BUILD_HREF} className={`${designButtonClass} h-10 px-5`}>
+            {DESIGN_LABEL}
+          </Link>
+          <ShopMenu pathname={pathname} />
+          {navLinks.map((link) => {
+            const active = isActivePath(pathname, link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`${navLinkClass} ${active ? "text-white" : "text-muted"}`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-4">
@@ -55,8 +188,10 @@ export function Header() {
             <User size={20} />
           </Link>
           <button
-            className="text-muted transition-colors hover:text-white md:hidden"
-            aria-label="Menu"
+            className="text-muted transition-colors hover:text-white lg:hidden"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
             onClick={() => setMobileOpen(!mobileOpen)}
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
@@ -65,14 +200,60 @@ export function Header() {
       </Container>
 
       {mobileOpen && (
-        <nav className="border-t border-border bg-carbon px-6 py-4 md:hidden">
-          <ul className="space-y-4">
+        <nav
+          id="mobile-menu"
+          aria-label="Mobile"
+          className="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-border bg-carbon px-6 py-6 lg:hidden"
+        >
+          <Link
+            href={PRIMARY_BUILD_HREF}
+            onClick={() => setMobileOpen(false)}
+            className={`${designButtonClass} min-h-[52px] w-full px-6`}
+          >
+            {DESIGN_LABEL}
+          </Link>
+          <ul className="mt-6 space-y-5">
+            <li>
+              <Link
+                href={SHOP_ALL_HREF}
+                onClick={() => setMobileOpen(false)}
+                className={`block ${navLinkClass} ${isActivePath(pathname, SHOP_ALL_HREF) ? "text-white" : "text-muted"}`}
+              >
+                SHOP
+              </Link>
+              <ul className="mt-3 space-y-3 border-l border-border pl-4">
+                {SHOP_CATEGORIES.map((category) => (
+                  <li key={category.slug}>
+                    <Link
+                      href={categoryHref(category)}
+                      onClick={() => setMobileOpen(false)}
+                      className="block font-sub text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:text-white"
+                    >
+                      {category.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </li>
             {navLinks.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
-                  className="block font-sub font-bold uppercase tracking-widest text-sm text-muted transition-colors hover:text-white"
+                  className={`block ${navLinkClass} ${isActivePath(pathname, link.href) ? "text-white" : "text-muted"}`}
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-6 space-y-4 border-t border-border pt-6">
+            {mobileExtraLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="block font-sub text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:text-white"
                 >
                   {link.label}
                 </Link>

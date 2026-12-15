@@ -9,6 +9,7 @@ import {
 } from '@/lib/shop/designerAddons'
 import { DesignerArt, InstantArt } from './IllustrationModeArt'
 import CustomersCornerOptIn from './CustomersCornerOptIn'
+import { CUSTOMERS_CORNER_ENABLED } from '@/lib/shop/customersCorner'
 
 interface IllustrationChoiceProps {
   illustrationMode: IllustrationMode
@@ -202,7 +203,7 @@ export default function IllustrationChoice({
         </div>
       )}
 
-      {illustrationMode !== null && !studio && (
+      {CUSTOMERS_CORNER_ENABLED && illustrationMode !== null && !studio && (
         <CustomersCornerOptIn
           checked={customersCornerOptIn}
           onChange={onCustomersCornerOptInChange}

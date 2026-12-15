@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { SectionWrapper } from "./SectionWrapper";
 import { SectionHeading } from "./SectionHeading";
 import type { GalleryBuild } from "@/lib/shop/galleryBuilds";
+import { CUSTOMERS_CORNER_ENABLED } from "@/lib/shop/customersCorner";
 
 type GalleryItem = GalleryBuild;
 
@@ -278,15 +279,17 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
             </>
           )}
         </div>
-        <p className="mt-4 text-center font-body text-sm text-muted">
-          Ordered one? Tick the Customer&apos;s Corner box and yours could be next.{" "}
-          <Link
-            href="/customers-corner"
-            className="font-sub text-xs font-bold uppercase tracking-widest text-white underline-offset-4 hover:text-ignition hover:underline"
-          >
-            See Customer&apos;s Corner
-          </Link>
-        </p>
+        {CUSTOMERS_CORNER_ENABLED && (
+          <p className="mt-4 text-center font-body text-sm text-muted">
+            Ordered one? Tick the Customer&apos;s Corner box and yours could be next.{" "}
+            <Link
+              href="/customers-corner"
+              className="font-sub text-xs font-bold uppercase tracking-widest text-white underline-offset-4 hover:text-ignition hover:underline"
+            >
+              See Customer&apos;s Corner
+            </Link>
+          </p>
+        )}
       </Container>
     </SectionWrapper>
   );
