@@ -1,3 +1,5 @@
+import Image from "next/image";
+import logo from "@/public/motor-element.png";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import {
@@ -14,11 +16,13 @@ export async function CTABanner() {
 
   return (
     <section className="relative overflow-hidden bg-obsidian py-12 md:py-24">
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.02]">
-        <span className="whitespace-nowrap font-heading leading-none text-white text-[17vw] select-none">
-          MOTOR ELEMENT
-        </span>
-      </div>
+      <Image
+        src={logo}
+        alt=""
+        fill
+        sizes="100vw"
+        className="pointer-events-none select-none object-contain opacity-[0.03]"
+      />
 
       <Container size="narrow" className="relative z-10 text-center">
         <h2 className="font-heading text-[40px] leading-none text-white md:text-display lg:text-hero">
