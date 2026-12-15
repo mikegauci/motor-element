@@ -1,3 +1,4 @@
+import { ShopLogo } from "./ShopLogo";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { CookieSettingsButton } from "@/components/shared/CookieConsent";
@@ -29,9 +30,7 @@ export function Footer() {
       <Container className="py-12">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div className="col-span-2 md:col-span-1">
-            <span className="font-heading text-2xl text-white">
-              MOTOR ELEMENT
-            </span>
+            <ShopLogo />
             <p className="mt-3 max-w-xs text-sm text-muted">
               Motor Element is a premium custom car apparel designed by you,
               powered by AI, and delivered with brute force quality.
