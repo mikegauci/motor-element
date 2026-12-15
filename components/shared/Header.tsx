@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { ShopLogo } from "./ShopLogo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ShoppingBag, User, Menu, X } from "lucide-react";
@@ -143,8 +144,8 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 bg-carbon">
       <Container className="flex items-center justify-between py-4">
-        <Link href="/" className="font-heading text-2xl text-white">
-          MOTOR ELEMENT
+        <Link href="/">
+          <ShopLogo />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-8">
