@@ -25,15 +25,5 @@ export const SHOP_CATEGORIES: ShopCategory[] = [
 export const SHOP_ALL_HREF = "/products";
 
 export function categoryHref(category: ShopCategory) {
-  return `${SHOP_ALL_HREF}?type=${category.slug}`;
-}
-
-export function findCategory(value: string | null | undefined) {
-  if (!value) return null;
-  const key = value.toLowerCase();
-  return (
-    SHOP_CATEGORIES.find(
-      (category) => category.slug === key || category.type === key
-    ) ?? null
-  );
+  return `${SHOP_ALL_HREF}#${category.slug}`;
 }
