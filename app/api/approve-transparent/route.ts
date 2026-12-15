@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { fal } from '@fal-ai/client'
 import { enforceRateLimits, ipRule } from '@/lib/api/rateLimit'
 import {
   checkImageBuffer,
@@ -9,6 +10,9 @@ import {
   readJsonBody,
 } from '@/lib/api/imageInput'
 import { computeAlphaBoundsRaw, regionCoversFullImage } from '@/lib/image/alphaBounds'
+import { clearRegionsOutsideGuide, findEnclosedWhiteRegions } from '@/lib/image/enclosedWhite'
+import { fetchForegroundMask, uploadImageBuffer } from '@/lib/api/fal'
+import { captureServerError } from '@/lib/observability/server'
 
 const WHITE_THRESHOLD = 248
 const FRINGE_RGB = 225
@@ -20,6 +24,11 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 const MAX_BODY_BYTES = 21 * 1024 * 1024
 const MAX_INPUT_PIXELS = 40_000_000
 const PROCESSABLE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
+const FOREGROUND_GUIDE_TIMEOUT_MS = 15000
+
+export const maxDuration = 60
+
+type GuideSource = { imageUrl: string } | { buffer: Buffer; mime: string }
 
 /** True if RGB reads as flat background white (before alpha is cleared). */
 function isNearWhite(out: Buffer, i: number): boolean {
@@ -333,6 +342,34 @@ function removeOutsideDetectedCircle(
   return true
 }
 
+async function requestForegroundMask(source: GuideSource): Promise<Buffer | null> {
+  const apiKey = process.env.FAL_API_KEY?.trim()
+  if (!apiKey) return null
+  try {
+    fal.config({ credentials: apiKey })
+    const url = 'imageUrl' in source ? source.imageUrl : await uploadImageBuffer(source.buffer, source.mime)
+    return await fetchForegroundMask(url, FOREGROUND_GUIDE_TIMEOUT_MS)
+  } catch (err) {
+    await captureServerError(err, 'generate', { step: 'cutout_guide' })
+    return null
+  }
+}
+
+async function maskToGuide(mask: Buffer, w: number, h: number): Promise<Uint8Array | null> {
+  try {
+    const guide = await sharp(mask, { limitInputPixels: MAX_INPUT_PIXELS })
+      .resize(w, h, { fit: 'fill' })
+      .removeAlpha()
+      .toColourspace('b-w')
+      .raw()
+      .toBuffer()
+    return guide.length === w * h ? new Uint8Array(guide) : null
+  } catch (err) {
+    await captureServerError(err, 'generate', { step: 'cutout_guide_decode' })
+    return null
+  }
+}
+
 export async function POST(request: Request) {
   const limited = await enforceRateLimits([
     ipRule(request, 'approve-transparent', 40, 10 * 60),
@@ -340,6 +377,7 @@ export async function POST(request: Request) {
   if (limited) return limited
 
   let buffer: Buffer
+  let maskPromise: Promise<Buffer | null> | null = null
   let mode = 'default'
   let circleInsetPx = 0
   try {
@@ -358,6 +396,7 @@ export async function POST(request: Request) {
       const check = checkImageDataUrl(imageBase64, MAX_IMAGE_BYTES, PROCESSABLE_MIME_TYPES)
       if (!check.ok) return imageError(check, 'imageBase64')
       buffer = check.buffer
+      if (mode === 'default') maskPromise = requestForegroundMask({ buffer: check.buffer, mime: check.mime })
     } else if (imageUrl && typeof imageUrl === 'string') {
       if (!isTrustedImageUrl(imageUrl)) {
         return Response.json(
@@ -365,6 +404,7 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
+      if (mode === 'default') maskPromise = requestForegroundMask({ imageUrl })
       const res = await fetch(imageUrl, { redirect: 'error', signal: AbortSignal.timeout(20000) })
       if (!res.ok) {
         return Response.json(
@@ -404,6 +444,10 @@ export async function POST(request: Request) {
       removeExteriorWhitishFringe(out, w, h)
     } else {
       removeEdgeConnectedWhiteBackground(out, w, h)
+      const enclosedWhite = findEnclosedWhiteRegions(out, w, h)
+      const mask = enclosedWhite.length > 0 && maskPromise ? await maskPromise : null
+      const guide = mask ? await maskToGuide(mask, w, h) : null
+      if (guide) clearRegionsOutsideGuide(out, enclosedWhite, guide)
       removeExteriorWhitishFringe(out, w, h)
       decontaminateEdgeColors(out, w, h)
     }
