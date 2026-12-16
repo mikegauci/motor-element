@@ -13,9 +13,6 @@ const containerClass = {
   form: "mx-auto w-full max-w-2xl px-6",
 } as const;
 
-/** Side padding only — use inside full-bleed sections (e.g. carousels) so edges line up with `page` */
-export const containerGutter = "px-6";
-
 type ContainerSize = keyof typeof containerClass;
 
 interface ContainerProps {

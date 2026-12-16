@@ -30,11 +30,19 @@ import { useSavedDesignRestore } from "@/hooks/useSavedDesignRestore";
 import EmailMyDesign from "./customizer/EmailMyDesign";
 import { DOWNLOAD_ARTWORK_PRICE_CENTS } from "@/lib/shop/downloadArtwork";
 import {
+  DESIGNER_ILLUSTRATION_PRICE_CENTS,
   DESIGNER_PRIORITY_PRICE_CENTS,
   DESIGNER_SOURCE_FILES_PRICE_CENTS,
 } from "@/lib/shop/designerAddons";
 import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
+import {
+  OPPOSITE_SIDE_PRICE_CENTS,
+  designerOppositeSide,
+  oppositeSideEligible,
+  oppositeSideLabel,
+  otherSide,
+} from "@/lib/shop/oppositeSide";
 import StepSection from "./product/StepSection";
 import TrustBlock from "./product/TrustBlock";
 import StickyCartBar from "./product/StickyCartBar";
@@ -85,6 +93,7 @@ export default function ProductPage({
     artworkOnlyDataUrl, textOnlyDataUrl, cornersOnlyDataUrl,
     mockupPlacement, setProductType, setSelectedColorHex, setSelectedColorTitle, generationStatus,
     artworkSide, textPlacement, mockupViewSide, downloadArtworkEnabled, artworkHasExtras,
+    oppositeSideHasContent,
     illustrationMode, customerPhotoDataUrl, customerNotes,
     designerBackgroundUrl, designerRequestedText, designerTextCorner,
     aiArtworkUrl,
@@ -207,12 +216,27 @@ export default function ProductPage({
     ? Math.min(...data.variants.map((v) => v.price))
     : product.basePrice;
   const addonCents = isDesignerMode
-    ? (designerIncludeSourceFiles ? DESIGNER_SOURCE_FILES_PRICE_CENTS : 0) +
+    ? DESIGNER_ILLUSTRATION_PRICE_CENTS +
+      (designerIncludeSourceFiles ? DESIGNER_SOURCE_FILES_PRICE_CENTS : 0) +
       (designerPriority ? DESIGNER_PRIORITY_PRICE_CENTS : 0)
     : downloadArtworkEnabled
       ? DOWNLOAD_ARTWORK_PRICE_CENTS
       : 0;
-  const ctaPrice = formatPrice(displayPrice + addonCents);
+  const oppositeSide = !oppositeSideEligible(product.type)
+    ? null
+    : isDesignerMode
+      ? designerOppositeSide({
+          artworkSide,
+          textPlacement,
+          requestedText: designerRequestedText,
+          textCorner: designerTextCorner ?? undefined,
+          cornerImageUrl: designerCornerImageUrl ?? undefined,
+        })
+      : textPlacement === "opposite" && oppositeSideHasContent
+        ? otherSide(artworkSide)
+        : null;
+  const oppositeSideCents = oppositeSide ? OPPOSITE_SIDE_PRICE_CENTS : 0;
+  const ctaPrice = formatPrice(displayPrice + oppositeSideCents + addonCents);
   const steps = productStepStatus({
     hasVariant: !!selectedVariant,
     hasPhoto: !!customerPhotoDataUrl,
@@ -307,6 +331,7 @@ export default function ProductPage({
       textOnlyDataUrl,
       cornersOnlyDataUrl,
       textPlacement,
+      oppositeSideHasContent,
       artworkSide,
       mockupPlacement,
       productType: product.type,
@@ -824,10 +849,19 @@ export default function ProductPage({
 
           <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-heading text-4xl text-white">
-              {selectedVariant ? formatPrice(displayPrice) : `From ${formatPrice(fromPrice)}`}
+              {selectedVariant
+                ? formatPrice(displayPrice + oppositeSideCents)
+                : `From ${formatPrice(fromPrice)}`}
             </span>
+            {selectedVariant && oppositeSide && (
+              <span className="font-sub text-xs font-bold uppercase tracking-widest text-ignition">
+                Includes {oppositeSideLabel(oppositeSide)}
+              </span>
+            )}
             <span className="font-sub text-xs font-bold uppercase tracking-widest text-muted">
-              Illustration included
+              {isDesignerMode
+                ? `Designer illustration +${formatPrice(DESIGNER_ILLUSTRATION_PRICE_CENTS)}`
+                : "Illustration included"}
             </span>
           </p>
 

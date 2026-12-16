@@ -7,6 +7,7 @@ import { X, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { Button } from "@/components/ui/Button";
 import {
   DOWNLOAD_ARTWORK_LABEL,
@@ -15,8 +16,11 @@ import {
 } from "@/lib/shop/downloadArtwork";
 import {
   DESIGNER_SOURCE_FILES_LABEL,
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   designerSourceFilesFeeCents,
+  designerIllustrationFeeCents,
+  designerIllustrationUnits,
   designerPriorityFeeCents,
   designerSourceFilesUnits,
   designerPriorityUnits,
@@ -42,6 +46,8 @@ export function CartDrawer() {
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
   const sourceFilesFee = designerSourceFilesFeeCents(items);
   const sourceFilesUnits = designerSourceFilesUnits(items);
+  const illustrationFee = designerIllustrationFeeCents(items);
+  const illustrationUnits = designerIllustrationUnits(items);
   const priorityFee = designerPriorityFeeCents(items);
   const priorityUnits = designerPriorityUnits(items);
 
@@ -138,6 +144,11 @@ export function CartDrawer() {
                           {item.includeSourceFiles ? " · Source files" : ""}
                           {item.downloadArtwork ? " · Download" : ""}
                         </p>
+                        {cartItemOppositeSide(item) && (
+                          <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition">
+                            {oppositeSideLabel(cartItemOppositeSide(item)!)}
+                          </p>
+                        )}
                         {isBundleApplied(item, items) && (
                           <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition">
                             {BUNDLE_LABEL}
@@ -215,6 +226,17 @@ export function CartDrawer() {
                 </span>
                 <span className="font-mono text-white">
                   {formatPrice(sourceFilesFee)}
+                </span>
+              </div>
+            )}
+            {illustrationFee > 0 && (
+              <div className="flex items-center justify-between font-body text-sm">
+                <span className="text-muted">
+                  {DESIGNER_ILLUSTRATION_LABEL}
+                  {illustrationUnits > 1 ? ` × ${illustrationUnits}` : ""}
+                </span>
+                <span className="font-mono text-white">
+                  {formatPrice(illustrationFee)}
                 </span>
               </div>
             )}

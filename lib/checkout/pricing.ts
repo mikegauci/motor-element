@@ -3,6 +3,7 @@ import { findCheckoutVariant, isPurchasable } from "@/lib/supabase/queries/catal
 import type { PendingOrderItemInput } from "@/lib/supabase/queries/orders";
 import { downloadArtworkFeeCents, isPrivateDownloadRef } from "@/lib/shop/downloadArtwork";
 import {
+  designerIllustrationFeeCents,
   designerPriorityFeeCents,
   designerSourceFilesFeeCents,
 } from "@/lib/shop/designerAddons";
@@ -10,6 +11,13 @@ import type { Product } from "@/types/product";
 import type { OrderItemCustomization } from "@/types/order";
 import { isCornerPhotoRef } from "@/lib/shop/customersCorner";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
+import {
+  OPPOSITE_SIDE_PRICE_CENTS,
+  designerOppositeSide,
+  oppositeSideEligible,
+  otherSide,
+  type PrintSide,
+} from "@/lib/shop/oppositeSide";
 import { carImageExists } from "@/lib/supabase/queries/generations";
 import { getDropStock, getDropsByProductIds } from "@/lib/supabase/queries/drops";
 import { dropPhase } from "@/lib/drops/phase";
@@ -40,6 +48,7 @@ interface CheckoutItemInput {
   color?: string;
   quantity: number;
   illustrationMode?: "ai" | "designer";
+  artworkSide?: "front" | "back";
   artwork?: { front?: string; back?: string };
   addons?: {
     downloadArtwork?: boolean;
@@ -305,9 +314,23 @@ export async function priceCheckoutItems(
         }
       }
 
+      const oppositeSide: PrintSide | null = !oppositeSideEligible(product.type)
+        ? null
+        : isDesigner
+          ? designerOppositeSide(customization)
+          : frontArtworkUrl && backArtworkUrl
+            ? otherSide(side(item.artworkSide) ?? "front")
+            : null;
+      if (oppositeSide) {
+        customization.oppositeSide = oppositeSide;
+        customization.oppositeSideFee = OPPOSITE_SIDE_PRICE_CENTS;
+      }
+      const unitPrice = variant.price + (oppositeSide ? OPPOSITE_SIDE_PRICE_CENTS : 0);
+
       const feeInput = [
         {
           quantity: item.quantity,
+          illustrationMode: isDesigner ? "designer" : "ai",
           downloadArtwork,
           includeSourceFiles,
           designerPriority,
@@ -315,6 +338,7 @@ export async function priceCheckoutItems(
       ];
       const addonsTotal =
         downloadArtworkFeeCents(feeInput) +
+        designerIllustrationFeeCents(feeInput) +
         designerSourceFilesFeeCents(feeInput) +
         designerPriorityFeeCents(feeInput);
 
@@ -331,7 +355,7 @@ export async function priceCheckoutItems(
           quantity: item.quantity,
           size,
           color: color || null,
-          price: variant.price,
+          price: unitPrice,
           addonsTotal,
           printifyProductId,
           printifyVariantId,

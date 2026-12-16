@@ -14,6 +14,7 @@ import { isPrintifyCancellable } from "@/lib/printify/helpers";
 import { isPrintifyDryRun } from "@/lib/printify/client";
 import { downloadFileSource } from "@/lib/shop/downloadArtwork";
 import { shippingLabel } from "@/lib/shop/shipping";
+import { oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import {
   getPaymentRefundState,
   stripeDashboardUrl,
@@ -105,6 +106,7 @@ function ItemCard({
     });
   }
   const extras = [
+    c.oppositeSide && oppositeSideLabel(c.oppositeSide),
     item.downloadArtwork && "Digital download",
     item.includeSourceFiles && "Source files",
     item.designerPriority && "Priority",

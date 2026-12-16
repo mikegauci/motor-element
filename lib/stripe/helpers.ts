@@ -5,14 +5,17 @@ import {
   downloadArtworkFeeCents,
 } from "@/lib/shop/downloadArtwork";
 import {
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   DESIGNER_SOURCE_FILES_LABEL,
+  designerIllustrationFeeCents,
   designerPriorityFeeCents,
   designerSourceFilesFeeCents,
 } from "@/lib/shop/designerAddons";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
+import { oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import {
   EXPRESS_SHIPPING_COUNTRY,
   shippingCents,
@@ -89,6 +92,9 @@ function toStripeLineItems(lines: PricedLine[]): LineItem[] {
     const garmentName = [
       label,
       order.illustrationMode === "designer" ? "Designer illustration" : null,
+      order.customization.oppositeSide
+        ? oppositeSideLabel(order.customization.oppositeSide)
+        : null,
       lineKind === "bundle" ? BUNDLE_LABEL : null,
     ]
       .filter(Boolean)
@@ -111,6 +117,16 @@ function toStripeLineItems(lines: PricedLine[]): LineItem[] {
     const downloadFee = downloadArtworkFeeCents(feeInput);
     if (downloadFee > 0) {
       extras.push(priceLine(`${DOWNLOAD_ARTWORK_LABEL} · ${product.name}`, downloadFee, 1));
+    }
+    const illustrationFee = designerIllustrationFeeCents(feeInput);
+    if (illustrationFee > 0) {
+      extras.push(
+        priceLine(
+          `${DESIGNER_ILLUSTRATION_LABEL} · ${product.name}`,
+          illustrationFee / order.quantity,
+          order.quantity
+        )
+      );
     }
     const sourceFilesFee = designerSourceFilesFeeCents(feeInput);
     if (sourceFilesFee > 0) {

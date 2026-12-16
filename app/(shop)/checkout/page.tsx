@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { useCart, type CartItem } from "@/hooks/useCart";
@@ -15,8 +16,11 @@ import {
 } from "@/lib/shop/downloadArtwork";
 import {
   DESIGNER_SOURCE_FILES_LABEL,
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   designerSourceFilesFeeCents,
+  designerIllustrationFeeCents,
+  designerIllustrationUnits,
   designerPriorityFeeCents,
   designerSourceFilesUnits,
   designerPriorityUnits,
@@ -86,6 +90,7 @@ function toCheckoutItem(item: CartItem) {
           },
         }
       : {
+          artworkSide: item.artworkSide,
           artwork: artworkBySide(item),
           downloads: item.downloadArtwork
             ? {
@@ -113,6 +118,8 @@ export default function CheckoutPage() {
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
   const sourceFilesFee = designerSourceFilesFeeCents(items);
   const sourceFilesUnits = designerSourceFilesUnits(items);
+  const illustrationFee = designerIllustrationFeeCents(items);
+  const illustrationUnits = designerIllustrationUnits(items);
   const priorityFee = designerPriorityFeeCents(items);
   const priorityUnits = designerPriorityUnits(items);
   const hasDesigner = items.some(isDesignerItem);
@@ -198,6 +205,9 @@ export default function CheckoutPage() {
                         : ""}
                       {item.includeSourceFiles ? " · Source files" : ""}
                       {item.downloadArtwork ? " · Download" : ""}
+                      {cartItemOppositeSide(item)
+                        ? ` · ${oppositeSideLabel(cartItemOppositeSide(item)!)}`
+                        : ""}
                       {isBundleApplied(item, items) ? ` · ${BUNDLE_LABEL}` : ""}
                     </p>
                   </div>
@@ -235,6 +245,22 @@ export default function CheckoutPage() {
                   </div>
                   <p className="font-mono text-sm text-white">
                     {formatPrice(sourceFilesFee)}
+                  </p>
+                </div>
+              )}
+              {illustrationFee > 0 && (
+                <div className="flex items-center justify-between py-4">
+                  <div>
+                    <p className="font-body text-sm text-white">
+                      {DESIGNER_ILLUSTRATION_LABEL}
+                    </p>
+                    <p className="font-sub text-xs font-bold uppercase tracking-widest text-muted">
+                      Hand-finished by our designer
+                      {illustrationUnits > 1 ? ` · × ${illustrationUnits}` : ""}
+                    </p>
+                  </div>
+                  <p className="font-mono text-sm text-white">
+                    {formatPrice(illustrationFee)}
                   </p>
                 </div>
               )}

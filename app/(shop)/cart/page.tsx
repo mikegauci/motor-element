@@ -12,14 +12,18 @@ import {
 } from "@/lib/shop/downloadArtwork";
 import {
   DESIGNER_SOURCE_FILES_LABEL,
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   designerSourceFilesFeeCents,
+  designerIllustrationFeeCents,
+  designerIllustrationUnits,
   designerPriorityFeeCents,
   designerSourceFilesUnits,
   designerPriorityUnits,
 } from "@/lib/shop/designerAddons";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 
 function formatPrice(cents: number) {
@@ -34,9 +38,12 @@ export default function CartPage() {
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
   const sourceFilesFee = designerSourceFilesFeeCents(items);
   const sourceFilesUnits = designerSourceFilesUnits(items);
+  const illustrationFee = designerIllustrationFeeCents(items);
+  const illustrationUnits = designerIllustrationUnits(items);
   const priorityFee = designerPriorityFeeCents(items);
   const priorityUnits = designerPriorityUnits(items);
-  const itemsSubtotal = totalPrice - downloadFee - sourceFilesFee - priorityFee;
+  const itemsSubtotal =
+    totalPrice - downloadFee - illustrationFee - sourceFilesFee - priorityFee;
 
   if (items.length === 0) {
     return (
@@ -100,6 +107,11 @@ export default function CartPage() {
                     {item.includeSourceFiles ? " · Source files" : ""}
                     {item.downloadArtwork ? " · Download" : ""}
                   </p>
+                  {cartItemOppositeSide(item) && (
+                    <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">
+                      {oppositeSideLabel(cartItemOppositeSide(item)!)}
+                    </p>
+                  )}
                   {isBundleApplied(item, items) && (
                     <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">
                       {BUNDLE_LABEL}
@@ -187,6 +199,17 @@ export default function CartPage() {
                 </span>
                 <span className="text-white">
                   {formatPrice(sourceFilesFee)}
+                </span>
+              </div>
+            )}
+            {illustrationFee > 0 && (
+              <div className="flex justify-between font-body text-sm">
+                <span className="text-muted">
+                  {DESIGNER_ILLUSTRATION_LABEL}
+                  {illustrationUnits > 1 ? ` × ${illustrationUnits}` : ""}
+                </span>
+                <span className="text-white">
+                  {formatPrice(illustrationFee)}
                 </span>
               </div>
             )}

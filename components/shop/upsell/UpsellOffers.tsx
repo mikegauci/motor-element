@@ -15,6 +15,7 @@ import {
   hasBrandTee,
 } from "@/lib/shop/upsells";
 import type { BrandTeeOffer, UpsellCatalog, UpsellProduct } from "@/types/upsell";
+import { cartItemOppositeSideFeeCents } from "@/lib/shop/oppositeSide";
 import {
   renderMockup,
   renderPrintFile,
@@ -209,6 +210,11 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
   const isDesigner = anchor.illustrationMode === "designer";
   const sourceRef = designRef(anchor);
   const artworkSource = isDesigner ? anchor.aiArtworkUrl ?? null : anchor.artworkUrl ?? null;
+  const listPrice =
+    (variant?.price ?? 0) +
+    (isDesigner
+      ? cartItemOppositeSideFeeCents({ ...anchor, type: product.type, artworkSide: "front", lineKind: "bundle" })
+      : 0);
 
   const mockup = useObjectUrl(
     () =>
@@ -278,8 +284,8 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
     <OfferCard
       title={product.name}
       mockupUrl={mockup.url}
-      listPrice={variant.price}
-      price={bundleUnitPrice(variant.price)}
+      listPrice={listPrice}
+      price={bundleUnitPrice(listPrice)}
       badge={`-${BUNDLE_DISCOUNT_PERCENT}%`}
       busy={busy}
       error={error}

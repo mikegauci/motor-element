@@ -7,12 +7,14 @@ interface TextPlacementSelectorProps {
   placement: TextPlacement
   onChange: (p: TextPlacement) => void
   disabled?: boolean
+  oppositeFeeLabel?: string
 }
 
 export default function TextPlacementSelector({
   placement,
   onChange,
   disabled = false,
+  oppositeFeeLabel,
 }: TextPlacementSelectorProps) {
   const options: { value: TextPlacement; label: string }[] = [
     { value: 'same', label: 'Same Side' },
@@ -25,6 +27,7 @@ export default function TextPlacementSelector({
       <p className={styles.presetSectionIntro}>
         Would you like to keep the text on the same side as the artwork, or on
         the opposite side?
+        {oppositeFeeLabel && ` Opposite-side printing is ${oppositeFeeLabel} per item.`}
       </p>
       <div className="flex gap-2">
         {options.map((opt) => {
@@ -43,6 +46,9 @@ export default function TextPlacementSelector({
               }`}
             >
               {opt.label}
+              {opt.value === 'opposite' && oppositeFeeLabel && (
+                <span className="ml-1.5 text-ignition">{oppositeFeeLabel}</span>
+              )}
             </button>
           )
         })}
