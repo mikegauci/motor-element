@@ -1,11 +1,13 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { TextLayer, FontOption, PrintZoneCorner, PrintZoneCornerImage } from './types'
 import styles from './styles'
 import SliderRow from './parts/SliderRow'
 import CornerLogoPresetPicker from './parts/CornerLogoPresetPicker'
+import ImageLightbox from './parts/ImageLightbox'
+import { getCornerLogoPresetLabel, resolveCornerPresetTileColor } from './constants'
 import { useCustomizer } from './CustomizerContext'
 
 interface TextLayerEditorProps {
@@ -78,7 +80,12 @@ export default function TextLayerEditor({
   setSelectedTextLayerId,
   designerMode = false,
 }: TextLayerEditorProps) {
-  const { artworkSide, textPlacement, setMockupViewSide } = useCustomizer()
+  const { artworkSide, textPlacement, setMockupViewSide, selectedColorHex } = useCustomizer()
+  const [presetPreviewOpen, setPresetPreviewOpen] = useState(false)
+  const presetTileColor = resolveCornerPresetTileColor(garmentColorTitle, selectedColorHex)
+  const cornerPresetLabel = printZoneCornerImage.presetId
+    ? getCornerLogoPresetLabel(printZoneCornerImage.presetId)
+    : null
 
   useEffect(() => {
     if (!selectedTextLayer) return
@@ -153,19 +160,40 @@ export default function TextLayerEditor({
               <>
                 {printZoneCornerImage.src ? (
                   <div className={styles.printZoneImagePreviewRow}>
-                    <Image
-                      src={printZoneCornerImage.src}
-                      alt="Corner image"
-                      width={64}
-                      height={64}
-                      unoptimized
-                      className={styles.printZoneImagePreview}
-                    />
+                    {printZoneCornerImage.presetId ? (
+                      <button
+                        type="button"
+                        className={styles.printZoneImagePreviewButton}
+                        onClick={() => setPresetPreviewOpen(true)}
+                        aria-label={`Enlarge ${cornerPresetLabel ?? 'preset'} logo preview`}
+                        aria-haspopup="dialog"
+                      >
+                        <Image
+                          src={printZoneCornerImage.src}
+                          alt=""
+                          width={64}
+                          height={64}
+                          unoptimized
+                          className={styles.printZoneImagePreview}
+                          style={presetTileColor ? { backgroundColor: presetTileColor } : undefined}
+                        />
+                      </button>
+                    ) : (
+                      <Image
+                        src={printZoneCornerImage.src}
+                        alt="Corner image"
+                        width={64}
+                        height={64}
+                        unoptimized
+                        className={styles.printZoneImagePreview}
+                      />
+                    )}
                     <div className={styles.printZoneImageActions}>
                       {printZoneCornerImage.presetId ? (
                         <CornerLogoPresetPicker
                           disabled={backgroundControlsLocked}
                           garmentColorTitle={garmentColorTitle}
+                          tileColor={presetTileColor}
                           onSelect={onApplyCornerPreset}
                           buttonLabel="Replace preset"
                           buttonClassName={styles.btn}
@@ -204,6 +232,7 @@ export default function TextLayerEditor({
                     <CornerLogoPresetPicker
                       disabled={backgroundControlsLocked}
                       garmentColorTitle={garmentColorTitle}
+                      tileColor={presetTileColor}
                       onSelect={onApplyCornerPreset}
                     />
                   </div>
@@ -242,6 +271,12 @@ export default function TextLayerEditor({
                 )}
               </>
             )}
+            <ImageLightbox
+              src={presetPreviewOpen && printZoneCornerImage.enabled && printZoneCornerImage.presetId ? printZoneCornerImage.src : null}
+              alt={`${cornerPresetLabel ?? 'Preset'} logo preview`}
+              panelColor={presetTileColor}
+              onClose={() => setPresetPreviewOpen(false)}
+            />
           </div>
     )
   }
