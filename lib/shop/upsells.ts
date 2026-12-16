@@ -5,7 +5,7 @@ export const BUNDLE_LABEL = `Bundle · ${BUNDLE_DISCOUNT_PERCENT}% off`
 export const UPSELL_PRODUCT_TYPES = ['hoodie', 'mug', 't-shirt', 'poster', 'canvas'] as const
 export const UPSELL_DISMISS_KEY = 'motorelement-upsell-dismissed'
 
-export const BRAND_TEE_PRODUCT_SLUG = 'classic-tee'
+export const BRAND_TEE_PRODUCT_SLUG = 'custom-car-t-shirt'
 export const BRAND_TEE_NAME = 'Motor Element Tee'
 export const BRAND_TEE_PRICE_CENTS = 3500
 export const BRAND_TEE_COLORS = ['Black', 'White'] as const

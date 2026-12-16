@@ -1,4 +1,4 @@
-export const PRIMARY_BUILD_SLUG = "classic-tee";
+export const PRIMARY_BUILD_SLUG = "custom-car-t-shirt";
 
 export const PRIMARY_BUILD_HREF = `/product/${PRIMARY_BUILD_SLUG}`;
 

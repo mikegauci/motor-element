@@ -1,5 +1,6 @@
 "use server";
 
+import { catalogSlug } from "@/lib/shop/productSlugs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminAction, adminFormAction, fail, ok } from "@/lib/admin/action";
@@ -31,6 +32,7 @@ function revalidateCatalog(product?: Pick<Product, "id" | "slug">) {
   revalidatePath("/admin/studio");
   revalidatePath("/");
   revalidatePath("/products");
+  revalidatePath("/sitemap.xml");
   if (product) {
     revalidatePath(`/admin/products/${product.id}`);
     revalidatePath(`/product/${product.slug}`);
@@ -50,7 +52,8 @@ const slugSchema = z
   .toLowerCase()
   .min(2, "Slug is required.")
   .max(80, "Keep it under 80 characters.")
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes.");
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes.")
+  .transform(catalogSlug);
 
 const nameSchema = z
   .string()

@@ -1,10 +1,12 @@
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 import { withPostHogConfig } from "@posthog/nextjs-config";
 
-const TEE = "/product/classic-tee";
-const HOODIE = "/product/heavyweight-hoodie";
-const MUG = "/product/ceramic-mug";
+const productSlugs = createRequire(import.meta.url)("./lib/shop/productSlugs.json");
+const TEE = "/product/custom-car-t-shirt";
+const HOODIE = "/product/custom-car-hoodie";
+const MUG = "/product/custom-car-mug";
 const BUILDS = "/#builds";
 
 const shopifyRedirects = [
@@ -44,7 +46,11 @@ const baseConfig = {
     instrumentationHook: true,
   },
   async redirects() {
-    return shopifyRedirects.map(([source, destination]) => ({
+    const renamed = Object.entries(productSlugs).map(([from, to]) => [
+      `/product/${from}`,
+      `/product/${to}`,
+    ]);
+    return [...renamed, ...shopifyRedirects].map(([source, destination]) => ({
       source,
       destination,
       statusCode: 301,
