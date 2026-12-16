@@ -96,7 +96,11 @@ export default function ProductPage({
   const data = options;
   const isStudio = !!renderActions;
   const [selectedColor, setSelectedColor] = useState<number | null>(
-    () => options?.colors[0]?.id ?? null
+    () => {
+      const preferred = product.type === "canvas" ? "black" : product.type === "poster" ? "white" : null;
+      const match = preferred && options?.colors.find((color) => color.title.toLowerCase() === preferred);
+      return match ? match.id : options?.colors[0]?.id ?? null;
+    }
   );
   const [selectedSize, setSelectedSize] = useState<number | null>(() => {
     if (!options || options.sizes.length === 0) return null;

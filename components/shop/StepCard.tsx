@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { PRIMARY_BUILD_HREF } from "@/components/shop/homeCta";
+import Image from "next/image";
 import { ContentIcon } from "@/components/shop/ContentIcon";
 import type { ContentIconName } from "@/lib/content/schemas";
 
@@ -8,39 +7,28 @@ interface StepCardProps {
   title: string;
   description: string;
   icon: ContentIconName;
-  ctaHref?: string;
+  image: { src: string; alt: string };
 }
 
-export function StepCard({
-  number,
-  title,
-  description,
-  icon,
-  ctaHref = PRIMARY_BUILD_HREF,
-}: StepCardProps) {
+export function StepCard({ number, title, description, icon, image }: StepCardProps) {
   return (
-    <Link href={ctaHref} className="block">
-      <div className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-obsidian p-5 md:p-10 md:min-h-[420px] transition-colors duration-300 hover:bg-ignition hover:border-ignition cursor-pointer">
-        <span className="absolute top-0 right-5 font-heading md:text-[190px] text-[64px] leading-none text-white/[0.06] group-hover:text-white/20 transition-colors duration-300">
-          {number}
-        </span>
-
-        <div className="relative z-10 flex flex-1 flex-row items-start gap-4 md:flex-col md:gap-6">
-          <div className="flex h-12 w-12 shrink-0 md:h-16 md:w-16 items-center justify-center rounded-lg bg-carbon text-muted border border-border transition-colors duration-300 group-hover:bg-white/20 group-hover:text-white group-hover:border-white/20">
-            <ContentIcon name={icon} className="h-7 w-7 md:h-12 md:w-12" />
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1 md:gap-6">
-            <h3 className="font-heading md:mt-20 md:text-6xl text-3xl leading-none text-white">
-              {title}
-            </h3>
-
-            <p className="text-sm md:text-base leading-relaxed text-muted transition-colors duration-300 group-hover:text-white/80">
-              {description}
-            </p>
-          </div>
-        </div>
+    <div>
+      <div className="relative aspect-[4/3]">
+        <Image
+          src={image.src}
+          alt={image.alt}
+          fill
+          sizes="(min-width: 1280px) 395px, (min-width: 768px) 33vw, 100vw"
+          className="object-cover"
+        />
       </div>
-    </Link>
+      <div className="mt-4 flex items-center gap-3">
+        <span className="flex items-center gap-2 font-mono text-sm text-redline">
+          <ContentIcon name={icon} size={18} /> {number}
+        </span>
+        <h3 className="font-heading text-2xl lg:text-3xl">{title}</h3>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-neutral-300">{description}</p>
+    </div>
   );
 }

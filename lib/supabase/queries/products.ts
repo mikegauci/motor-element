@@ -223,6 +223,21 @@ export async function setProductActive(
   return { data: toProduct(data), error: null };
 }
 
+// Keep supplier and admin names intact. An edited catalogue name takes precedence.
+const storefrontNames = new Map([
+  ["classic-tee", ["Classic Tee", "Custom Car T-Shirt"]],
+  ["heavyweight-hoodie", ["Heavyweight Hoodie", "Custom Car Hoodie"]],
+  ["ceramic-mug", ["Ceramic Mug", "Custom Car Mug"]],
+  ["satin-poster", ["Satin Poster", "Custom Car Poster"]],
+  ["matte-canvas", ["Matte Canvas", "Custom Car Canvas Print"]],
+]);
+
+function toStorefrontProduct(row: ProductRow): Product {
+  const product = toProduct(row);
+  const names = storefrontNames.get(product.slug);
+  return names && product.name === names[0] ? { ...product, name: names[1] } : product;
+}
+
 export async function getActiveProducts(): Promise<QueryResult<Product[]>> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
@@ -237,7 +252,7 @@ export async function getActiveProducts(): Promise<QueryResult<Product[]>> {
     return { data: null, error: error.message };
   }
 
-  return { data: data.map(toProduct), error: null };
+  return { data: data.map(toStorefrontProduct), error: null };
 }
 
 export async function getProductById(
@@ -273,7 +288,7 @@ export async function getProductBySlug(
     return { data: null, error: error.message };
   }
 
-  return { data: toProduct(data), error: null };
+  return { data: toStorefrontProduct(data), error: null };
 }
 
 export async function getProductsByIds(

@@ -60,7 +60,7 @@ export default function ContactPage() {
                 </ul>
               </div>
               <div>
-                <p className="font-sub text-xs font-bold uppercase tracking-widest text-muted">Follow the builds</p>
+                <p className="font-sub text-xs font-bold uppercase tracking-widest text-muted">See our latest artworks</p>
                 <div className="mt-2 flex gap-4 text-sm">
                   <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" className="text-white/80 transition-colors hover:text-white">Instagram</a>
                   <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" className="text-white/80 transition-colors hover:text-white">Facebook</a>

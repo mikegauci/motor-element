@@ -3,34 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SHOP_CATEGORIES } from "@/lib/shop/productCategories";
 import type { Product } from "@/types/product";
-
-const examples: Record<string, { image: string; alt: string; copy: string }> = {
-  "classic-tee": {
-    image: "tee",
-    alt: "Black T-shirt with a red NSX and Mount Fuji printed on the back",
-    copy: "Put your car on a custom T-shirt. Go for a bold back print or wear your favourite angle up front.",
-  },
-  "heavyweight-hoodie": {
-    image: "hoodie",
-    alt: "Grey hoodie with a white Supra in a Japanese garden",
-    copy: "Bring your build to early morning meets and late drives with a heavyweight hoodie featuring your car.",
-  },
-  "ceramic-mug": {
-    image: "mug",
-    alt: "White ceramic mug with a Land Cruiser against a mountain range",
-    copy: "Turn a favourite road trip photo into a personalised mug for your morning coffee.",
-  },
-  "satin-poster": {
-    image: "poster",
-    alt: "Retro satin poster of a Toyota MR2 against a neon skyline",
-    copy: "Give your garage wall a splash of colour with a satin poster of your car.",
-  },
-  "matte-canvas": {
-    image: "canvas",
-    alt: "Matte canvas print of a Mustang with the New York skyline",
-    copy: "Show off the build you spent years on with a matte canvas print for your home or office.",
-  },
-};
+import { examples } from "@/lib/shop/catalogExamples";
 
 export function ProductCatalog({ products }: { products: Product[] }) {
   // Start with pairs so the remaining products fill complete rows of three.

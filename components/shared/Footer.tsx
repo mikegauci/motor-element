@@ -32,9 +32,8 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <ShopLogo />
             <p className="mt-3 max-w-xs text-sm text-muted">
-              Motor Element is a premium custom car apparel designed by you,
-              powered by AI, and delivered with brute force quality.
-              JDM-inspired, built for the street.
+              Custom car apparel, mugs and wall art made from your photos.
+              Inspired by JDM culture and the cars you build, drive and love.
             </p>
           </div>
 

@@ -18,7 +18,7 @@ export function FaqAccordion({
           key={faq.question}
           name={name}
           className="group border-b border-border"
-          {...(openFirst && index === 0 ? ({ defaultOpen: true } as React.HTMLAttributes<HTMLDetailsElement>) : {})}
+          open={openFirst && index === 0}
         >
           <summary className="flex w-full cursor-pointer list-none items-center justify-between gap-4 py-6 text-left [&::-webkit-details-marker]:hidden">
             <span className="font-sub text-base font-bold uppercase tracking-widest text-white">

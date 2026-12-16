@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Container, containerGutter } from "@/components/ui/Container";
+import { Container } from "@/components/ui/Container";
 import { SectionWrapper } from "./SectionWrapper";
 import { SectionHeading } from "./SectionHeading";
 import { getPublishedReviews, type PublicReview } from "@/lib/content/queries";
@@ -51,8 +51,8 @@ export async function ReviewsSection() {
         <SectionHeading eyebrow="VERIFIED REVIEWS" title="WHAT THE COMMUNITY SAYS" />
       </Container>
 
-      <div className="overflow-hidden">
-        <div className={`animate-scroll-left flex gap-4 md:gap-6 ${containerGutter}`}>
+      <div className="overflow-hidden pl-6 motion-reduce:overflow-x-auto">
+        <div className="animate-scroll-left flex w-max gap-4 pr-4 md:gap-6 md:pr-6">
           {doubled.map((review, i) => (
             <ReviewCard key={`${review.id}-${i}`} review={review} />
           ))}

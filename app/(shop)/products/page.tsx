@@ -1,3 +1,4 @@
+import { photoToPrint } from "@/lib/shop/photoToPrint";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { siteUrl } from "@/lib/email/layout";
@@ -13,16 +14,10 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteUrl()}/products` },
 };
 
-const steps = [
-  { title: "Your photo", src: "/images/gallery/builds/nsx-before.jpg", alt: "Red NSX photographed outdoors" },
-  { title: "Your artwork", src: "/images/gallery/builds/nsx-after.jpg", alt: "The NSX illustrated in front of Mount Fuji" },
-  { title: "Your print", src: "/images/catalog/tee-detail.webp", alt: "The finished NSX design on a black T-shirt" },
-];
-
 const questions = [
   {
     question: "Can I put my own car on a T-shirt?",
-    answer: "Yes. Choose the Classic Tee, upload a photo of your car and pick a design style. Try a front or back print to see where your artwork looks best.",
+    answer: "Yes. Choose the Custom Car T-Shirt, upload a photo of your car and pick a design style. Try a front or back print to see where your artwork looks best.",
   },
   {
     question: "Does it have to be a JDM car?",
@@ -83,7 +78,7 @@ export default async function ProductsPage() {
       <section className="mt-16 border-t border-border pt-12 lg:mt-24">
         <h2 className="font-heading text-4xl sm:text-5xl">From photo to product</h2>
         <div className="mt-7 grid gap-6 sm:grid-cols-3">
-          {steps.map(({ title, src, alt }, index) => (
+          {photoToPrint.map(({ title, src, alt }, index) => (
             <div key={title}>
               <h3 className="mb-3 font-sub font-bold uppercase tracking-widest">
                 <span className="mr-3 font-mono text-sm text-redline">0{index + 1}</span>{title}

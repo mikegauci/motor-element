@@ -8,9 +8,9 @@ import { getPublicCornerBuilds } from "@/lib/supabase/queries/customersCorner";
 import { STATIC_GALLERY_BUILDS } from "@/lib/shop/galleryBuilds";
 import { siteUrl } from "@/lib/email/layout";
 
-const TITLE = "Customer's Corner: Real Customer Car Builds | Motor Element";
+const TITLE = "Customer's Corner: Custom Car Artworks | Motor Element";
 const DESCRIPTION =
-  "Real cars, real owners. See custom car tees our customers designed from a photo of their own ride, and find out how to get your build featured.";
+  "Real cars, real owners. See custom car tees our customers designed from a photo of their own ride, and find out how to get your artwork featured.";
 
 export const revalidate = 3600;
 
@@ -24,14 +24,14 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Tick the box when you order",
-    body: "On the product page, tick “Feature my build in Customer's Corner”. It changes nothing about your order or price.",
+    body: "On the product page, tick “Feature my artwork in Customer's Corner”. It changes nothing about your order or price.",
   },
   {
-    title: "We pick standout builds",
+    title: "We pick standout artworks",
     body: "We look through opted-in orders once they're paid and choose a few favourite designs.",
   },
   {
-    title: "Your build goes up here",
+    title: "Your artwork goes up here",
     body: "Your car photo and finished tee are shown with your first name only. Never your surname, email or address.",
   },
 ];
@@ -70,7 +70,7 @@ function BuildCard({ build }: { build: CornerCard }) {
         <p className="font-heading text-2xl uppercase leading-none text-white">{build.label}</p>
         {build.credit && (
           <p className="font-sub text-xs font-bold uppercase tracking-widest text-muted">
-            {build.credit}&apos;s build
+            {build.credit}&apos;s artwork
           </p>
         )}
       </div>
@@ -101,7 +101,7 @@ export default async function CustomersCornerPage() {
           </h1>
           <p className="mt-4 text-[15px] text-muted md:text-base">
             Real cars from real owners, turned into tees. Tick the box when you order and your
-            build could be featured here.
+            artwork could be featured here.
           </p>
         </div>
 
@@ -135,11 +135,11 @@ export default async function CustomersCornerPage() {
 
         <section aria-labelledby="builds-heading" className="mt-14">
           <h2 id="builds-heading" className="font-heading text-[32px] leading-none text-white md:text-5xl">
-            {builds.length > 0 ? "FEATURED BUILDS" : "EXAMPLE BUILDS"}
+            {builds.length > 0 ? "FEATURED ARTWORKS" : "EXAMPLE ARTWORKS"}
           </h2>
           {builds.length === 0 && (
             <p className="mt-2 text-sm text-muted">
-              The first customer builds are on their way. Here&apos;s the kind of thing we make.
+              The first customer artworks are on their way. Here&apos;s the kind of thing we make.
             </p>
           )}
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

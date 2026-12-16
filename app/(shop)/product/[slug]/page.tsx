@@ -6,6 +6,7 @@ import { getStorefrontDrop } from "@/lib/supabase/queries/drops";
 import { getStorefrontImages, getStorefrontVariants } from "@/lib/supabase/queries/catalog";
 import { buildProductOptions } from "@/lib/products/options";
 import { productMetaDescription, PRODUCT_RATING } from "@/lib/shop/productContent";
+import { examples } from "@/lib/shop/catalogExamples";
 import { siteUrl } from "@/lib/email/layout";
 import ProductPage from "@/components/shop/ProductPage";
 import ProductCustomizer from "@/components/shop/customizer/ProductCustomizer";
@@ -34,15 +35,18 @@ export async function generateMetadata({
   const { data: product } = await getProductBySlug(params.slug);
   if (!product) return { title: "Product not found — Motor Element" };
 
+  const title = Object.hasOwn(examples, product.slug)
+    ? `${product.name} from Your Photo | Motor Element`
+    : `${product.name} — Custom Car Illustration | Motor Element`;
   const description = productMetaDescription(product.name);
   const { data: images } = await getStorefrontImages(product.id);
   const image = productImage(product, (images ?? []).map((i) => i.url));
   return {
-    title: `${product.name} — Custom Car Illustration | Motor Element`,
+    title,
     description,
     alternates: { canonical: `${siteUrl()}/product/${product.slug}` },
     openGraph: {
-      title: `${product.name} — Motor Element`,
+      title,
       description,
       type: "website",
       url: `${siteUrl()}/product/${product.slug}`,
