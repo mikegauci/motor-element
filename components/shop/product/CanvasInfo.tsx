@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 const descriptions = {
-  details: "Matte canvas weave and wrapped black edge beneath the Mustang print",
+  details: "Upright American Muscle canvas showing the matte print and wrapped black edge",
   back: "Pine stretcher and rubber wall bumper on the back of the canvas",
   sizing: "Three canvas sizes displayed above a garage workbench for comparison",
   care: "Dusting the canvas with a soft, dry cloth",
@@ -9,15 +9,15 @@ const descriptions = {
 };
 
 export function CanvasPhoto({ shot }: { shot: keyof typeof descriptions }) {
-  const square = shot === "details" || shot === "back";
+  const paired = shot === "details" || shot === "back";
   return (
     <Image
       src={`/images/product-info/canvas/${shot}.webp`}
       alt={descriptions[shot]}
-      width={square ? 640 : 1200}
-      height={square ? 640 : 675}
-      sizes={square ? "(min-width: 1024px) 300px, 50vw" : "(min-width: 1024px) 600px, 100vw"}
-      className="mb-4 h-auto w-full"
+      width={paired ? 640 : 1200}
+      height={shot === "details" ? 800 : paired ? 640 : 675}
+      sizes={paired ? "(min-width: 1024px) 300px, 50vw" : "(min-width: 1024px) 600px, 100vw"}
+      className={paired ? "mb-4 aspect-[4/5] h-auto w-full object-cover" : "mb-4 h-auto w-full"}
     />
   );
 }
