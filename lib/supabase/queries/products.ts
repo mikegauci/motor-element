@@ -1,3 +1,4 @@
+import { catalogSlug, storefrontSlug } from "@/lib/shop/productSlugs";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { requireServiceClient } from "@/lib/supabase/storage";
@@ -27,7 +28,7 @@ export interface ProductRow {
 export function toProduct(row: ProductRow): Product {
   return {
     id: row.id,
-    slug: row.slug,
+    slug: storefrontSlug(row.slug),
     name: row.name,
     type: row.type as ProductType,
     basePrice: row.base_price,
@@ -49,7 +50,7 @@ export async function listProducts(
   const supabase = await createClient();
   let query = supabase.from("products").select("*", { count: "exact" });
 
-  const search = params.q ? orIlike(["name", "slug"], params.q) : null;
+  const search = params.q ? orIlike(["name", "slug"], catalogSlug(params.q.toLowerCase())) : null;
   if (search) query = query.or(search);
   if (params.filters.type) query = query.eq("type", params.filters.type);
   if (params.filters.visibility) {
@@ -225,11 +226,11 @@ export async function setProductActive(
 
 // Keep supplier and admin names intact. An edited catalogue name takes precedence.
 const storefrontNames = new Map([
-  ["classic-tee", ["Classic Tee", "Custom Car T-Shirt"]],
-  ["heavyweight-hoodie", ["Heavyweight Hoodie", "Custom Car Hoodie"]],
-  ["ceramic-mug", ["Ceramic Mug", "Custom Car Mug"]],
-  ["satin-poster", ["Satin Poster", "Custom Car Poster"]],
-  ["matte-canvas", ["Matte Canvas", "Custom Car Canvas Print"]],
+  ["custom-car-t-shirt", ["Classic Tee", "Custom Car T-Shirt"]],
+  ["custom-car-hoodie", ["Heavyweight Hoodie", "Custom Car Hoodie"]],
+  ["custom-car-mug", ["Ceramic Mug", "Custom Car Mug"]],
+  ["custom-car-poster", ["Satin Poster", "Custom Car Poster"]],
+  ["custom-car-canvas-print", ["Matte Canvas", "Custom Car Canvas Print"]],
 ]);
 
 function toStorefrontProduct(row: ProductRow): Product {
@@ -279,7 +280,7 @@ export async function getProductBySlug(
   const { data, error } = await supabase
     .from("products")
     .select("*")
-    .eq("slug", slug)
+    .eq("slug", catalogSlug(slug))
     .eq("active", true)
     .eq("visibility", "public")
     .single();

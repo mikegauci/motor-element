@@ -1,3 +1,4 @@
+import { storefrontSlug } from '@/lib/shop/productSlugs'
 import { requireServiceClient } from '@/lib/supabase/storage'
 import { getOrderById } from '@/lib/supabase/queries/orders'
 import { getProductsByIds } from '@/lib/supabase/queries/products'
@@ -57,7 +58,7 @@ function escapeLike(value: string) {
 }
 
 function savedDesignUrl(productSlug: string, token: string) {
-  return `${siteUrl()}/product/${encodeURIComponent(productSlug)}?design=${encodeURIComponent(token)}`
+  return `${siteUrl()}/product/${encodeURIComponent(storefrontSlug(productSlug))}?design=${encodeURIComponent(token)}`
 }
 
 export async function scheduleCheckoutRecovery(input: {

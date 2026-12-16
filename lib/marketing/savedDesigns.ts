@@ -1,3 +1,4 @@
+import { storefrontSlug } from '@/lib/shop/productSlugs'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   buildPublicUrl,
@@ -230,7 +231,7 @@ export async function getSavedDesignForProduct(
     console.error('[saved-design] lookup failed', error.message)
     return null
   }
-  if (!data || data.product_slug !== productSlug) return null
+  if (!data || storefrontSlug(data.product_slug) !== storefrontSlug(productSlug)) return null
   if (new Date(data.expires_at).getTime() < Date.now()) return 'expired'
   return {
     token: data.token,

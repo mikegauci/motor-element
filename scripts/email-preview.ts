@@ -130,7 +130,7 @@ function renderMarketingSample(type: MarketingEmailType) {
     step,
     productName: "Classic Tee",
     mockupUrl: `${base}/images/gallery/builds/mustang-after-1.jpg`,
-    designUrl: `${base}/product/classic-tee?design=sample-token-1234567890`,
+    designUrl: `${base}/product/custom-car-t-shirt?design=sample-token-1234567890`,
     linkExpiresAt: new Date(Date.now() + 30 * 86400000),
     code,
     unsubscribeUrl,
