@@ -106,8 +106,8 @@ export default function ProductPage({
   const isStudio = !!renderActions;
   const [selectedColor, setSelectedColor] = useState<number | null>(
     () => {
-      const preferred = product.type === "canvas" ? "black" : product.type === "poster" ? "white" : null;
-      const match = preferred && options?.colors.find((color) => color.title.toLowerCase() === preferred);
+      const preferred = product.type === "poster" ? "white" : "black";
+      const match = options?.colors.find((color) => color.title.toLowerCase() === preferred);
       return match ? match.id : options?.colors[0]?.id ?? null;
     }
   );
