@@ -1,4 +1,5 @@
 import type { CartItem, CartLineKind } from '@/hooks/useCart'
+import { cartItemOppositeSideFeeCents } from '@/lib/shop/oppositeSide'
 
 export const BUNDLE_DISCOUNT_PERCENT = 15
 export const BUNDLE_LABEL = `Bundle · ${BUNDLE_DISCOUNT_PERCENT}% off`
@@ -54,10 +55,11 @@ function isBundleAnchoredBy(item: CartItem, items: CartItem[]) {
 }
 
 export function effectiveUnitPrice(item: CartItem, items: CartItem[]) {
+  const listPrice = item.price + cartItemOppositeSideFeeCents(item)
   if (item.lineKind === 'bundle') {
-    return isBundleAnchoredBy(item, items) ? bundleUnitPrice(item.price) : item.price
+    return isBundleAnchoredBy(item, items) ? bundleUnitPrice(listPrice) : listPrice
   }
-  return item.price
+  return listPrice
 }
 
 export function isBundleApplied(item: CartItem, items: CartItem[]) {

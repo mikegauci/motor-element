@@ -13,6 +13,7 @@ import {
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
+import { oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import {
   EXPRESS_SHIPPING_COUNTRY,
   shippingCents,
@@ -89,6 +90,9 @@ function toStripeLineItems(lines: PricedLine[]): LineItem[] {
     const garmentName = [
       label,
       order.illustrationMode === "designer" ? "Designer illustration" : null,
+      order.customization.oppositeSide
+        ? oppositeSideLabel(order.customization.oppositeSide)
+        : null,
       lineKind === "bundle" ? BUNDLE_LABEL : null,
     ]
       .filter(Boolean)

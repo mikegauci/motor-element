@@ -37,6 +37,8 @@ export interface OrderItemCustomization {
   listPrice?: number;
   dropBackgroundUrl?: string;
   dropBackgroundLabel?: string;
+  oppositeSide?: "front" | "back";
+  oppositeSideFee?: number;
 }
 
 export interface OrderItem {

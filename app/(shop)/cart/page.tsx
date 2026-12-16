@@ -20,6 +20,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 
 function formatPrice(cents: number) {
@@ -100,6 +101,11 @@ export default function CartPage() {
                     {item.includeSourceFiles ? " · Source files" : ""}
                     {item.downloadArtwork ? " · Download" : ""}
                   </p>
+                  {cartItemOppositeSide(item) && (
+                    <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">
+                      {oppositeSideLabel(cartItemOppositeSide(item)!)}
+                    </p>
+                  )}
                   {isBundleApplied(item, items) && (
                     <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">
                       {BUNDLE_LABEL}

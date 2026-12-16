@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { useCart, type CartItem } from "@/hooks/useCart";
@@ -86,6 +87,7 @@ function toCheckoutItem(item: CartItem) {
           },
         }
       : {
+          artworkSide: item.artworkSide,
           artwork: artworkBySide(item),
           downloads: item.downloadArtwork
             ? {
@@ -198,6 +200,9 @@ export default function CheckoutPage() {
                         : ""}
                       {item.includeSourceFiles ? " · Source files" : ""}
                       {item.downloadArtwork ? " · Download" : ""}
+                      {cartItemOppositeSide(item)
+                        ? ` · ${oppositeSideLabel(cartItemOppositeSide(item)!)}`
+                        : ""}
                       {isBundleApplied(item, items) ? ` · ${BUNDLE_LABEL}` : ""}
                     </p>
                   </div>

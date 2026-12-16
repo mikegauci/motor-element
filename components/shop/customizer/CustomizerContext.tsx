@@ -47,6 +47,8 @@ interface CustomizerContextValue {
   setDownloadArtworkEnabled: (enabled: boolean) => void
   artworkHasExtras: boolean
   setArtworkHasExtras: (hasExtras: boolean) => void
+  oppositeSideHasContent: boolean
+  setOppositeSideHasContent: (hasContent: boolean) => void
   illustrationMode: IllustrationMode
   setIllustrationMode: (mode: IllustrationMode) => void
   customerPhotoDataUrl: string | null
@@ -123,6 +125,7 @@ export function CustomizerProvider({
   const [mockupBaseNaturalHeight, setMockupBaseNaturalHeight] = useState<number | null>(null)
   const [downloadArtworkEnabled, setDownloadArtworkEnabled] = useState(false)
   const [artworkHasExtras, setArtworkHasExtras] = useState(false)
+  const [oppositeSideHasContent, setOppositeSideHasContent] = useState(false)
   const [illustrationMode, setIllustrationMode] = useState<IllustrationMode>(null)
   const [customerPhotoDataUrl, setCustomerPhotoDataUrl] = useState<string | null>(null)
   const [customerNotes, setCustomerNotes] = useState('')
@@ -217,6 +220,8 @@ export function CustomizerProvider({
         setDownloadArtworkEnabled,
         artworkHasExtras,
         setArtworkHasExtras,
+        oppositeSideHasContent,
+        setOppositeSideHasContent,
         illustrationMode,
         setIllustrationMode,
         customerPhotoDataUrl,

@@ -10,6 +10,7 @@ export interface PrintFileSources {
   textOnlyDataUrl: string | null
   cornersOnlyDataUrl: string | null
   textPlacement: TextPlacement
+  oppositeSideHasContent: boolean
   artworkSide: ArtworkSide
   mockupPlacement: MockupPlacement
   productType: string
@@ -28,8 +29,10 @@ function oppositeSideOf(side: ArtworkSide): ArtworkSide {
   return side === 'front' ? 'back' : 'front'
 }
 
-export function isOppositeText(sources: Pick<PrintFileSources, 'textPlacement' | 'textOnlyDataUrl'>) {
-  return sources.textPlacement === 'opposite' && !!sources.textOnlyDataUrl
+export function isOppositeText(
+  sources: Pick<PrintFileSources, 'textPlacement' | 'textOnlyDataUrl' | 'oppositeSideHasContent'>,
+) {
+  return sources.textPlacement === 'opposite' && sources.oppositeSideHasContent && !!sources.textOnlyDataUrl
 }
 
 export function printSourceFor(sources: PrintFileSources): string | null {

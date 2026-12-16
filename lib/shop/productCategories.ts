@@ -1,13 +1,5 @@
 import type { ProductType } from "@/types/product";
 
-export const TYPE_LABELS: Record<ProductType, string> = {
-  "t-shirt": "T-Shirt",
-  hoodie: "Hoodie",
-  poster: "Poster",
-  canvas: "Canvas",
-  mug: "Mug",
-};
-
 interface ShopCategory {
   slug: string;
   type: ProductType;

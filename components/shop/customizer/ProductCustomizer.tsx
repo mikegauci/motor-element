@@ -53,6 +53,7 @@ import { useCarGeneration } from '@/hooks/useCarGeneration'
 import { useBackgroundGeneration } from '@/hooks/useBackgroundGeneration'
 import { useCompositeCanvas } from '@/hooks/useCompositeCanvas'
 import { useSession } from '@/hooks/useSession'
+import { formatOppositeSideFee, oppositeSideEligible } from '@/lib/shop/oppositeSide'
 import {
   formatDesignerSourceFilesPrice,
   formatDesignerPriorityPrice,
@@ -85,6 +86,7 @@ export default function ProductCustomizer() {
     downloadArtworkEnabled,
     setDownloadArtworkEnabled,
     setArtworkHasExtras,
+    setOppositeSideHasContent,
     illustrationMode,
     setIllustrationMode,
     setCustomerPhotoDataUrl,
@@ -366,14 +368,17 @@ export default function ProductCustomizer() {
       !!printZoneCornerImage.enabled &&
       (!!printZoneCornerImage.src || !!printZoneCornerImage.presetId)
     setArtworkHasExtras(hasBackground || hasText || hasCornerText || hasCornerImage)
+    setOppositeSideHasContent(textPlacement === 'opposite' && (hasText || hasCornerImage))
   }, [
     selectedBackgroundSrc,
+    textPlacement,
     addTextEnabled,
     textLayerHook.textLayers,
     printZoneCornerImage.enabled,
     printZoneCornerImage.src,
     printZoneCornerImage.presetId,
     setArtworkHasExtras,
+    setOppositeSideHasContent,
   ])
 
   const composite = useCompositeCanvas({
@@ -1086,6 +1091,7 @@ export default function ProductCustomizer() {
                   placement={textPlacement}
                   onChange={setTextPlacement}
                   disabled={false}
+                  oppositeFeeLabel={oppositeSideEligible(productType) ? formatOppositeSideFee() : undefined}
                 />
               )}
               {addTextEnabled && (
@@ -1201,6 +1207,7 @@ export default function ProductCustomizer() {
                       placement={textPlacement}
                       onChange={setTextPlacement}
                       disabled={backgroundControlsLocked}
+                      oppositeFeeLabel={oppositeSideEligible(productType) ? formatOppositeSideFee() : undefined}
                     />
                   )}
                   {addTextEnabled && (

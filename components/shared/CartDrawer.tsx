@@ -7,6 +7,7 @@ import { X, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { Button } from "@/components/ui/Button";
 import {
   DOWNLOAD_ARTWORK_LABEL,
@@ -138,6 +139,11 @@ export function CartDrawer() {
                           {item.includeSourceFiles ? " · Source files" : ""}
                           {item.downloadArtwork ? " · Download" : ""}
                         </p>
+                        {cartItemOppositeSide(item) && (
+                          <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition">
+                            {oppositeSideLabel(cartItemOppositeSide(item)!)}
+                          </p>
+                        )}
                         {isBundleApplied(item, items) && (
                           <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition">
                             {BUNDLE_LABEL}
