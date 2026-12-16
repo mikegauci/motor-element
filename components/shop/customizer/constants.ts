@@ -168,6 +168,26 @@ export function resolveDesignerPlaceholderUrl(colorTitle: string | null | undefi
     : DESIGNER_PLACEHOLDER_WHITE_URL
 }
 
+const LIGHT_GARMENT_FALLBACK_HEX: Record<string, string> = {
+  white: '#ffffff',
+  grey: '#c8c8c8',
+}
+
+export function resolveCornerPresetTileColor(
+  colorTitle: string | null | undefined,
+  colorHex: string | null | undefined,
+): string | null {
+  const slug = getGarmentColorSlug(colorTitle)
+  if (!slug || !isLightGarmentSlug(slug)) return null
+  const hex = colorHex?.trim()
+  if (hex && /^#?[0-9a-f]{6}$/i.test(hex)) return hex.startsWith('#') ? hex : `#${hex}`
+  return LIGHT_GARMENT_FALLBACK_HEX[slug]
+}
+
+export function getCornerLogoPresetLabel(presetId: string): string | null {
+  return LOGO_CORNER_PRESETS.find((p) => p.id === presetId)?.label ?? null
+}
+
 export function resolveCornerLogoPresetSrc(presetId: string, colorTitle: string | null | undefined): string {
   const preset = LOGO_CORNER_PRESETS.find((p) => p.id === presetId)
   if (!preset) return ''

@@ -8,6 +8,7 @@ import { LOGO_CORNER_PRESETS, resolveCornerLogoPresetSrc } from '../constants'
 interface CornerLogoPresetPickerProps {
   disabled?: boolean
   garmentColorTitle: string | null
+  tileColor?: string | null
   onSelect: (presetId: string) => void
   buttonLabel?: string
   buttonClassName?: string
@@ -17,6 +18,7 @@ interface CornerLogoPresetPickerProps {
 export default function CornerLogoPresetPicker({
   disabled,
   garmentColorTitle,
+  tileColor = null,
   onSelect,
   buttonLabel = 'Add preset',
   buttonClassName = `${styles.printZoneImageUpload} w-full`,
@@ -74,7 +76,12 @@ export default function CornerLogoPresetPicker({
                   }}
                 >
                   {thumbSrc ? (
-                    <img src={thumbSrc} alt="" className="h-10 w-10 shrink-0 object-contain bg-carbon border border-border" />
+                    <img
+                      src={thumbSrc}
+                      alt=""
+                      className={`h-10 w-10 shrink-0 object-contain border border-border ${tileColor ? '' : 'bg-carbon'}`}
+                      style={tileColor ? { backgroundColor: tileColor } : undefined}
+                    />
                   ) : null}
                   <span>{preset.label}</span>
                 </button>
