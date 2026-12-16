@@ -176,7 +176,7 @@ export function FirstOrderPopup({ percentOff, days }: { percentOff: number; days
           <form onSubmit={submit} noValidate>
             <p className="font-sub text-xs font-bold uppercase tracking-widest text-ignition">First order</p>
             <h2 id="first-order-title" className="mt-2 font-heading text-4xl font-black uppercase leading-none text-white">
-              {percentOff}% off your build
+              {percentOff}% off your order
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted">
               Get {percentOff}% off your first custom tee, hoodie or mug. We&apos;ll email you a one-time code.

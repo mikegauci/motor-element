@@ -17,13 +17,13 @@ const STEPS = [
       '/images/gallery/builds/supra-after.jpg',
       '/images/gallery/builds/landcruiser-after.jpg',
     ],
-    title: 'We pick standout builds',
+    title: 'We pick standout artworks',
     body: 'We look through opted-in orders and choose a few favourite designs.',
     badge: null,
   },
   {
     images: ['/images/gallery/builds/mustang-after-1.jpg'],
-    title: 'Your build is featured',
+    title: 'Your artwork is featured',
     body: 'Your design goes up on our site and social channels, credited with your first name only.',
     badge: 'Featured · Your first name',
   },
@@ -47,7 +47,7 @@ export default function CustomersCornerOptIn({
         />
         <span>
           <span className="block font-sub text-xs font-bold uppercase tracking-widest text-white">
-            Feature my build in Customer&apos;s Corner
+            Feature my artwork in Customer&apos;s Corner
           </span>
           <span className="mt-0.5 block font-body text-xs text-muted">
             If we pick it, we&apos;ll show your design with your first name only.

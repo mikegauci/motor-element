@@ -111,7 +111,7 @@ export default function BackgroundPresets({
       </p>
       {recommendedNames.length > 0 && (
         <p className={styles.presetRecommendation} data-testid="preset-recommendation">
-          {joinNames(recommendedNames)} {recommendedNames.length === 1 ? 'suits' : 'suit'} this build
+          {joinNames(recommendedNames)} {recommendedNames.length === 1 ? 'suits' : 'suit'} this artwork
         </p>
       )}
       {customBackgroundGenerating && (
@@ -155,7 +155,7 @@ export default function BackgroundPresets({
             <span className={styles.presetThumbWrap}>
               <Image src={p.src} alt={p.name} width={210} height={210} className={styles.presetThumb} loading={i < 4 ? 'eager' : 'lazy'} />
               {recommendedSet.has(p.id) && (
-                <span className={styles.presetRecommendedBadge}>Suits this build</span>
+                <span className={styles.presetRecommendedBadge}>Suits this artwork</span>
               )}
             </span>
             <span className={styles.presetOptionCaption}>{p.name}</span>

@@ -21,6 +21,7 @@ export function HomeStickyCta({ fromPrice }: { fromPrice: number | null }) {
   useEffect(() => {
     const hero = document.getElementById(HERO_CTA_ID);
     const finalCta = document.getElementById(FINAL_CTA_ID);
+    const gallery = document.getElementById("builds");
     if (!hero) return;
 
     const update = () => {
@@ -28,7 +29,9 @@ export function HomeStickyCta({ fromPrice }: { fromPrice: number | null }) {
       const finalReached = finalCta
         ? finalCta.getBoundingClientRect().top < window.innerHeight
         : false;
-      setVisible(heroPassed && !finalReached);
+      const bounds = gallery?.getBoundingClientRect();
+      const browsingBuilds = bounds && bounds.top < window.innerHeight && bounds.bottom > 0;
+      setVisible(heroPassed && !finalReached && !browsingBuilds);
     };
 
     update();
@@ -54,8 +57,8 @@ export function HomeStickyCta({ fromPrice }: { fromPrice: number | null }) {
           </p>
           <p className="mt-1 truncate font-sub text-[10px] font-bold uppercase tracking-widest text-muted">
             {fromPrice
-              ? `From ${formatFromPrice(fromPrice)} · Free AI art`
-              : "Free AI illustration included"}
+              ? `From ${formatFromPrice(fromPrice)} · Instant preview`
+              : "Instant preview"}
           </p>
         </div>
         <Link

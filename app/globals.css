@@ -19,11 +19,25 @@
 }
 
 .animate-scroll-left {
-  animation: scroll-left 30s linear infinite;
+  animation: scroll-left 29s linear infinite;
 }
 
-.animate-scroll-left:hover {
-  animation-play-state: paused;
+@media (min-width: 768px) {
+  .animate-scroll-left {
+    animation-duration: 30s;
+  }
+}
+
+@media (hover: hover) {
+  .animate-scroll-left:hover {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scroll-left {
+    animation: none;
+  }
 }
 
 /* Generation overlay animations */

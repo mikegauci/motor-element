@@ -87,7 +87,7 @@ export async function HeroSection() {
               href="#builds"
               className={`${secondaryCtaClass} hidden sm:inline-flex`}
             >
-              SEE REAL BUILDS
+              SEE ARTWORKS
             </Link>
           </div>
 

@@ -1,3 +1,4 @@
+import { photoToPrint } from "@/lib/shop/photoToPrint";
 import Link from "next/link";
 import { StepCard } from "@/components/shop/StepCard";
 import { Container } from "@/components/ui/Container";
@@ -22,6 +23,7 @@ export async function HowItWorksSection() {
           {content.steps.map((step, index) => (
             <StepCard
               key={index}
+              image={photoToPrint[index]}
               number={String(index + 1).padStart(2, "0")}
               title={step.title}
               description={step.description}

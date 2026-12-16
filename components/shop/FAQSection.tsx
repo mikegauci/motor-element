@@ -12,7 +12,7 @@ export async function FAQSection() {
   return (
     <SectionWrapper>
       <Container size="narrow">
-        <SectionHeading eyebrow="SUPPORT" title="FREQUENTLY ASKED" />
+        <SectionHeading eyebrow="BEFORE YOU ORDER" title="APPAREL &amp; GIFT FAQ" />
         <FaqAccordion items={faqs} name="motorelement-faq" openFirst />
         <p className="mt-8 text-center text-sm text-muted">
           More questions?{" "}

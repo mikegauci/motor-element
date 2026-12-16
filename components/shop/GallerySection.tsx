@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { SectionWrapper } from "./SectionWrapper";
 import { SectionHeading } from "./SectionHeading";
 import type { GalleryBuild } from "@/lib/shop/galleryBuilds";
 import { CUSTOMERS_CORNER_ENABLED } from "@/lib/shop/customersCorner";
@@ -27,15 +26,15 @@ function shuffleItems(items: GalleryItem[]): GalleryItem[] {
 function GalleryCard({ item }: { item: GalleryItem }) {
   return (
     <div className="relative overflow-hidden rounded-xl border border-border bg-carbon">
-      <div className="grid grid-cols-2">
-        <div className="relative aspect-[4/5] md:aspect-[4/3]">
+      <div className="grid md:grid-cols-2">
+        <div className="relative aspect-[4/3]">
           <Image
             src={item.before}
             alt={`${item.label} before`}
             fill
             draggable={false}
-            className="pointer-events-none select-none object-cover"
-            sizes="(max-width: 768px) 50vw, 40vw"
+            className="pointer-events-none select-none object-contain md:object-cover"
+            sizes="(max-width: 767px) 100vw, (min-width: 1280px) 616px, 50vw"
           />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-void/70 to-transparent px-3 pb-1 pt-8">
             <span className="font-sub text-[10px] font-bold uppercase tracking-widest text-white/80 md:text-xs">
@@ -43,14 +42,14 @@ function GalleryCard({ item }: { item: GalleryItem }) {
             </span>
           </div>
         </div>
-        <div className="relative aspect-[4/5] md:aspect-[4/3]">
+        <div className="relative aspect-[4/3]">
           <Image
             src={item.after}
             alt={`${item.label} after`}
             fill
             draggable={false}
-            className="pointer-events-none select-none object-cover"
-            sizes="(max-width: 768px) 50vw, 40vw"
+            className="pointer-events-none select-none object-contain md:object-cover"
+            sizes="(max-width: 767px) 100vw, (min-width: 1280px) 616px, 50vw"
           />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-void/70 to-transparent px-3 pb-1 pt-8">
             <span className="font-sub text-[10px] font-bold uppercase tracking-widest text-white/80 md:text-xs">
@@ -61,7 +60,7 @@ function GalleryCard({ item }: { item: GalleryItem }) {
       </div>
       {item.credit && (
         <div className="pointer-events-none absolute left-3 top-3 z-10 bg-void/80 px-2 py-1 font-sub text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-sm md:text-xs">
-          {item.label} · {item.credit}&apos;s build
+          {item.label} · {item.credit}&apos;s artwork
         </div>
       )}
       <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
@@ -71,7 +70,7 @@ function GalleryCard({ item }: { item: GalleryItem }) {
           width={400}
           height={262}
           draggable={false}
-          className="h-10 w-auto select-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)] md:h-20"
+          className="h-9 w-auto rotate-90 select-none md:rotate-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)] md:h-20"
           aria-hidden
         />
       </div>
@@ -113,27 +112,22 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
     );
   }, [items, builds, activeIndex]);
 
+  const goTo = useCallback((index: number) => {
+    const current = activeIndexRef.current;
+    const next = items.length ? ((index % items.length) + items.length) % items.length : 0;
+    setSlideDistance(Math.max(1, Math.abs(next - current)));
+    setActiveIndex(next);
+    dragOffsetRef.current = 0;
+    setDragOffset(0);
+  }, [items.length]);
+
   useEffect(() => {
     if (items.length < 2 || isDragging || isHovered) return;
     const id = window.setInterval(() => {
       goTo(activeIndexRef.current + 1);
     }, 2500);
     return () => window.clearInterval(id);
-  }, [items.length, isDragging, isHovered, activeIndex]);
-
-  function wrapIndex(index: number) {
-    if (items.length === 0) return 0;
-    return ((index % items.length) + items.length) % items.length;
-  }
-
-  function goTo(index: number) {
-    const current = activeIndexRef.current;
-    const next = wrapIndex(index);
-    setSlideDistance(Math.max(1, Math.abs(next - current)));
-    setActiveIndex(next);
-    dragOffsetRef.current = 0;
-    setDragOffset(0);
-  }
+  }, [items.length, isDragging, isHovered, activeIndex, goTo]);
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (items.length < 2 || e.button !== 0) return;
@@ -195,12 +189,12 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
   const transitionMs = 300 + (slideDistance - 1) * 180;
 
   return (
-    <SectionWrapper id="builds" className="relative scroll-mt-16 lg:mt-[-100px]">
+    <section id="builds" className="relative scroll-mt-16 bg-void py-10 md:py-20">
       <Container>
         <SectionHeading
-          eyebrow="COMMUNITY BUILDS"
-          title="SEE WHAT'S BEEN MADE"
-          subtitle="Before-and-afters from owners like you. Upload your ride and get your own."
+          eyebrow="COMMUNITY ARTWORKS"
+          title="BEFORE &amp; AFTER"
+          subtitle="See each owner’s original photo alongside the finished artwork."
         />
 
         <div
@@ -230,7 +224,7 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
                   {seenIds.has(item.id) ? (
                     <GalleryCard item={item} />
                   ) : (
-                    <div className="aspect-[8/5] rounded-xl border border-border bg-carbon md:aspect-[8/3]" />
+                    <div className="aspect-[2/3] rounded-xl border border-border bg-carbon md:aspect-[8/3]" />
                   )}
                 </div>
               ))}
@@ -242,7 +236,7 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
               <button
                 type="button"
                 onClick={() => goTo(activeIndex - 1)}
-                aria-label="Previous build"
+                aria-label="Previous artwork"
                 className="absolute left-2 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-void/80 text-white backdrop-blur-sm transition hover:border-ignition hover:text-ignition md:left-3 md:flex"
               >
                 <ChevronLeft size={20} />
@@ -250,7 +244,7 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
               <button
                 type="button"
                 onClick={() => goTo(activeIndex + 1)}
-                aria-label="Next build"
+                aria-label="Next artwork"
                 className="absolute right-2 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-void/80 text-white backdrop-blur-sm transition hover:border-ignition hover:text-ignition md:right-3 md:flex"
               >
                 <ChevronRight size={20} />
@@ -291,6 +285,6 @@ export function GallerySection({ builds }: { builds: GalleryBuild[] }) {
           </p>
         )}
       </Container>
-    </SectionWrapper>
+    </section>
   );
 }
