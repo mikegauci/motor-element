@@ -5,6 +5,7 @@ import {
   SHIPPING_DAYS,
   productCopy,
 } from "@/lib/shop/productContent";
+import { CanvasDimensions, CanvasPhoto } from "./CanvasInfo";
 
 const CM_PER_INCH = 2.54;
 
@@ -42,19 +43,28 @@ function Bullets({ items }: { items: string[] }) {
 
 export default function ProductInfoAccordion({ type }: { type: ProductType }) {
   const copy = productCopy(type);
+  const canvas = type === "canvas";
   const guide = copy.sizeGuide;
 
   return (
     <section aria-label="Product information" className="mx-auto max-w-7xl px-6 pb-24 pt-6">
       <div className="border-t border-border lg:ml-auto lg:w-[calc(50%-1.5rem)]">
         <Item id="product-details" title="Details" defaultOpen>
+          {canvas && (
+            <div className="grid grid-cols-2 gap-2">
+              <CanvasPhoto shot="details" />
+              <CanvasPhoto shot="back" />
+            </div>
+          )}
           <Bullets items={copy.details} />
         </Item>
         <Item id="size-guide" title="Sizing & size guide">
+          {canvas && <CanvasPhoto shot="sizing" />}
+          {canvas && guide && <CanvasDimensions sizes={guide.rows} />}
           <p>{copy.sizingNote}</p>
           {guide && (
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-left text-xs">
+              <table className={`w-full border-collapse text-left text-xs ${canvas ? "" : "min-w-[420px]"}`}>
                 <thead>
                   <tr className="border-b border-border font-sub uppercase tracking-widest text-white">
                     <th scope="col" className="py-2 pr-4">Size</th>
@@ -68,8 +78,8 @@ export default function ProductInfoAccordion({ type }: { type: ProductType }) {
                     <tr key={row.size} className="border-b border-border/60">
                       <th scope="row" className="py-2 pr-4 font-sub font-bold text-white">{row.size}</th>
                       {row.values.map((value, i) => (
-                        <td key={guide.columns[i]} className="py-2 pr-4 tabular-nums">
-                          {value} in <span className="text-muted/60">/ {Math.round(value * CM_PER_INCH)} cm</span>
+                        <td key={guide.columns[i]} className={`py-2 pr-4 tabular-nums ${canvas ? "text-white" : ""}`}>
+                          {value} in <span className={canvas ? "text-muted" : "text-muted/60"}>/ {Math.round(value * CM_PER_INCH)} cm</span>
                         </td>
                       ))}
                     </tr>
@@ -81,9 +91,11 @@ export default function ProductInfoAccordion({ type }: { type: ProductType }) {
           )}
         </Item>
         <Item id="product-care" title="Care">
+          {canvas && <CanvasPhoto shot="care" />}
           <Bullets items={copy.care} />
         </Item>
         <Item id="shipping-returns" title="Shipping & returns">
+          {canvas && <CanvasPhoto shot="shipping" />}
           <Bullets
             items={[
               `Every order is printed for you, which takes ${PRODUCTION_DAYS}.`,
