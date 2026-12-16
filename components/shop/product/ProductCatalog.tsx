@@ -1,9 +1,6 @@
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { SHOP_CATEGORIES } from "@/lib/shop/productCategories";
 import type { Product } from "@/types/product";
-import { examples } from "@/lib/shop/catalogExamples";
+import { ProductCard } from "./ProductCard";
 
 export function ProductCatalog({ products }: { products: Product[] }) {
   // Start with pairs so the remaining products fill complete rows of three.
@@ -18,49 +15,17 @@ export function ProductCatalog({ products }: { products: Product[] }) {
   return (
     <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-6">
       {products.map((product, index) => {
-        const example = examples[product.slug];
-        const src = example ? `/images/catalog/${example.image}.webp` : product.thumbnailUrl;
-        const featured = product.type === "t-shirt" || product.type === "hoodie";
         const wide = index < pairedCount;
         return (
-          <Link
+          <ProductCard
             key={product.id}
+            product={product}
             id={anchors.get(product.id)}
-            href={`/product/${product.slug}`}
-            className={`group flex scroll-mt-28 flex-col focus-visible:outline-offset-4 ${wide ? "sm:col-span-3" : "sm:col-span-2"}`}
-          >
-            <div className={`relative overflow-hidden bg-carbon ${wide || featured ? "aspect-[3/2]" : "aspect-square"}`}>
-              {src && (
-                <Image
-                  src={src}
-                  alt={example?.alt ?? product.name}
-                  fill
-                  priority={index < 2}
-                  sizes={wide ? "(min-width: 1280px) 604px, (min-width: 640px) 50vw, 100vw" : "(min-width: 1280px) 395px, (min-width: 640px) 33vw, 100vw"}
-                  className={example ? "object-cover" : "object-contain"}
-                />
-              )}
-              {example && (
-                <Image
-                  src={`/images/catalog/${example.image}-detail.webp`}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1280px) 604px, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover opacity-0 duration-300 motion-safe:transition [@media(hover:hover)]:group-hover:opacity-100 motion-safe:group-hover:scale-[1.025]"
-                />
-              )}
-            </div>
-            <div className="mt-4 flex items-baseline justify-between gap-3">
-              <h2 className="font-heading text-2xl lg:text-3xl">{product.name}</h2>
-              <span className="font-mono text-sm">${(product.basePrice / 100).toFixed(2)}</span>
-            </div>
-            <p className="mb-4 mt-2 max-w-lg text-sm leading-relaxed text-neutral-300">
-              {example?.copy ?? product.description}
-            </p>
-            <span className="mt-auto flex items-center gap-2 font-sub text-sm font-bold uppercase tracking-widest text-redline">
-              Design yours <ArrowRight size={16} className="motion-safe:transition-transform group-hover:translate-x-1" />
-            </span>
-          </Link>
+            wide={wide}
+            priority={index < 2}
+            sizes={wide ? "(min-width: 1280px) 604px, (min-width: 640px) 50vw, 100vw" : "(min-width: 1280px) 395px, (min-width: 640px) 33vw, 100vw"}
+            className={`scroll-mt-28 ${wide ? "sm:col-span-3" : "sm:col-span-2"}`}
+          />
         );
       })}
     </div>
