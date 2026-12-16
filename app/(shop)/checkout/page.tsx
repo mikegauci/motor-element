@@ -16,8 +16,11 @@ import {
 } from "@/lib/shop/downloadArtwork";
 import {
   DESIGNER_SOURCE_FILES_LABEL,
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   designerSourceFilesFeeCents,
+  designerIllustrationFeeCents,
+  designerIllustrationUnits,
   designerPriorityFeeCents,
   designerSourceFilesUnits,
   designerPriorityUnits,
@@ -115,6 +118,8 @@ export default function CheckoutPage() {
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
   const sourceFilesFee = designerSourceFilesFeeCents(items);
   const sourceFilesUnits = designerSourceFilesUnits(items);
+  const illustrationFee = designerIllustrationFeeCents(items);
+  const illustrationUnits = designerIllustrationUnits(items);
   const priorityFee = designerPriorityFeeCents(items);
   const priorityUnits = designerPriorityUnits(items);
   const hasDesigner = items.some(isDesignerItem);
@@ -240,6 +245,22 @@ export default function CheckoutPage() {
                   </div>
                   <p className="font-mono text-sm text-white">
                     {formatPrice(sourceFilesFee)}
+                  </p>
+                </div>
+              )}
+              {illustrationFee > 0 && (
+                <div className="flex items-center justify-between py-4">
+                  <div>
+                    <p className="font-body text-sm text-white">
+                      {DESIGNER_ILLUSTRATION_LABEL}
+                    </p>
+                    <p className="font-sub text-xs font-bold uppercase tracking-widest text-muted">
+                      Hand-finished by our designer
+                      {illustrationUnits > 1 ? ` · × ${illustrationUnits}` : ""}
+                    </p>
+                  </div>
+                  <p className="font-mono text-sm text-white">
+                    {formatPrice(illustrationFee)}
                   </p>
                 </div>
               )}

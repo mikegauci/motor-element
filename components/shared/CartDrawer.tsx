@@ -16,8 +16,11 @@ import {
 } from "@/lib/shop/downloadArtwork";
 import {
   DESIGNER_SOURCE_FILES_LABEL,
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   designerSourceFilesFeeCents,
+  designerIllustrationFeeCents,
+  designerIllustrationUnits,
   designerPriorityFeeCents,
   designerSourceFilesUnits,
   designerPriorityUnits,
@@ -43,6 +46,8 @@ export function CartDrawer() {
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
   const sourceFilesFee = designerSourceFilesFeeCents(items);
   const sourceFilesUnits = designerSourceFilesUnits(items);
+  const illustrationFee = designerIllustrationFeeCents(items);
+  const illustrationUnits = designerIllustrationUnits(items);
   const priorityFee = designerPriorityFeeCents(items);
   const priorityUnits = designerPriorityUnits(items);
 
@@ -221,6 +226,17 @@ export function CartDrawer() {
                 </span>
                 <span className="font-mono text-white">
                   {formatPrice(sourceFilesFee)}
+                </span>
+              </div>
+            )}
+            {illustrationFee > 0 && (
+              <div className="flex items-center justify-between font-body text-sm">
+                <span className="text-muted">
+                  {DESIGNER_ILLUSTRATION_LABEL}
+                  {illustrationUnits > 1 ? ` × ${illustrationUnits}` : ""}
+                </span>
+                <span className="font-mono text-white">
+                  {formatPrice(illustrationFee)}
                 </span>
               </div>
             )}

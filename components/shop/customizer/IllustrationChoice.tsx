@@ -4,6 +4,7 @@ import { Check, Clock, Upload, Zap } from 'lucide-react'
 import styles from './styles'
 import type { IllustrationMode } from './CustomizerContext'
 import {
+  formatDesignerIllustrationPrice,
   formatDesignerPriorityPrice,
   formatDesignerSourceFilesPrice,
 } from '@/lib/shop/designerAddons'
@@ -140,7 +141,7 @@ export default function IllustrationChoice({
               <OptionCard
                 title="Designer illustration"
                 meta="2–3 days"
-                price="Included"
+                price={`+${formatDesignerIllustrationPrice()}`}
                 description={`Hand-finished by our designer from your photo. Optional rush ${formatDesignerPriorityPrice()}, source files ${formatDesignerSourceFilesPrice()}.`}
                 art={<DesignerArt />}
                 icon={<Clock size={12} />}

@@ -3,6 +3,7 @@ import { findCheckoutVariant, isPurchasable } from "@/lib/supabase/queries/catal
 import type { PendingOrderItemInput } from "@/lib/supabase/queries/orders";
 import { downloadArtworkFeeCents, isPrivateDownloadRef } from "@/lib/shop/downloadArtwork";
 import {
+  designerIllustrationFeeCents,
   designerPriorityFeeCents,
   designerSourceFilesFeeCents,
 } from "@/lib/shop/designerAddons";
@@ -329,6 +330,7 @@ export async function priceCheckoutItems(
       const feeInput = [
         {
           quantity: item.quantity,
+          illustrationMode: isDesigner ? "designer" : "ai",
           downloadArtwork,
           includeSourceFiles,
           designerPriority,
@@ -336,6 +338,7 @@ export async function priceCheckoutItems(
       ];
       const addonsTotal =
         downloadArtworkFeeCents(feeInput) +
+        designerIllustrationFeeCents(feeInput) +
         designerSourceFilesFeeCents(feeInput) +
         designerPriorityFeeCents(feeInput);
 

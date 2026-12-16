@@ -5,8 +5,10 @@ import {
   downloadArtworkFeeCents,
 } from "@/lib/shop/downloadArtwork";
 import {
+  DESIGNER_ILLUSTRATION_LABEL,
   DESIGNER_PRIORITY_LABEL,
   DESIGNER_SOURCE_FILES_LABEL,
+  designerIllustrationFeeCents,
   designerPriorityFeeCents,
   designerSourceFilesFeeCents,
 } from "@/lib/shop/designerAddons";
@@ -115,6 +117,16 @@ function toStripeLineItems(lines: PricedLine[]): LineItem[] {
     const downloadFee = downloadArtworkFeeCents(feeInput);
     if (downloadFee > 0) {
       extras.push(priceLine(`${DOWNLOAD_ARTWORK_LABEL} · ${product.name}`, downloadFee, 1));
+    }
+    const illustrationFee = designerIllustrationFeeCents(feeInput);
+    if (illustrationFee > 0) {
+      extras.push(
+        priceLine(
+          `${DESIGNER_ILLUSTRATION_LABEL} · ${product.name}`,
+          illustrationFee / order.quantity,
+          order.quantity
+        )
+      );
     }
     const sourceFilesFee = designerSourceFilesFeeCents(feeInput);
     if (sourceFilesFee > 0) {

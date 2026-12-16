@@ -30,6 +30,7 @@ import { useSavedDesignRestore } from "@/hooks/useSavedDesignRestore";
 import EmailMyDesign from "./customizer/EmailMyDesign";
 import { DOWNLOAD_ARTWORK_PRICE_CENTS } from "@/lib/shop/downloadArtwork";
 import {
+  DESIGNER_ILLUSTRATION_PRICE_CENTS,
   DESIGNER_PRIORITY_PRICE_CENTS,
   DESIGNER_SOURCE_FILES_PRICE_CENTS,
 } from "@/lib/shop/designerAddons";
@@ -215,7 +216,8 @@ export default function ProductPage({
     ? Math.min(...data.variants.map((v) => v.price))
     : product.basePrice;
   const addonCents = isDesignerMode
-    ? (designerIncludeSourceFiles ? DESIGNER_SOURCE_FILES_PRICE_CENTS : 0) +
+    ? DESIGNER_ILLUSTRATION_PRICE_CENTS +
+      (designerIncludeSourceFiles ? DESIGNER_SOURCE_FILES_PRICE_CENTS : 0) +
       (designerPriority ? DESIGNER_PRIORITY_PRICE_CENTS : 0)
     : downloadArtworkEnabled
       ? DOWNLOAD_ARTWORK_PRICE_CENTS
@@ -857,7 +859,9 @@ export default function ProductPage({
               </span>
             )}
             <span className="font-sub text-xs font-bold uppercase tracking-widest text-muted">
-              Illustration included
+              {isDesignerMode
+                ? `Designer illustration +${formatPrice(DESIGNER_ILLUSTRATION_PRICE_CENTS)}`
+                : "Illustration included"}
             </span>
           </p>
 
