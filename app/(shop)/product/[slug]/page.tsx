@@ -90,7 +90,7 @@ function productJsonLd(
         aggregateRating: {
           "@type": "AggregateRating",
           ratingValue: reviews.ratingValue,
-          reviewCount: reviews.reviewCount,
+          ratingCount: reviews.ratingCount,
           bestRating: 5,
           worstRating: 1,
         },

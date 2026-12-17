@@ -78,7 +78,7 @@ The customer journey on a product page ([components/shop/customizer/ProductCusto
 
 ### SEO and agent readiness
 
-`lib/seo/` holds page metadata (`pageMetadata`), JSON-LD builders, the review summary for product stars, `llms.txt` / `llms-full.txt` text and the Merchant Center feed (`/feeds/google-shopping.xml`). Product stars count only published reviews linked to that product: Etsy reviews whose `reviews.etsy_listing_id` is in `products.etsy_listing_ids` (set in the admin product form), or review-request reviews whose order has the product in `order_items`. Middleware answers `Accept: text/markdown` with Markdown for `/` (`/index.md`) and a Markdown 404 for unknown paths; add new top-level routes to `lib/seo/markdownNegotiation.ts`.
+`lib/seo/` holds page metadata (`pageMetadata`), JSON-LD builders, the review summary for product stars, `llms.txt` / `llms-full.txt` text and the Merchant Center feed (`/feeds/google-shopping.xml`). Product stars count only ratings linked to that product: every Etsy rating on the listings in `products.etsy_listing_ids` (set in the admin product form; all-time totals in `etsy_listing_ratings`, refreshed by "Import from Etsy"), plus review-request reviews whose order has the product in `order_items`. Only published reviews with text appear as `review` entries. Middleware answers `Accept: text/markdown` with Markdown for `/` (`/index.md`) and a Markdown 404 for unknown paths; add new top-level routes to `lib/seo/markdownNegotiation.ts`.
 
 ### Images / Next image config
 

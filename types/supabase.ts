@@ -208,6 +208,27 @@ export type Database = {
         }
         Relationships: []
       }
+      etsy_listing_ratings: {
+        Row: {
+          listing_id: string
+          rating_count: number
+          rating_sum: number
+          refreshed_at: string
+        }
+        Insert: {
+          listing_id: string
+          rating_count: number
+          rating_sum: number
+          refreshed_at?: string
+        }
+        Update: {
+          listing_id?: string
+          rating_count?: number
+          rating_sum?: number
+          refreshed_at?: string
+        }
+        Relationships: []
+      }
       first_order_signups: {
         Row: {
           attempts: number

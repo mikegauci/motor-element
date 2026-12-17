@@ -50,7 +50,6 @@ function reviewKey(review: EtsyShopReview): string {
 }
 
 function toImportable(review: EtsyShopReview): ImportableReview | null {
-  if (review.rating < 4) return null;
   const body = decodeEntities(review.review ?? "").replace(/\s+/g, " ").trim();
   if (!body) return null;
   const reviewedAt = new Date(review.created_timestamp * 1000);
@@ -65,6 +64,25 @@ function toImportable(review: EtsyShopReview): ImportableReview | null {
   };
 }
 
+export interface EtsyListingRating {
+  listingId: string;
+  ratingCount: number;
+  ratingSum: number;
+}
+
+function listingRatings(reviews: EtsyShopReview[]): EtsyListingRating[] {
+  const totals = new Map<string, EtsyListingRating>();
+  for (const review of reviews) {
+    if (!Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5) continue;
+    const listingId = String(review.listing_id);
+    const total = totals.get(listingId) ?? { listingId, ratingCount: 0, ratingSum: 0 };
+    total.ratingCount += 1;
+    total.ratingSum += review.rating;
+    totals.set(listingId, total);
+  }
+  return Array.from(totals.values());
+}
+
 export async function fetchImportableEtsyReviews(now = new Date()) {
   const shopId = await etsyShopId();
   const minCreated = Math.floor(now.getTime() / 1000) - LOOKBACK_DAYS * 24 * 60 * 60;
@@ -74,7 +92,6 @@ export async function fetchImportableEtsyReviews(now = new Date()) {
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const { results } = await etsyFetch<EtsyReviewPage>(`/shops/${shopId}/reviews`, {
       limit: PAGE_SIZE,
-      min_created: minCreated,
       max_created: maxCreated,
     });
     let added = 0;
@@ -89,8 +106,9 @@ export async function fetchImportableEtsyReviews(now = new Date()) {
   }
 
   const fetched = Array.from(seen.values());
-  const importable = fetched.map(toImportable).filter((review): review is ImportableReview => review !== null);
-  return { fetched: fetched.length, importable };
+  const recent = fetched.filter((review) => review.created_timestamp >= minCreated);
+  const importable = recent.map(toImportable).filter((review): review is ImportableReview => review !== null);
+  return { fetched: recent.length, importable, ratings: listingRatings(fetched) };
 }
 
 interface EtsyTransaction {

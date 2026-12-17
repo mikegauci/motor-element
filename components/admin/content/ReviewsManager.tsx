@@ -164,8 +164,9 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
           </button>
         </div>
         <p className="font-body text-xs text-muted">
-          Adds new 4 and 5 star Etsy reviews with text from the last 12 months, hidden, named by the buyer&rsquo;s first
-          name and last initial. Check them, then publish the ones you want. Names you edited are never changed.
+          Adds new Etsy reviews with text from the last 12 months, hidden, named by the buyer&rsquo;s first name and last
+          initial. Check them, then publish the ones you want. Names you edited are never changed. It also refreshes
+          each product&rsquo;s star rating in search results from every Etsy rating on its listings, so run it now and then.
         </p>
         {importSummary && (
           <p role="status" className="font-body text-sm text-white">

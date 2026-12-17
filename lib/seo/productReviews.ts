@@ -11,7 +11,7 @@ export interface ProductReviewSnippet {
 
 export interface ProductReviewSummary {
   ratingValue: number;
-  reviewCount: number;
+  ratingCount: number;
   reviews: ProductReviewSnippet[];
 }
 
@@ -35,7 +35,12 @@ async function orderIdsContaining(productId: string): Promise<string[]> {
   return Array.from(new Set((data ?? []).map((row: { order_id: string }) => row.order_id)));
 }
 
-async function linkedReviews(productId: string, etsyListingIds: string[]): Promise<ReviewRow[]> {
+interface LinkedReviewRow extends ReviewRow {
+  published: boolean;
+  etsy_review_id: string | null;
+}
+
+async function linkedReviews(productId: string, etsyListingIds: string[]): Promise<LinkedReviewRow[]> {
   const orderIds = await orderIdsContaining(productId);
   const filters = [
     etsyListingIds.length ? `etsy_listing_id.in.(${etsyListingIds.join(",")})` : null,
@@ -44,25 +49,43 @@ async function linkedReviews(productId: string, etsyListingIds: string[]): Promi
   if (filters.length === 0) return [];
   const { data, error } = await requireServiceClient()
     .from("reviews")
-    .select("author_name, rating, body, reviewed_at, created_at")
-    .eq("published", true)
+    .select("author_name, rating, body, reviewed_at, created_at, published, etsy_review_id")
     .or(filters.join(","))
     .order("reviewed_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(`product reviews lookup: ${error.message}`);
-  return (data ?? []) as ReviewRow[];
+  return (data ?? []) as LinkedReviewRow[];
 }
 
-async function summarize(productId: string, etsyListingIds: string[]): Promise<ProductReviewSummary | null> {
-  const rows = (await linkedReviews(productId, etsyListingIds)).filter(
-    (row) => row.rating >= 1 && row.rating <= 5 && row.body.trim()
+async function etsyTotals(etsyListingIds: string[]) {
+  if (etsyListingIds.length === 0) return { count: 0, sum: 0 };
+  const { data, error } = await requireServiceClient()
+    .from("etsy_listing_ratings")
+    .select("rating_count, rating_sum")
+    .in("listing_id", etsyListingIds);
+  if (error) throw new Error(`etsy ratings lookup: ${error.message}`);
+  return (data ?? []).reduce(
+    (total: { count: number; sum: number }, row: { rating_count: number; rating_sum: number }) => ({
+      count: total.count + row.rating_count,
+      sum: total.sum + row.rating_sum,
+    }),
+    { count: 0, sum: 0 }
   );
-  if (rows.length === 0) return null;
-  const total = rows.reduce((sum, row) => sum + row.rating, 0);
+}
+
+const validRating = (rating: number) => Number.isInteger(rating) && rating >= 1 && rating <= 5;
+
+async function summarize(productId: string, etsyListingIds: string[]): Promise<ProductReviewSummary | null> {
+  const [rows, etsy] = await Promise.all([linkedReviews(productId, etsyListingIds), etsyTotals(etsyListingIds)]);
+  const onSite = rows.filter((row) => row.etsy_review_id === null && validRating(row.rating));
+  const ratingCount = etsy.count + onSite.length;
+  if (ratingCount === 0) return null;
+  const ratingSum = etsy.sum + onSite.reduce((sum, row) => sum + row.rating, 0);
+  const visible = rows.filter((row) => row.published && validRating(row.rating) && row.body.trim());
   return {
-    ratingValue: Math.round((total / rows.length) * 10) / 10,
-    reviewCount: rows.length,
-    reviews: rows.slice(0, SNIPPET_LIMIT).map((row) => ({
+    ratingValue: Math.round((ratingSum / ratingCount) * 100) / 100,
+    ratingCount,
+    reviews: visible.slice(0, SNIPPET_LIMIT).map((row) => ({
       authorName: row.author_name,
       rating: row.rating,
       body: row.body,
