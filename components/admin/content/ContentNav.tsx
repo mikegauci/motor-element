@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/content/policies", label: "Policies" },
   { href: "/admin/content/announcement", label: "Announcement bar" },
   { href: "/admin/content/conversion", label: "Conversion" },
+  { href: "/admin/content/footer", label: "Footer" },
 ];
 
 export function ContentNav() {

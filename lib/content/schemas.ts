@@ -129,6 +129,12 @@ const conversionSchema = z.object({
   recentOrderToasts: z.boolean(),
 });
 
+const footerSchema = z.object({
+  description: text(300),
+  copyright: text(160),
+  slogan: text(120),
+});
+
 const policySchema = z.object({
   eyebrow: text(40),
   title: text(80),
@@ -162,6 +168,7 @@ export const CONTENT_SCHEMAS = {
   about: aboutSchema,
   announcement: announcementSchema,
   conversion: conversionSchema,
+  footer: footerSchema,
   policy_shipping: policySchema,
   policy_returns: policySchema,
   policy_privacy: policySchema,

@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/Container";
 import { CookieSettingsButton } from "@/components/shared/CookieConsent";
 import { PRIMARY_BUILD_HREF } from "@/components/shop/homeCta";
 import { SOCIAL_LINKS, SUPPORT_EMAIL } from "@/lib/shop/siteInfo";
+import { getContent } from "@/lib/content/queries";
 
 const shopLinks = [
   { href: PRIMARY_BUILD_HREF, label: "Design your tee" },
@@ -24,7 +25,9 @@ const supportLinks = [
 const legalLinkClass =
   "text-xs text-muted uppercase tracking-widest transition-colors hover:text-white";
 
-export function Footer() {
+export async function Footer() {
+  const content = await getContent("footer");
+
   return (
     <footer className="bg-obsidian border-t border-border">
       <Container className="py-12">
@@ -32,8 +35,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <ShopLogo />
             <p className="mt-3 max-w-xs text-sm text-muted">
-              Custom car apparel, mugs and wall art made from your photos.
-              Inspired by JDM culture and the cars you build, drive and love.
+              {content.description} {content.slogan}
             </p>
           </div>
 
@@ -84,8 +86,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col-reverse items-center justify-between gap-4 border-t border-border pt-8 md:flex-row">
           <p className="text-center text-xs text-muted uppercase tracking-widest">
-            &copy; {new Date().getFullYear()} Motor Element. All rights
-            reserved. JDM Culture. Underground Soul.
+            &copy; {new Date().getFullYear()} {content.copyright} {content.slogan}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">

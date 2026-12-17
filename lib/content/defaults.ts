@@ -141,6 +141,12 @@ const conversion: ContentData<"conversion"> = {
   recentOrderToasts: true,
 };
 
+const footer: ContentData<"footer"> = {
+  description: "Custom car apparel, mugs and wall art made from your photos.",
+  copyright: "Motor Element. All rights reserved.",
+  slogan: "Built for the cars you build, drive and love.",
+};
+
 const LEGAL_UPDATED = "7 December 2026";
 const EMAIL_LINK = "[{{support_email}}](mailto:{{support_email}})";
 
@@ -434,6 +440,7 @@ export const DEFAULT_CONTENT: { [K in ContentKey]: ContentData<K> } = {
   about,
   announcement,
   conversion,
+  footer,
   policy_shipping: shipping,
   policy_returns: returns,
   policy_privacy: privacy,
