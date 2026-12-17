@@ -47,7 +47,7 @@ export default function ProductInfoAccordion({ type }: { type: ProductType }) {
   const guide = copy.sizeGuide;
 
   return (
-    <section aria-label="Product information" className="mx-auto max-w-7xl px-6 pb-24 pt-6">
+    <section aria-label="Product information" className="mx-auto max-w-7xl px-6 pb-12 pt-6 md:pb-16">
       <div className="border-t border-border lg:ml-auto lg:w-[calc(50%-1.5rem)]">
         <Item id="product-details" title="Details" defaultOpen>
           <div className="grid grid-cols-2 gap-2">
