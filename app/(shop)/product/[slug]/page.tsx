@@ -200,6 +200,7 @@ export default async function ProductDetailPage({
   if (!variants || !images || dropError) noStore();
   const options = buildProductOptions(product, variants ?? []);
   const gallery = (images ?? []).map((image) => image.url);
+  const galleryAlts = (images ?? []).map((image) => image.alt.trim());
   const otherProducts = (activeProducts ?? []).filter(
     (other) => other.id !== product.id && !dropIds?.has(other.id)
   );
@@ -229,6 +230,7 @@ export default async function ProductDetailPage({
           product={product}
           options={options}
           galleryImages={gallery}
+          galleryAlts={galleryAlts}
           drop={drop}
           rating={
             reviewSummary
