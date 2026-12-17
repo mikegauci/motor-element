@@ -8,8 +8,8 @@ interface ProductRating {
 
 export const PRODUCT_RATING: ProductRating | null = null;
 
-export const PRODUCTION_DAYS = "2–5 business days";
-export const SHIPPING_DAYS = "5–10 business days";
+export const PRODUCTION_DAYS = "2 to 5 business days";
+export const SHIPPING_DAYS = "5 to 10 business days";
 
 export const PRODUCT_PROMISE = "Your car. Illustrated. Printed.";
 

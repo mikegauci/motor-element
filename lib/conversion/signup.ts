@@ -134,7 +134,7 @@ export async function processFirstOrderSignup(
   let code = liveCode(row);
   if (!code) {
     try {
-      code = await createFirstOrderCode(row.id);
+      code = await createFirstOrderCode({ signupId: row.id });
     } catch (error) {
       console.error("[first-order] promotion code failed", errorMessage(error));
       await updateSignup(row.id, { status: "failed", error: `stripe: ${errorMessage(error)}` });

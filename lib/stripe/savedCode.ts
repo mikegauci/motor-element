@@ -1,6 +1,7 @@
 import { getStripe } from "./client";
 import { isFirstOrderPromotion } from "./firstOrderCode";
 import { isReviewRewardPromotion } from "./reviewRewardCode";
+import { isWinBackPromotion } from "./winBackCode";
 
 export interface SavedPromotion {
   id: string;
@@ -18,7 +19,13 @@ export async function findSavedPromotion(code: string): Promise<SavedPromotion |
   });
   const promotionCode = data.find((candidate) => candidate.code === code);
   if (!promotionCode) return null;
-  if (!isFirstOrderPromotion(promotionCode) && !isReviewRewardPromotion(promotionCode)) return null;
+  if (
+    !isFirstOrderPromotion(promotionCode) &&
+    !isReviewRewardPromotion(promotionCode) &&
+    !isWinBackPromotion(promotionCode)
+  ) {
+    return null;
+  }
 
   const coupon = promotionCode.promotion.coupon;
   if (!coupon || typeof coupon !== "object" || !coupon.valid || !coupon.percent_off) return null;

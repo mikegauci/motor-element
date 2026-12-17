@@ -204,7 +204,7 @@ export default function CheckoutPage() {
                       {item.illustrationMode === "designer"
                         ? item.designerPriority
                           ? " · Designer Priority (<24h)"
-                          : " · Designer (1–3 days)"
+                          : " · Designer (1 to 3 days)"
                         : ""}
                       {item.includeSourceFiles ? " · Source files" : ""}
                       {item.downloadArtwork ? " · Download" : ""}

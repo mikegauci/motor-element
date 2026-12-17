@@ -9,7 +9,7 @@ import {
 } from './templates/orderEmails'
 import { requireServiceClient } from '@/lib/supabase/storage'
 import { addOrderEvent, getOrderById } from '@/lib/supabase/queries/orders'
-import { getProductsByIds } from '@/lib/supabase/queries/products'
+import { getStorefrontProductsByIds } from '@/lib/supabase/queries/products'
 import { brandTeeLabel, BRAND_TEE_NAME } from '@/lib/shop/upsells'
 import { orderItemDownloadLinks } from '@/lib/shop/downloadArtwork'
 import type { Order } from '@/types/order'
@@ -99,7 +99,7 @@ async function buildOrderEmailData(
   extra: { refundAmount?: number | null }
 ): Promise<OrderEmailData> {
   const items = order.items ?? []
-  const { data: products } = await getProductsByIds(
+  const { data: products } = await getStorefrontProductsByIds(
     Array.from(new Set(items.map((item) => item.productId)))
   )
   const productNames = new Map((products ?? []).map((p) => [p.id, p.name]))

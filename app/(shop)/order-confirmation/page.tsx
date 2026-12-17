@@ -8,7 +8,7 @@ import { ClearSavedCodeOnMount } from "@/components/shop/ClearSavedCodeOnMount";
 import { SAVED_CODE_COOKIE, normalizeSavedCode } from "@/lib/conversion/savedCode";
 import { RefreshWhilePending } from "@/components/shop/RefreshWhilePending";
 import { getOrderByStripeSessionId } from "@/lib/supabase/queries/orders";
-import { getProductsByIds } from "@/lib/supabase/queries/products";
+import { getStorefrontProductsByIds } from "@/lib/supabase/queries/products";
 import {
   DOWNLOAD_ARTWORK_LABEL,
   orderItemDownloadLinks,
@@ -46,7 +46,7 @@ function Shell({
 
 async function productNames(order: Order) {
   const ids = Array.from(new Set((order.items ?? []).map((item) => item.productId)));
-  const { data } = await getProductsByIds(ids);
+  const { data } = await getStorefrontProductsByIds(ids);
   return new Map((data ?? []).map((product) => [product.id, product.name]));
 }
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
 import { directUpload } from '@/lib/uploads/directUpload'
+import { FIRST_ORDER_PERCENT_OFF } from '@/lib/conversion/offer'
 import { SESSION_KEY } from './constants'
 
 type Status = 'idle' | 'sending' | 'sent' | 'error'
@@ -200,7 +201,8 @@ export default function EmailMyDesign({
         </p>
       )}
       <p className="mt-3 text-[11px] leading-relaxed text-muted">
-        We&apos;ll also send one reminder if you don&apos;t order. See our{' '}
+        If you haven&apos;t ordered by tomorrow, we&apos;ll send one reminder with {FIRST_ORDER_PERCENT_OFF}% off
+        your first order. See our{' '}
         <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
           privacy policy
         </Link>
