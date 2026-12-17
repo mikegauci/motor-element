@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Star } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -20,11 +21,11 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
-function ReviewCard({ review }: { review: PublicReview }) {
+function ReviewCard({ review, compact = false }: { review: PublicReview; compact?: boolean }) {
   return (
     <Card className="flex w-[280px] shrink-0 flex-col gap-4 md:w-[340px]">
       <StarRating rating={review.rating} />
-      <p className="flex-1 text-sm leading-relaxed text-white/80">
+      <p className={`flex-1 text-sm leading-relaxed text-white/80 ${compact ? "line-clamp-5" : ""}`}>
         &ldquo;{review.body}&rdquo;
       </p>
       <div className="flex items-center justify-between border-t border-border pt-4">
@@ -43,24 +44,76 @@ function ReviewCard({ review }: { review: PublicReview }) {
   );
 }
 
-export async function ReviewsSection() {
+const SECONDS_PER_CARD = 6;
+const MIN_CARDS_PER_ROW = 4;
+const MIN_REVIEWS_PER_ROW = 3;
+const ROW_SPEEDS = [1, 1.18, 0.9];
+
+function splitIntoRows(reviews: PublicReview[], rowCount: number): PublicReview[][] {
+  const count = Math.max(1, Math.min(rowCount, Math.floor(reviews.length / MIN_REVIEWS_PER_ROW)));
+  const rows: PublicReview[][] = Array.from({ length: count }, () => []);
+  reviews.forEach((review, index) => rows[index % count].push(review));
+  return rows;
+}
+
+function fillRow(reviews: PublicReview[]): PublicReview[] {
+  const filled = [...reviews];
+  while (filled.length < MIN_CARDS_PER_ROW) filled.push(...reviews);
+  return filled;
+}
+
+function MarqueeRow({ reviews, index, compact }: { reviews: PublicReview[]; index: number; compact: boolean }) {
+  const cards = fillRow(reviews);
+  const duration = cards.length * SECONDS_PER_CARD * ROW_SPEEDS[index % ROW_SPEEDS.length];
+  return (
+    <div className="marquee-fade overflow-hidden motion-reduce:overflow-x-auto">
+      <div
+        className={`${index % 2 === 0 ? "animate-scroll-left" : "animate-scroll-right"} flex w-max gap-4 pr-4 md:gap-6 md:pr-6`}
+        style={{ "--marquee-duration": `${duration}s` } as CSSProperties}
+      >
+        {[...cards, ...cards].map((review, i) => (
+          <ReviewCard key={`${review.id}-${i}`} review={review} compact={compact} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MarqueeRows({ reviews, rowCount, className }: { reviews: PublicReview[]; rowCount: number; className?: string }) {
+  const rows = splitIntoRows(reviews, rowCount);
+  return (
+    <div className={`flex flex-col gap-4 md:gap-6 ${className ?? ""}`}>
+      {rows.map((row, index) => (
+        <MarqueeRow key={index} reviews={row} index={index} compact={rows.length > 1} />
+      ))}
+    </div>
+  );
+}
+
+function ratingSummary(reviews: PublicReview[]): string {
+  const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+  return `★ ${average.toFixed(1)} average from ${reviews.length} review${reviews.length === 1 ? "" : "s"}`;
+}
+
+export async function ReviewsSection({ rows = 1 }: { rows?: number }) {
   const reviews = await getPublishedReviews();
   if (reviews.length === 0) return null;
-  const doubled = [...reviews, ...reviews];
+  const mobileRows = Math.min(rows, 2);
 
   return (
     <SectionWrapper bg="obsidian">
       <Container>
-        <SectionHeading eyebrow="CUSTOMER REVIEWS" title="WHAT THE COMMUNITY SAYS" />
+        <SectionHeading eyebrow="CUSTOMER REVIEWS" title="WHAT THE COMMUNITY SAYS" subtitle={ratingSummary(reviews)} />
       </Container>
 
-      <div className="overflow-hidden pl-6 motion-reduce:overflow-x-auto">
-        <div className="animate-scroll-left flex w-max gap-4 pr-4 md:gap-6 md:pr-6">
-          {doubled.map((review, i) => (
-            <ReviewCard key={`${review.id}-${i}`} review={review} />
-          ))}
-        </div>
-      </div>
+      {mobileRows === rows ? (
+        <MarqueeRows reviews={reviews} rowCount={rows} />
+      ) : (
+        <>
+          <MarqueeRows reviews={reviews} rowCount={mobileRows} className="md:hidden" />
+          <MarqueeRows reviews={reviews} rowCount={rows} className="hidden md:flex" />
+        </>
+      )}
     </SectionWrapper>
   );
 }

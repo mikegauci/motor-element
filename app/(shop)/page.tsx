@@ -84,7 +84,7 @@ export default async function HomePage() {
       <CarGifts />
       <GallerySection builds={builds} />
       <TrustStrip />
-      <ReviewsSection />
+      <ReviewsSection rows={3} />
       <BrandStory />
       <FAQSection />
       <CTABanner />

@@ -19,25 +19,37 @@
 }
 
 .animate-scroll-left {
-  animation: scroll-left 29s linear infinite;
+  animation: scroll-left var(--marquee-duration, 30s) linear infinite;
 }
 
-@media (min-width: 768px) {
-  .animate-scroll-left {
-    animation-duration: 30s;
-  }
+.animate-scroll-right {
+  animation: scroll-left var(--marquee-duration, 30s) linear infinite reverse;
 }
 
 @media (hover: hover) {
-  .animate-scroll-left:hover {
+  .animate-scroll-left:hover,
+  .animate-scroll-right:hover {
+    animation-play-state: paused;
+  }
+}
+
+@media (hover: none) {
+  .animate-scroll-left:active,
+  .animate-scroll-right:active {
     animation-play-state: paused;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-scroll-left {
+  .animate-scroll-left,
+  .animate-scroll-right {
     animation: none;
   }
+}
+
+.marquee-fade {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
 }
 
 /* Generation overlay animations */
