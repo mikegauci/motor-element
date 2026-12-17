@@ -9,9 +9,16 @@ import { getStripe } from '@/lib/stripe/client'
 import { createRecoveryCode, RECOVERY_PERCENT_OFF } from '@/lib/stripe/recoveryCode'
 import {
   renderCheckoutRecoveryEmail,
+  renderFirstOrderReminderEmail,
+  renderReviewRequestEmail,
   renderSavedDesignEmail,
   type MarketingCode,
 } from '@/lib/email/templates/marketingEmails'
+import { REVIEW_REWARD_PERCENT_OFF } from '@/lib/stripe/reviewRewardCode'
+import { hasPaidWebOrder } from '@/lib/conversion/signup'
+import { loadReviewableOrder, reviewProductLabel } from '@/lib/reviews/orderReview'
+import { retryPendingReviewRewards } from '@/lib/reviews/reviewReward'
+import { reviewPageUrl } from './reviewToken'
 import { isMarketingSuppressed, normalizeEmail } from './suppression'
 import { sendMarketingEmail } from './sendMarketingEmail'
 import { hasUnsubscribeSecret, unsubscribePageUrl } from './unsubscribeToken'
@@ -25,8 +32,17 @@ const MAX_ATTEMPTS = 3
 const FREQUENCY_CAP_MS = 20 * HOUR_MS
 const LATE_SEND_LIMIT_MS = 3 * 24 * HOUR_MS
 const BATCH_SIZE = 25
+const DAY_MS = 24 * HOUR_MS
+const REVIEW_REQUEST_STEP = 3
+const REVIEW_AFTER_DELIVERY_MS = 3 * DAY_MS
+const REVIEW_AFTER_SHIPPING_MS = 10 * DAY_MS
+const FIRST_ORDER_REMINDER_AFTER_SIGNUP_MS = 3 * DAY_MS
+const FIRST_ORDER_REMINDER_BEFORE_EXPIRY_MS = 3 * DAY_MS
+const ENQUEUE_LOOKBACK_MS = 40 * DAY_MS
+const ENQUEUE_LIMIT = 200
 
-type MarketingFlow = 'checkout_recovery' | 'saved_design'
+type MarketingFlow = 'checkout_recovery' | 'saved_design' | 'review_request' | 'first_order_reminder'
+const PURCHASE_STOPS_FLOWS: MarketingFlow[] = ['checkout_recovery', 'saved_design', 'first_order_reminder']
 
 interface MarketingRow {
   id: string
@@ -35,6 +51,7 @@ interface MarketingRow {
   email: string
   order_id: string | null
   saved_design_id: string | null
+  first_order_signup_id: string | null
   recovery_url: string | null
   status: string
   send_after: string
@@ -45,7 +62,7 @@ interface MarketingRow {
 }
 
 const ROW_COLUMNS =
-  'id, flow, step, email, order_id, saved_design_id, recovery_url, status, send_after, attempts, promotion_code_id, promotion_code, updated_at'
+  'id, flow, step, email, order_id, saved_design_id, first_order_signup_id, recovery_url, status, send_after, attempts, promotion_code_id, promotion_code, updated_at'
 
 type ProcessOutcome = 'sent' | 'skipped' | 'cancelled' | 'failed' | 'busy'
 
@@ -75,6 +92,7 @@ export async function scheduleCheckoutRecovery(input: {
     .update({ status: 'cancelled', skip_reason: 'superseded', updated_at: new Date().toISOString() })
     .eq('email', email)
     .eq('status', 'scheduled')
+    .in('flow', ['checkout_recovery', 'saved_design'])
     .or(`flow.eq.saved_design,order_id.neq.${input.orderId}`)
   if (cancelError) console.error('[marketing] supersede failed', cancelError.message)
 
@@ -116,6 +134,7 @@ export async function stopMarketingAfterPurchase(rawEmail: string, orderId: stri
       .from('marketing_emails')
       .update({ status: 'cancelled', skip_reason: 'purchased', updated_at: now })
       .eq('email', email)
+      .in('flow', PURCHASE_STOPS_FLOWS)
       .in('status', ['scheduled', 'failed']),
     supabase
       .from('saved_designs')
@@ -142,8 +161,12 @@ async function paidWebOrderSince(email: string, since: string) {
 
 async function recentlyMarketed(row: MarketingRow) {
   const supabase = requireServiceClient()
-  const parentColumn = row.order_id ? 'order_id' : 'saved_design_id'
-  const parentId = row.order_id ?? row.saved_design_id ?? ''
+  const parentColumn = row.order_id
+    ? 'order_id'
+    : row.saved_design_id
+      ? 'saved_design_id'
+      : 'first_order_signup_id'
+  const parentId = row.order_id ?? row.saved_design_id ?? row.first_order_signup_id ?? ''
   const { data, error } = await supabase
     .from('marketing_emails')
     .select('id, flow, step')
@@ -195,7 +218,7 @@ async function claimRow(row: MarketingRow): Promise<boolean> {
 }
 
 async function ensureCode(row: MarketingRow): Promise<MarketingCode | null> {
-  if (row.step !== 2) return null
+  if (row.step !== 2 || (row.flow !== 'checkout_recovery' && row.flow !== 'saved_design')) return null
   if (row.promotion_code_id) {
     const existing = await getStripe().promotionCodes.retrieve(row.promotion_code_id)
     if (existing.active && existing.expires_at) {
@@ -298,6 +321,74 @@ async function savedDesignReminderEmail(row: MarketingRow, code: MarketingCode |
   return { email: await renderSavedDesignForRow(design, 2, row.email, code) }
 }
 
+async function reviewRequestEmail(row: MarketingRow) {
+  if (!row.order_id) return { stop: 'missing_order' as const }
+  const loaded = await loadReviewableOrder(row.order_id)
+  if (!loaded) return { stop: 'missing_order' as const }
+  if (!loaded.eligible) {
+    return { stop: loaded.order.amountRefunded > 0 ? 'refunded' : `order_${loaded.order.status}` }
+  }
+  if (loaded.reviewed) return { stop: 'already_reviewed' as const }
+  return {
+    email: renderReviewRequestEmail({
+      firstName: loaded.firstName || null,
+      productName: reviewProductLabel(loaded.productNames),
+      thumbnailUrl: loaded.thumbnailUrl,
+      reviewUrl: reviewPageUrl(loaded.order.id),
+      rewardPercentOff: REVIEW_REWARD_PERCENT_OFF,
+      unsubscribeUrl: unsubscribePageUrl(row.email),
+    }),
+  }
+}
+
+async function promotionCodeRedeemable(promotionCodeId: string) {
+  const promotion = await getStripe().promotionCodes.retrieve(promotionCodeId)
+  if (!promotion.active) return false
+  if (promotion.expires_at && promotion.expires_at * 1000 <= Date.now()) return false
+  return promotion.max_redemptions === null || promotion.times_redeemed < promotion.max_redemptions
+}
+
+async function firstOrderReminderEmail(row: MarketingRow) {
+  if (!row.first_order_signup_id) return { stop: 'missing_signup' as const }
+  const { data: signup, error } = await requireServiceClient()
+    .from('first_order_signups')
+    .select('status, promotion_code_id, promotion_code, expires_at')
+    .eq('id', row.first_order_signup_id)
+    .maybeSingle()
+  if (error) throw new Error(`signup lookup: ${error.message}`)
+  if (!signup) return { stop: 'missing_signup' as const }
+  if (signup.status !== 'sent' || !signup.promotion_code_id || !signup.promotion_code || !signup.expires_at) {
+    return { stop: 'no_code' as const }
+  }
+  const expiresAt = new Date(signup.expires_at)
+  if (expiresAt.getTime() <= Date.now()) return { stop: 'code_expired' as const }
+  if (await hasPaidWebOrder(row.email)) return { stop: 'purchased' as const }
+  if (!(await promotionCodeRedeemable(signup.promotion_code_id))) return { stop: 'code_used' as const }
+  return {
+    email: renderFirstOrderReminderEmail({
+      step: row.step === 1 ? 1 : 2,
+      code: signup.promotion_code,
+      expiresAt,
+      unsubscribeUrl: unsubscribePageUrl(row.email),
+    }),
+  }
+}
+
+async function buildEmail(row: MarketingRow, code: MarketingCode | null) {
+  switch (row.flow) {
+    case 'checkout_recovery':
+      return checkoutRecoveryEmail(row, code)
+    case 'saved_design':
+      return savedDesignReminderEmail(row, code)
+    case 'review_request':
+      return reviewRequestEmail(row)
+    case 'first_order_reminder':
+      return firstOrderReminderEmail(row)
+    default:
+      return { stop: 'unknown_flow' as const }
+  }
+}
+
 async function stopReason(row: MarketingRow): Promise<string | null> {
   if (Date.now() - new Date(row.send_after).getTime() > LATE_SEND_LIMIT_MS) return 'too_late'
   const suppressed = await isMarketingSuppressed(row.email)
@@ -315,20 +406,14 @@ async function processRow(row: MarketingRow): Promise<ProcessOutcome> {
       return early === 'too_late' ? 'skipped' : 'cancelled'
     }
 
-    const preview =
-      row.flow === 'checkout_recovery'
-        ? await checkoutRecoveryEmail(row, null)
-        : await savedDesignReminderEmail(row, null)
+    const preview = await buildEmail(row, null)
     if ('stop' in preview && preview.stop) {
       await finishRow(row.id, { status: 'cancelled', skip_reason: preview.stop })
       return 'cancelled'
     }
 
     const code = await ensureCode(row)
-    const built =
-      row.flow === 'checkout_recovery'
-        ? await checkoutRecoveryEmail(row, code)
-        : await savedDesignReminderEmail(row, code)
+    const built = code ? await buildEmail(row, code) : preview
     if (!('email' in built) || !built.email) {
       await finishRow(row.id, { status: 'cancelled', skip_reason: 'stopped' })
       return 'cancelled'
@@ -352,12 +437,108 @@ async function processRow(row: MarketingRow): Promise<ProcessOutcome> {
   }
 }
 
+async function enqueueReviewRequests() {
+  const now = Date.now()
+  const since = new Date(now - ENQUEUE_LOOKBACK_MS).toISOString()
+  const deliveredBefore = new Date(now - REVIEW_AFTER_DELIVERY_MS).toISOString()
+  const shippedBefore = new Date(now - REVIEW_AFTER_SHIPPING_MS).toISOString()
+  const supabase = requireServiceClient()
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, customer_email, delivered_at, shipped_at')
+    .in('status', ['shipped', 'delivered'])
+    .neq('channel', 'etsy')
+    .eq('amount_refunded', 0)
+    .not('customer_email', 'is', null)
+    .or(
+      `and(delivered_at.gte.${since},delivered_at.lte.${deliveredBefore}),and(delivered_at.is.null,shipped_at.gte.${since},shipped_at.lte.${shippedBefore})`
+    )
+    .limit(ENQUEUE_LIMIT)
+  if (error) throw new Error(`enqueueReviewRequests: ${error.message}`)
+  const rows = (data ?? []).flatMap((order) => {
+    if (!order.customer_email) return []
+    const sendAfter = order.delivered_at
+      ? new Date(order.delivered_at).getTime() + REVIEW_AFTER_DELIVERY_MS
+      : new Date(order.shipped_at ?? now).getTime() + REVIEW_AFTER_SHIPPING_MS
+    return [
+      {
+        flow: 'review_request' as MarketingFlow,
+        step: REVIEW_REQUEST_STEP,
+        email: normalizeEmail(order.customer_email),
+        order_id: order.id,
+        send_after: new Date(sendAfter).toISOString(),
+      },
+    ]
+  })
+  if (rows.length === 0) return 0
+  const { data: inserted, error: insertError } = await supabase
+    .from('marketing_emails')
+    .upsert(rows, { onConflict: 'order_id,step', ignoreDuplicates: true })
+    .select('id')
+  if (insertError) throw new Error(`enqueueReviewRequests: ${insertError.message}`)
+  return inserted?.length ?? 0
+}
+
+async function enqueueFirstOrderReminders() {
+  const now = Date.now()
+  const supabase = requireServiceClient()
+  const { data, error } = await supabase
+    .from('first_order_signups')
+    .select('id, email, created_at, expires_at')
+    .eq('status', 'sent')
+    .not('promotion_code', 'is', null)
+    .gt('expires_at', new Date(now).toISOString())
+    .gte('created_at', new Date(now - ENQUEUE_LOOKBACK_MS).toISOString())
+    .limit(ENQUEUE_LIMIT)
+  if (error) throw new Error(`enqueueFirstOrderReminders: ${error.message}`)
+  const rows = (data ?? []).flatMap((signup) => {
+    if (!signup.expires_at) return []
+    const email = normalizeEmail(signup.email)
+    const afterSignup = new Date(signup.created_at).getTime() + FIRST_ORDER_REMINDER_AFTER_SIGNUP_MS
+    const beforeExpiry = new Date(signup.expires_at).getTime() - FIRST_ORDER_REMINDER_BEFORE_EXPIRY_MS
+    return ([
+      [1, afterSignup],
+      [2, beforeExpiry],
+    ] as const)
+      .filter(([step, at]) => step === 1 || at > afterSignup)
+      .map(([step, at]) => ({
+        flow: 'first_order_reminder' as MarketingFlow,
+        step,
+        email,
+        first_order_signup_id: signup.id,
+        send_after: new Date(at).toISOString(),
+      }))
+  })
+  if (rows.length === 0) return 0
+  const { data: inserted, error: insertError } = await supabase
+    .from('marketing_emails')
+    .upsert(rows, { onConflict: 'first_order_signup_id,step', ignoreDuplicates: true })
+    .select('id')
+  if (insertError) throw new Error(`enqueueFirstOrderReminders: ${insertError.message}`)
+  return inserted?.length ?? 0
+}
+
+async function runSafely(label: string, task: () => Promise<number>) {
+  try {
+    return await task()
+  } catch (err) {
+    console.error(`[marketing] ${label} failed`, errorMessage(err))
+    await captureServerError(err, 'marketing_cron', { step: label })
+    return 0
+  }
+}
+
 export async function processDueMarketingEmails() {
   const counts: Record<ProcessOutcome, number> = { sent: 0, skipped: 0, cancelled: 0, failed: 0, busy: 0 }
   if (!hasUnsubscribeSecret()) {
     console.error('[marketing] MARKETING_UNSUBSCRIBE_SECRET is not set; marketing sends paused')
     await captureServerError(new Error('MARKETING_UNSUBSCRIBE_SECRET is not set; marketing sends paused'), 'marketing_cron')
     return { ...counts, paused: true }
+  }
+  const queued = {
+    reviewRequests: await runSafely('enqueue_review_requests', enqueueReviewRequests),
+    firstOrderReminders: await runSafely('enqueue_first_order_reminders', enqueueFirstOrderReminders),
+    reviewRewardsRetried: await runSafely('retry_review_rewards', retryPendingReviewRewards),
   }
   const supabase = requireServiceClient()
   const nowIso = new Date().toISOString()
@@ -376,5 +557,5 @@ export async function processDueMarketingEmails() {
     const outcome = await processRow(row)
     counts[outcome] += 1
   }
-  return { ...counts, paused: false }
+  return { ...counts, ...queued, paused: false }
 }

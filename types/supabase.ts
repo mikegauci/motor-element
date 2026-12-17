@@ -376,6 +376,7 @@ export type Database = {
           created_at: string
           email: string
           error: string | null
+          first_order_signup_id: string | null
           flow: string
           id: string
           order_id: string | null
@@ -396,6 +397,7 @@ export type Database = {
           created_at?: string
           email: string
           error?: string | null
+          first_order_signup_id?: string | null
           flow: string
           id?: string
           order_id?: string | null
@@ -416,6 +418,7 @@ export type Database = {
           created_at?: string
           email?: string
           error?: string | null
+          first_order_signup_id?: string | null
           flow?: string
           id?: string
           order_id?: string | null
@@ -1119,10 +1122,19 @@ export type Database = {
           date_label: string
           etsy_review_id: string | null
           id: string
+          incentivised: boolean
+          order_id: string | null
+          photo_path: string | null
           position: number
           published: boolean
           rating: number
           reviewed_at: string | null
+          reward_email_id: string | null
+          reward_error: string | null
+          reward_expires_at: string | null
+          reward_promotion_code: string | null
+          reward_promotion_code_id: string | null
+          reward_sent_at: string | null
           updated_at: string
           verified: boolean
         }
@@ -1133,10 +1145,19 @@ export type Database = {
           date_label?: string
           etsy_review_id?: string | null
           id?: string
+          incentivised?: boolean
+          order_id?: string | null
+          photo_path?: string | null
           position?: number
           published?: boolean
           rating: number
           reviewed_at?: string | null
+          reward_email_id?: string | null
+          reward_error?: string | null
+          reward_expires_at?: string | null
+          reward_promotion_code?: string | null
+          reward_promotion_code_id?: string | null
+          reward_sent_at?: string | null
           updated_at?: string
           verified?: boolean
         }
@@ -1147,10 +1168,19 @@ export type Database = {
           date_label?: string
           etsy_review_id?: string | null
           id?: string
+          incentivised?: boolean
+          order_id?: string | null
+          photo_path?: string | null
           position?: number
           published?: boolean
           rating?: number
           reviewed_at?: string | null
+          reward_email_id?: string | null
+          reward_error?: string | null
+          reward_expires_at?: string | null
+          reward_promotion_code?: string | null
+          reward_promotion_code_id?: string | null
+          reward_sent_at?: string | null
           updated_at?: string
           verified?: boolean
         }

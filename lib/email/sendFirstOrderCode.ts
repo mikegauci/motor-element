@@ -1,17 +1,13 @@
 import { getResend, reportEmailFailure } from './resend'
-import {
-  button,
-  emailFrom,
-  emailReplyTo,
-  escapeHtml,
-  link,
-  mutedParagraph,
-  paragraph,
-  renderLayout,
-  siteUrl,
-} from './layout'
+import { button, emailFrom, emailReplyTo, mutedParagraph, paragraph, renderLayout } from './layout'
 import { FIRST_ORDER_PERCENT_OFF } from '@/lib/conversion/offer'
-import { marketingFooterHtml, marketingFooterText } from './templates/marketingEmails'
+import {
+  codeLine,
+  marketingFooterHtml,
+  marketingFooterText,
+  plainLink,
+  savedCodeUrl,
+} from './templates/marketingEmails'
 import {
   hasUnsubscribeSecret,
   listUnsubscribeHeaders,
@@ -25,18 +21,6 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 })
-
-function codeLine(code: string) {
-  return `<p style="margin:0 0 20px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:0.08em;color:#0A0A0A;">${escapeHtml(code)}</p>`
-}
-
-function plainLink(url: string) {
-  return `<p style="margin:-12px 0 20px;font-size:13px;line-height:1.6;word-break:break-all;">${link(url, url)}</p>`
-}
-
-function savedCodeUrl(code: string) {
-  return `${siteUrl()}/products?code=${encodeURIComponent(code)}`
-}
 
 const SIGNUP_REASON = "You're getting this because you asked for a first-order code on motorelement.com."
 

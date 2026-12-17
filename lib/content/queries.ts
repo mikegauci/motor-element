@@ -25,6 +25,7 @@ export interface PublicReview {
   body: string;
   dateLabel: string;
   verified: boolean;
+  incentivised?: boolean;
 }
 
 async function fetchContentRow(key: ContentKey) {
@@ -112,7 +113,7 @@ export async function getHomeFaqs() {
 async function fetchReviews(): Promise<PublicReview[]> {
   const { data, error } = await createPublicClient()
     .from("reviews")
-    .select("id, author_name, rating, body, date_label, verified")
+    .select("id, author_name, rating, body, date_label, verified, incentivised")
     .eq("published", true)
     .order("reviewed_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
@@ -124,6 +125,7 @@ async function fetchReviews(): Promise<PublicReview[]> {
     body: row.body,
     dateLabel: row.date_label,
     verified: row.verified,
+    incentivised: row.incentivised,
   }));
 }
 

@@ -4,6 +4,7 @@ import {
   footerLink,
   htmlParagraph,
   image,
+  link,
   mutedParagraph,
   paragraph,
   renderLayout,
@@ -78,6 +79,18 @@ export function marketingFooterHtml(unsubscribeUrl: string, reason: string) {
 
 export function marketingFooterText(unsubscribeUrl: string, reason: string) {
   return ['', '—', reason, senderLine(), `Unsubscribe: ${unsubscribeUrl}`].join('\n')
+}
+
+export function codeLine(code: string) {
+  return `<p style="margin:0 0 20px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:0.08em;color:#0A0A0A;">${escapeHtml(code)}</p>`
+}
+
+export function plainLink(url: string) {
+  return `<p style="margin:-12px 0 20px;font-size:13px;line-height:1.6;word-break:break-all;">${link(url, url)}</p>`
+}
+
+export function savedCodeUrl(code: string) {
+  return `${siteUrl()}/products?code=${encodeURIComponent(code)}`
 }
 
 function codeBlock(code: string) {
@@ -235,5 +248,161 @@ export function renderSavedDesignEmail(data: SavedDesignData): RenderedEmail {
     ]
       .filter((line) => line !== null)
       .join('\n'),
+  }
+}
+
+interface ReviewRequestData {
+  firstName: string | null
+  productName: string | null
+  thumbnailUrl: string | null
+  reviewUrl: string
+  rewardPercentOff: number
+  unsubscribeUrl: string
+}
+
+function greeting(firstName: string | null) {
+  return firstName ? `Hi ${firstName},` : 'Hi,'
+}
+
+export function renderReviewRequestEmail(data: ReviewRequestData): RenderedEmail {
+  const reason = "You're getting this because you ordered from motorelement.com."
+  const thing = data.productName ?? 'order'
+  const subject = data.productName ? `How's your ${data.productName}?` : 'How did your order turn out?'
+  const heading = data.productName ? `How's your ${data.productName}?` : 'How did your order turn out?'
+  const intro = `Your ${thing} should have arrived a few days ago. I'd love to hear what you think of it. It only takes a minute, and good or bad, it helps us and other drivers.`
+  const introHtml = [
+    escapeHtml('Your '),
+    data.productName ? `<strong>${escapeHtml(data.productName)}</strong>` : 'order',
+    escapeHtml(
+      " should have arrived a few days ago. I'd love to hear what you think of it. It only takes a minute, and good or bad, it helps us and other drivers."
+    ),
+  ].join('')
+  const thanks = `As a thank-you for any honest review, whatever the rating, we'll email you a code for ${data.rewardPercentOff}% off your next order.`
+  const bodyHtml = [
+    paragraph(greeting(data.firstName)),
+    htmlParagraph(introHtml),
+    data.thumbnailUrl ? image(data.thumbnailUrl, data.productName ?? 'Your order') : '',
+    paragraph(thanks),
+    button('Leave a review', data.reviewUrl),
+    mutedParagraph("No account needed. The link works for 60 days. If something isn't right with your order, just reply and we'll sort it out."),
+  ].join('')
+  return {
+    subject,
+    html: renderLayout({
+      preheader: `Tell us what you think of your ${thing}. It takes a minute.`,
+      heading,
+      bodyHtml,
+      footerHtml: marketingFooterHtml(data.unsubscribeUrl, reason),
+    }),
+    text: [
+      heading,
+      '',
+      greeting(data.firstName),
+      '',
+      intro,
+      '',
+      thanks,
+      '',
+      `Leave a review: ${data.reviewUrl}`,
+      '',
+      "If something isn't right with your order, just reply and we'll sort it out.",
+      marketingFooterText(data.unsubscribeUrl, reason),
+    ].join('\n'),
+  }
+}
+
+interface ReviewRewardData {
+  firstName: string | null
+  code: MarketingCode
+  unsubscribeUrl: string
+}
+
+export function renderReviewRewardEmail(data: ReviewRewardData): RenderedEmail {
+  const reason = "You're getting this because you reviewed your order on motorelement.com."
+  const expires = DATE_FORMAT.format(data.code.expiresAt)
+  const url = savedCodeUrl(data.code.code)
+  const heading = 'Thanks for your review'
+  const intro = `Thanks for taking the time to review your order. Here's your code for ${data.code.percentOff}% off your next order. It works once, until ${expires}, and can't be combined with other codes.`
+  const howTo =
+    'Open the shop with the link below and the code is added at checkout for you. You can also type it in yourself.'
+  const bodyHtml = [
+    paragraph(greeting(data.firstName)),
+    paragraph(intro),
+    codeLine(data.code.code),
+    paragraph(howTo),
+    button('Open the shop', url),
+    plainLink(url),
+  ].join('')
+  return {
+    subject: `Thanks for your review. Your code: ${data.code.code}`,
+    html: renderLayout({
+      preheader: `Your thank-you code ${data.code.code} works until ${expires}.`,
+      heading,
+      bodyHtml,
+      footerHtml: marketingFooterHtml(data.unsubscribeUrl, reason),
+    }),
+    text: [
+      heading,
+      '',
+      greeting(data.firstName),
+      '',
+      intro,
+      '',
+      data.code.code,
+      '',
+      howTo,
+      url,
+      marketingFooterText(data.unsubscribeUrl, reason),
+    ].join('\n'),
+  }
+}
+
+interface FirstOrderReminderData {
+  step: 1 | 2
+  code: string
+  expiresAt: Date
+  unsubscribeUrl: string
+}
+
+export function renderFirstOrderReminderEmail(data: FirstOrderReminderData): RenderedEmail {
+  const reason = "You're getting this because you asked for a first-order code on motorelement.com."
+  const first = data.step === 1
+  const expires = DATE_FORMAT.format(data.expiresAt)
+  const url = savedCodeUrl(data.code)
+  const heading = first ? 'Your code is still here' : `Your code ends on ${expires}`
+  const subject = first ? 'Your Motor Element code is still waiting' : `Your Motor Element code ends ${expires}`
+  const intro = first
+    ? `Just a quick note in case it got buried: the code you asked for a few days ago is still yours. It works on your first order until ${expires}.`
+    : `The first-order code you asked for ends on ${expires}. If you've been meaning to turn your car into a shirt, poster or mug, now's a good time.`
+  const howTo = 'Open the shop with the link below and the code is added at checkout for you.'
+  const bodyHtml = [
+    paragraph(intro),
+    codeLine(data.code),
+    paragraph(howTo),
+    button(first ? 'Open the shop' : 'Use my code', url),
+    plainLink(url),
+    mutedParagraph('Questions about a design? Just reply to this email.'),
+  ].join('')
+  return {
+    subject,
+    html: renderLayout({
+      preheader: first
+        ? `${data.code} still works until ${expires}.`
+        : `${data.code} ends on ${expires}.`,
+      heading,
+      bodyHtml,
+      footerHtml: marketingFooterHtml(data.unsubscribeUrl, reason),
+    }),
+    text: [
+      heading,
+      '',
+      intro,
+      '',
+      data.code,
+      '',
+      howTo,
+      url,
+      marketingFooterText(data.unsubscribeUrl, reason),
+    ].join('\n'),
   }
 }
