@@ -13,7 +13,12 @@ import {
   bundleUnitPrice,
   designRef,
   formatCents,
+  brandTeePrintPath,
   hasBrandTee,
+  BRAND_TEE_DESIGNS,
+  BRAND_TEE_POSITIONS,
+  BRAND_TEE_LIST_PRICE_CENTS,
+  BRAND_TEE_DISCOUNT_PERCENT,
 } from "@/lib/shop/upsells";
 import type { BrandTeeOffer, UpsellCatalog, UpsellProduct } from "@/types/upsell";
 import { cartItemOppositeSideFeeCents } from "@/lib/shop/oppositeSide";
@@ -345,12 +350,14 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
 
 function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartItem | null }) {
   const { addItem } = useCart();
-  const colorNames = offer.colors.map((c) => c.color);
+  const colorNames = offer.colors;
   const [color, setColor] = useState(() => closestColor(colorNames, anchor?.color ?? "Black"));
   const [size, setSize] = useState(() =>
     anchor && offer.sizes.includes(anchor.size) ? anchor.size : offer.sizes.includes("L") ? "L" : offer.sizes[0]
   );
-  const printUrl = offer.colors.find((c) => c.color === color)?.printUrl ?? "";
+  const [teeDesign, setDesign] = useState(BRAND_TEE_DESIGNS[0]);
+  const [teePosition, setPosition] = useState(BRAND_TEE_POSITIONS[0]);
+  const printUrl = brandTeePrintPath(color, { teeDesign, teePosition });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -360,7 +367,7 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
   );
 
   async function add() {
-    if (!mockup.blob) return;
+    if (!mockup.blob || !printUrl) return;
     setBusy(true);
     setError(null);
     try {
@@ -377,6 +384,8 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
         thumbnailUrl,
         illustrationMode: "ai",
         lineKind: "brand",
+        teeDesign,
+        teePosition,
       });
     } catch (err) {
       console.error("[upsell] brand tee add failed", err);
@@ -391,12 +400,20 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
       title={BRAND_TEE_NAME}
       mockupUrl={mockup.url}
       price={offer.price}
+      listPrice={BRAND_TEE_LIST_PRICE_CENTS}
+      badge={`-${BRAND_TEE_DISCOUNT_PERCENT}%`}
       busy={busy}
       error={error}
       onAdd={add}
     >
-      <OptionSelect label="Motor Element tee color" value={color} options={colorNames} onChange={setColor} />
-      <OptionSelect label="Motor Element tee size" value={size} options={offer.sizes} onChange={setSize} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <OptionSelect label="Motor Element tee design" value={teeDesign} options={BRAND_TEE_DESIGNS} onChange={setDesign} />
+        <OptionSelect label="Motor Element tee logo position" value={teePosition} options={BRAND_TEE_POSITIONS} onChange={setPosition} />
+        <div className="flex gap-2">
+          <OptionSelect label="Motor Element tee color" value={color} options={colorNames} onChange={setColor} />
+          <OptionSelect label="Motor Element tee size" value={size} options={offer.sizes} onChange={setSize} />
+        </div>
+      </div>
     </OfferCard>
   );
 }
@@ -458,12 +475,12 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="font-heading text-lg text-white">
-            {bundleProducts.length > 0 ? "COMPLETE THE SET" : "ADD THE ORIGINAL"}
+            {bundleProducts.length > 0 ? "COMPLETE THE SET" : "MOTOR ELEMENT TEE"}
           </h3>
           <p className="font-body text-xs text-muted">
             {bundleProducts.length > 0
-              ? `Your design on more gear, ${BUNDLE_DISCOUNT_PERCENT}% off each.`
-              : "Rep the brand with a Motor Element tee."}
+              ? `Save ${BUNDLE_DISCOUNT_PERCENT}% on gear with your design.${showBrandTee ? ` Save ${BRAND_TEE_DISCOUNT_PERCENT}% on the Motor Element Tee.` : ""}`
+              : `Save ${BRAND_TEE_DISCOUNT_PERCENT}% on the Motor Element Tee.`}
           </p>
         </div>
         <button

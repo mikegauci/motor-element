@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
@@ -59,6 +59,8 @@ function toCheckoutItem(item: CartItem) {
   return {
     productId: item.productId,
     ...(item.lineKind ? { kind: item.lineKind } : {}),
+    teeDesign: item.teeDesign,
+    teePosition: item.teePosition,
     ...(item.bundleSourceRef ? { bundleSourceRef: item.bundleSourceRef } : {}),
     size: item.size,
     color: item.color,
@@ -206,6 +208,7 @@ export default function CheckoutPage() {
                         : ""}
                       {item.includeSourceFiles ? " · Source files" : ""}
                       {item.downloadArtwork ? " · Download" : ""}
+                      {item.lineKind === "brand" && ` · ${brandTeeLabel(item)} · ${BRAND_TEE_DISCOUNT_PERCENT}% off`}
                       {cartItemOppositeSide(item)
                         ? ` · ${oppositeSideLabel(cartItemOppositeSide(item)!)}`
                         : ""}

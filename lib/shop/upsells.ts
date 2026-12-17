@@ -8,14 +8,13 @@ export const UPSELL_DISMISS_KEY = 'motorelement-upsell-dismissed'
 
 export const BRAND_TEE_PRODUCT_SLUG = 'custom-car-t-shirt'
 export const BRAND_TEE_NAME = 'Motor Element Tee'
-export const BRAND_TEE_PRICE_CENTS = 3500
+export const BRAND_TEE_LIST_PRICE_CENTS = 3500
+export const BRAND_TEE_DISCOUNT_PERCENT = 20
+export const BRAND_TEE_PRICE_CENTS = Math.round(BRAND_TEE_LIST_PRICE_CENTS * (100 - BRAND_TEE_DISCOUNT_PERCENT) / 100)
+export const BRAND_TEE_DESIGNS = ['Original', 'Retro Cursive', 'Voyager', 'Thunder']
+export const BRAND_TEE_POSITIONS = ['Front center', 'Top right']
 export const BRAND_TEE_COLORS = ['Black', 'White'] as const
 export const BRAND_TEE_SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'] as const
-
-const BRAND_TEE_PRINT_PATHS: Record<(typeof BRAND_TEE_COLORS)[number], string> = {
-  Black: 'product-images/brand/motor-element-tee-white-ink.png',
-  White: 'product-images/brand/motor-element-tee-black-ink.png',
-}
 
 export function bundleUnitPrice(listPrice: number) {
   return listPrice - Math.round((listPrice * BUNDLE_DISCOUNT_PERCENT) / 100)
@@ -27,15 +26,25 @@ export function brandTeeColor(value: unknown): (typeof BRAND_TEE_COLORS)[number]
   return BRAND_TEE_COLORS.find((color) => color.toLowerCase() === wanted) ?? null
 }
 
-export function brandTeePrintUrl(color: string): string | null {
-  const resolved = brandTeeColor(color)
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
-  if (!resolved || !base) return null
-  return `${base.replace(/\/$/, '')}/storage/v1/object/public/${BRAND_TEE_PRINT_PATHS[resolved]}`
+type TeeOptions = Pick<CartItem, 'teeDesign' | 'teePosition'>
+
+export function brandTeeLabel({ teeDesign = BRAND_TEE_DESIGNS[0], teePosition = BRAND_TEE_POSITIONS[0] }: TeeOptions) {
+  return `${teeDesign} · ${teePosition}`
 }
 
-export function cartItemKey(item: Pick<CartItem, 'productId' | 'size' | 'color' | 'lineKind' | 'bundleSourceRef'>) {
-  return [item.productId, item.size, item.color ?? '', item.lineKind ?? 'standard', item.bundleSourceRef ?? ''].join('::')
+export function brandTeePrintPath(color: string, {
+  teeDesign = BRAND_TEE_DESIGNS[0],
+  teePosition = BRAND_TEE_POSITIONS[0],
+}: TeeOptions): string | null {
+  const resolved = brandTeeColor(color)
+  if (!resolved || !BRAND_TEE_DESIGNS.includes(teeDesign) || !BRAND_TEE_POSITIONS.includes(teePosition)) return null
+  const design = teeDesign.toLowerCase().replaceAll(' ', '-')
+  const position = teePosition === 'Top right' ? 'right' : 'center'
+  return `/brand-tee/${design}-${position}-${resolved.toLowerCase()}.png`
+}
+
+export function cartItemKey(item: TeeOptions & Pick<CartItem, 'productId' | 'size' | 'color' | 'lineKind' | 'bundleSourceRef'>) {
+  return [item.productId, item.size, item.color ?? '', item.lineKind ?? 'standard', item.lineKind === 'brand' ? brandTeeLabel(item) : item.bundleSourceRef ?? ''].join('::')
 }
 
 export function designRef(item: CartItem): string | null {
@@ -55,6 +64,7 @@ function isBundleAnchoredBy(item: CartItem, items: CartItem[]) {
 }
 
 export function effectiveUnitPrice(item: CartItem, items: CartItem[]) {
+  if (item.lineKind === 'brand') return BRAND_TEE_PRICE_CENTS
   const listPrice = item.price + cartItemOppositeSideFeeCents(item)
   if (item.lineKind === 'bundle') {
     return isBundleAnchoredBy(item, items) ? bundleUnitPrice(listPrice) : listPrice

@@ -8,7 +8,6 @@ import {
   BRAND_TEE_PRODUCT_SLUG,
   BRAND_TEE_SIZES,
   UPSELL_PRODUCT_TYPES,
-  brandTeePrintUrl,
 } from "@/lib/shop/upsells";
 import type { UpsellCatalog, UpsellProduct } from "@/types/upsell";
 
@@ -69,10 +68,7 @@ export async function GET() {
             productId: tee.id,
             price: BRAND_TEE_PRICE_CENTS,
             sizes: brandSizes,
-            colors: BRAND_TEE_COLORS.map((color) => ({
-              color,
-              printUrl: brandTeePrintUrl(color) ?? "",
-            })),
+            colors: [...BRAND_TEE_COLORS],
           }
         : null,
   };

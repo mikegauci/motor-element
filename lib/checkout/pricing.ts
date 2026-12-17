@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/email/layout";
 import { getProductById } from "@/lib/supabase/queries/products";
 import { findCheckoutVariant, isPurchasable } from "@/lib/supabase/queries/catalog";
 import type { PendingOrderItemInput } from "@/lib/supabase/queries/orders";
@@ -24,11 +25,12 @@ import { dropPhase } from "@/lib/drops/phase";
 import type { ProductDrop } from "@/types/drop";
 import {
   BRAND_TEE_PRICE_CENTS,
+  BRAND_TEE_LIST_PRICE_CENTS,
   BRAND_TEE_PRODUCT_SLUG,
   BRAND_TEE_SIZES,
   BUNDLE_DISCOUNT_PERCENT,
   brandTeeColor,
-  brandTeePrintUrl,
+  brandTeePrintPath,
   bundleUnitPrice,
   lineKindOf,
 } from "@/lib/shop/upsells";
@@ -42,6 +44,8 @@ const UUID_PATTERN =
 
 interface CheckoutItemInput {
   productId: string;
+  teeDesign?: string;
+  teePosition?: string;
   kind?: string;
   bundleSourceRef?: string;
   size: string;
@@ -466,8 +470,8 @@ function priceBrandTee(
   ) {
     fail("That Motor Element tee option is not available");
   }
-  const printUrl = brandTeePrintUrl(brandColor);
-  if (!printUrl) fail("The Motor Element tee is not available right now");
+  const path = brandTeePrintPath(brandColor, item);
+  if (!path) fail("Invalid Motor Element tee design or placement");
   return {
     product,
     order: {
@@ -480,7 +484,7 @@ function priceBrandTee(
       printifyProductId: ids.printifyProductId,
       printifyVariantId: ids.printifyVariantId,
       illustrationMode: "ai",
-      frontArtworkUrl: printUrl,
+      frontArtworkUrl: new URL(path, siteUrl()).href,
       backArtworkUrl: null,
       downloadArtwork: false,
       includeSourceFiles: false,
@@ -490,6 +494,9 @@ function priceBrandTee(
       customization: compact({
         thumbnailUrl: optionalImageRef(item.thumbnailUrl),
         lineKind: "brand" as const,
+        teeDesign: item.teeDesign,
+        teePosition: item.teePosition,
+        listPrice: BRAND_TEE_LIST_PRICE_CENTS,
       }),
     },
   };

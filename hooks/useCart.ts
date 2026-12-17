@@ -34,6 +34,8 @@ export interface CartItem {
   generatedCarImageId?: string;
   cornerPhotoRef?: string;
   cornerMockupUrl?: string;
+  teeDesign?: string;
+  teePosition?: string;
   lineKind?: CartLineKind;
   bundleSourceRef?: string;
 }

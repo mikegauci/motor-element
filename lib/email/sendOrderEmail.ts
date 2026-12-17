@@ -10,7 +10,7 @@ import {
 import { requireServiceClient } from '@/lib/supabase/storage'
 import { addOrderEvent, getOrderById } from '@/lib/supabase/queries/orders'
 import { getProductsByIds } from '@/lib/supabase/queries/products'
-import { BRAND_TEE_NAME } from '@/lib/shop/upsells'
+import { brandTeeLabel, BRAND_TEE_NAME } from '@/lib/shop/upsells'
 import { orderItemDownloadLinks } from '@/lib/shop/downloadArtwork'
 import type { Order } from '@/types/order'
 
@@ -119,7 +119,7 @@ async function buildOrderEmailData(
     items: items.map((item) => ({
       name:
         item.customization?.lineKind === 'brand'
-          ? BRAND_TEE_NAME
+          ? `${BRAND_TEE_NAME} · ${brandTeeLabel(item.customization)}`
           : productNames.get(item.productId) ?? 'Custom item',
       size: item.size,
       color: item.color,

@@ -4,7 +4,7 @@ import { getOrderById } from '@/lib/supabase/queries/orders'
 import { getStorefrontProductsByIds } from '@/lib/supabase/queries/products'
 import { sanitizeBriefImageUrl } from '@/lib/email/safeImageUrl'
 import { siteUrl } from '@/lib/email/layout'
-import { BRAND_TEE_NAME } from '@/lib/shop/upsells'
+import { brandTeeLabel, BRAND_TEE_NAME } from '@/lib/shop/upsells'
 import { getStripe } from '@/lib/stripe/client'
 import { createRecoveryCode, RECOVERY_PERCENT_OFF } from '@/lib/stripe/recoveryCode'
 import {
@@ -230,7 +230,7 @@ async function checkoutRecoveryEmail(row: MarketingRow, code: MarketingCode | nu
       items: items.map((item) => ({
         name:
           item.customization?.lineKind === 'brand'
-            ? BRAND_TEE_NAME
+            ? `${BRAND_TEE_NAME} · ${brandTeeLabel(item.customization)}`
             : productNames.get(item.productId) ?? 'Custom item',
         size: item.size,
         color: item.color,

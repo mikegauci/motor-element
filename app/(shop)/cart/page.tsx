@@ -23,7 +23,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
-import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 
@@ -107,6 +107,7 @@ export default function CartPage() {
                       : ""}
                     {item.includeSourceFiles ? " · Source files" : ""}
                     {item.downloadArtwork ? " · Download" : ""}
+                    {item.lineKind === "brand" && ` · ${brandTeeLabel(item)} · ${BRAND_TEE_DISCOUNT_PERCENT}% off`}
                   </p>
                   {cartItemOppositeSide(item) && (
                     <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">

@@ -14,7 +14,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
-import { BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
+import { brandTeeLabel, BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
 import { oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import {
   EXPRESS_SHIPPING_COUNTRY,
@@ -83,7 +83,7 @@ function toStripeLineItems(lines: PricedLine[]): LineItem[] {
   return lines.flatMap(({ product, order }) => {
     const lineKind = order.customization.lineKind;
     const label = [
-      lineKind === "brand" ? BRAND_TEE_NAME : product.name,
+      lineKind === "brand" ? `${BRAND_TEE_NAME} · ${brandTeeLabel(order.customization)}` : product.name,
       order.color,
       `Size ${order.size}`,
     ]

@@ -6,7 +6,7 @@ import Image from "next/image";
 import { X, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
-import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { Button } from "@/components/ui/Button";
 import {
@@ -143,6 +143,7 @@ export function CartDrawer() {
                             : ""}
                           {item.includeSourceFiles ? " · Source files" : ""}
                           {item.downloadArtwork ? " · Download" : ""}
+                          {item.lineKind === "brand" && ` · ${brandTeeLabel(item)} · ${BRAND_TEE_DISCOUNT_PERCENT}% off`}
                         </p>
                         {cartItemOppositeSide(item) && (
                           <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition">
