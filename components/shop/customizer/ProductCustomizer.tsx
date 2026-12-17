@@ -41,6 +41,7 @@ import ArtworkPositionSelector from './ArtworkPositionSelector'
 import DownloadArtworkSection from './DownloadArtworkSection'
 import DesignerYesNoSection from './DesignerYesNoSection'
 import MockupPreviewModal from './MockupPreviewModal'
+import GestureGuide from './GestureGuide'
 import CollapsibleTweak from './parts/CollapsibleTweak'
 
 import { useCustomizer } from './CustomizerContext'
@@ -52,6 +53,7 @@ import { fitPlacementToContent } from './wallArtFit'
 import { useCarGeneration } from '@/hooks/useCarGeneration'
 import { useBackgroundGeneration } from '@/hooks/useBackgroundGeneration'
 import { useCompositeCanvas } from '@/hooks/useCompositeCanvas'
+import { useMockupGestureController } from '@/hooks/useMockupGestureController'
 import { useSession } from '@/hooks/useSession'
 import { formatOppositeSideFee, oppositeSideEligible } from '@/lib/shop/oppositeSide'
 import {
@@ -406,6 +408,7 @@ export default function ProductCustomizer() {
     fittedKey: null,
   })
   const compositeDataUrlRef = useRef<string | null>(null)
+  const fittedArtworkYPctRef = useRef<number | null>(null)
 
   useEffect(() => {
     wallArtFitRef.current.contentKey = wallArtContentKey
@@ -428,6 +431,7 @@ export default function ProductCustomizer() {
     ).then((placement) => {
       if (cancelled || !placement) return
       state.fittedKey = fitKey
+      fittedArtworkYPctRef.current = placement.yPct
       setMockupPlacement(placement)
     }).catch(() => {})
     return () => {
@@ -455,6 +459,32 @@ export default function ProductCustomizer() {
       sizeTitle: selectedSizeTitle,
     })
   }
+
+  useMockupGestureController({
+    enabled: !isDesignerMode && !!transparentCarUrlForPreset && !backgroundControlsLocked,
+    getGeometry: composite.getGestureGeometry,
+    artworkSide,
+    textSide,
+    carAdjustYPct,
+    setCarAdjustXPct,
+    setCarAdjustYPct,
+    carScale,
+    setCarScale,
+    compositionZoom,
+    bgScale,
+    setBgScale,
+    hasBackground: !!selectedBackgroundSrc,
+    mockupPlacement,
+    setMockupPlacement,
+    defaultArtworkYPct: isWallArt(productType) ? fittedArtworkYPctRef.current ?? 0.5 : 0.5,
+    textLayers: addTextEnabled ? textLayerHook.textLayers : [],
+    updateTextLayer: textLayerHook.updateTextLayer,
+    selectedTextLayerId: textLayerHook.selectedTextLayerId,
+    setSelectedTextLayerId: textLayerHook.setSelectedTextLayerId,
+    defaultTextYPct: textDefaults.yPct,
+    printZoneCornerImage,
+    updatePrintZoneCornerImage,
+  })
 
   const mobileResultDockSrc = mockupThumbnailUrl || viewingUrl
   const forceDockForComposition = adjustCompositionInView
@@ -1301,6 +1331,7 @@ export default function ProductCustomizer() {
         open={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
       />
+      <GestureGuide />
 
       <input ref={cornerImageFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCornerImageFile} disabled={backgroundControlsLocked} />
 

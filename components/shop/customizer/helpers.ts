@@ -17,6 +17,8 @@ import {
 // Text layer helpers
 // ---------------------------------------------------------------------------
 
+export const DEFAULT_TEXT_FONT_SIZE_PCT = 0.08
+
 export function createTextLayer(id: string, defaultFontFamily = 'Arial'): TextLayer {
   return {
     id,
@@ -24,7 +26,7 @@ export function createTextLayer(id: string, defaultFontFamily = 'Arial'): TextLa
     xPct: 0.5,
     yPct: 0.2,
     fontFamily: defaultFontFamily,
-    fontSizePct: 0.08,
+    fontSizePct: DEFAULT_TEXT_FONT_SIZE_PCT,
     bold: false,
     italic: false,
     underline: false,
@@ -303,7 +305,7 @@ export function getTextLayerBounds(
   return { left, top, width, height }
 }
 
-function getPrintZoneCornerImageRect(
+export function getPrintZoneCornerImageRect(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   cornerImage: PrintZoneCornerImage,
@@ -471,7 +473,32 @@ function stripOutsideCircleDarkCorners(ctx: CanvasRenderingContext2D, size: numb
   ctx.putImageData(img, 0, 0)
 }
 
+type PixelBounds = { minX: number; minY: number; w: number; h: number }
+
+function cachedImageBounds(
+  cache: WeakMap<HTMLImageElement, { src: string; bounds: PixelBounds | null }>,
+  img: HTMLImageElement,
+  scan: (img: HTMLImageElement) => PixelBounds | null,
+) {
+  const hit = cache.get(img)
+  if (hit && hit.src === img.src) return hit.bounds
+  const bounds = scan(img)
+  if (img.naturalWidth && img.naturalHeight) cache.set(img, { src: img.src, bounds })
+  return bounds
+}
+
+const carAlphaBoundsCache = new WeakMap<HTMLImageElement, { src: string; bounds: PixelBounds | null }>()
+const backgroundArtworkBoundsCache = new WeakMap<HTMLImageElement, { src: string; bounds: PixelBounds | null }>()
+
 function getCarAlphaBounds(img: HTMLImageElement) {
+  return cachedImageBounds(carAlphaBoundsCache, img, scanCarAlphaBounds)
+}
+
+export function getBackgroundArtworkBounds(img: HTMLImageElement) {
+  return cachedImageBounds(backgroundArtworkBoundsCache, img, scanBackgroundArtworkBounds)
+}
+
+function scanCarAlphaBounds(img: HTMLImageElement): PixelBounds | null {
   const w = img.naturalWidth
   const h = img.naturalHeight
   if (!w || !h) return null
@@ -502,7 +529,7 @@ function getCarAlphaBounds(img: HTMLImageElement) {
   return { minX, minY, w: bw, h: bh }
 }
 
-export function getBackgroundArtworkBounds(img: HTMLImageElement) {
+function scanBackgroundArtworkBounds(img: HTMLImageElement): PixelBounds | null {
   const w = img.naturalWidth
   const h = img.naturalHeight
   if (!w || !h) return null
@@ -562,32 +589,28 @@ export function clampBgScale(v: number) {
   return Math.min(1.2, Math.max(0.8, v))
 }
 
-export function drawCompositeContent(
-  ctx: CanvasRenderingContext2D,
+interface CompositeLayoutOpts {
+  cropBackgroundToArtwork?: boolean
+  carOffsetXPct?: number
+  carOffsetYPct?: number
+  carScale?: number
+  compositionZoom?: number
+  bgScale?: number
+}
+
+export function getCompositeLayout(
   size: number,
   bgImg: HTMLImageElement | null,
   carImg: HTMLImageElement,
-  opts: CompositeOpts = {}
+  opts: CompositeLayoutOpts = {},
 ) {
   const {
     cropBackgroundToArtwork = false,
     carOffsetXPct = 0,
     carOffsetYPct = 0,
     carScale: carScaleVal = 1,
-    textLayers: layers = [],
     compositionZoom = 1,
     bgScale: bgScaleVal = 1,
-    omitArtwork = false,
-    omitText = false,
-    omitFreeText = false,
-    omitCornerItems = false,
-    productType,
-    mockupPlacement,
-    printZoneSide = 'front',
-    mockupBaseNaturalWidth,
-    mockupBaseNaturalHeight,
-    printZoneCornerImage,
-    printZoneCornerImageElement,
   } = opts
   const safeCompositionZoom = clampCompositeZoom(compositionZoom)
   const safeBgScale = clampBgScale(bgScaleVal)
@@ -642,6 +665,54 @@ export function drawCompositeContent(
     carX = center + (baseCarX - center) * safeCompositionZoom
     carY = center + (baseCarY - center) * safeCompositionZoom
   }
+  return {
+    bg: { x: bgX, y: bgY, w: bgW, h: bgH },
+    hasBackground: !omitBackground,
+    bgBounds,
+    car: { x: carX, y: carY, w: carW, h: carH },
+    carDrawSource,
+  }
+}
+
+export function drawCompositeContent(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  bgImg: HTMLImageElement | null,
+  carImg: HTMLImageElement,
+  opts: CompositeOpts = {}
+) {
+  const {
+    cropBackgroundToArtwork = false,
+    carOffsetXPct = 0,
+    carOffsetYPct = 0,
+    carScale: carScaleVal = 1,
+    textLayers: layers = [],
+    compositionZoom = 1,
+    bgScale: bgScaleVal = 1,
+    omitArtwork = false,
+    omitText = false,
+    omitFreeText = false,
+    omitCornerItems = false,
+    productType,
+    mockupPlacement,
+    printZoneSide = 'front',
+    mockupBaseNaturalWidth,
+    mockupBaseNaturalHeight,
+    printZoneCornerImage,
+    printZoneCornerImageElement,
+  } = opts
+  const layout = getCompositeLayout(size, bgImg, carImg, {
+    cropBackgroundToArtwork,
+    carOffsetXPct,
+    carOffsetYPct,
+    carScale: carScaleVal,
+    compositionZoom,
+    bgScale: bgScaleVal,
+  })
+  const omitBackground = !bgImg
+  const { bgBounds, carDrawSource } = layout
+  const { x: bgX, y: bgY, w: bgW, h: bgH } = layout.bg
+  const { x: carX, y: carY, w: carW, h: carH } = layout.car
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   if (!omitArtwork) {
     if (!omitBackground) {

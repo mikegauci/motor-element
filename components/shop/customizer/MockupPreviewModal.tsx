@@ -1,11 +1,16 @@
 'use client'
 
-import { useRef, useEffect, useCallback, useState } from 'react'
+import { useRef, useEffect, useCallback, useState, useMemo } from 'react'
 import { X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCustomizer } from './CustomizerContext'
 import { loadImageElement } from './helpers'
 import { getMockupPrintZone } from './constants'
-import { clampDpr, letterbox, printZoneRect, drawArtworkClipped } from './canvas'
+import { clampDpr, letterbox, printZoneRect, drawArtworkClipped, sourceAspect } from './canvas'
+import { getArtworkRect, type Rect } from './placement'
+import type { GestureFrames } from './gestures'
+import type { LiveCompositeLayers } from './liveComposite'
+import MockupGestureBar, { GestureOutlineBox } from './MockupGestureBar'
+import { hasSeenGestureGuide, useMockupGestures } from '@/hooks/useMockupGestures'
 
 interface Props {
   open: boolean
@@ -28,6 +33,10 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
     mockupViewSide,
     setMockupViewSide,
     illustrationMode,
+    carGenerating,
+    mockupGestures,
+    setGestureGuideOpen,
+    liveComposite,
   } = useCustomizer()
 
   const hasBothSides = textPlacement === 'opposite' && !!textOnlyDataUrl
@@ -39,21 +48,27 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
       : artworkSide
 
   let overlayUrl: string | null = null
+  let overlayLayerKey: keyof LiveCompositeLayers | null = null
   if (isDesignerMode) {
     overlayUrl = mockupViewSide === artworkSide ? artworkUrl : null
   } else if (mockupViewSide === artworkSide) {
     overlayUrl = textPlacement === 'opposite'
       ? (artworkOnlyDataUrl ?? compositeDataUrl ?? artworkUrl)
       : (compositeDataUrl ?? artworkUrl)
+    overlayLayerKey = textPlacement === 'opposite' ? 'artworkOnly' : 'composite'
   } else if (textPlacement === 'opposite') {
     overlayUrl = textOnlyDataUrl
+    overlayLayerKey = 'textOnly'
   }
   const cornersUrl = isDesignerMode
     ? null
     : mockupViewSide === textSide
       ? cornersOnlyDataUrl
       : null
-  const pz = getMockupPrintZone(productType, mockupViewSide, selectedSizeTitle)
+  const pz = useMemo(
+    () => getMockupPrintZone(productType, mockupViewSide, selectedSizeTitle),
+    [productType, mockupViewSide, selectedSizeTitle],
+  )
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const baseImgRef = useRef<HTMLImageElement | null>(null)
@@ -63,6 +78,17 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
   const offscreenRef = useRef<HTMLCanvasElement | null>(null)
 
   const [zoomedIn, setZoomedIn] = useState(true)
+  const framesRef = useRef<GestureFrames | null>(null)
+  const useLiveLayersRef = useRef(false)
+  const livePaintRafRef = useRef<number | null>(null)
+  const gestures = useMockupGestures({
+    canvasRef,
+    framesRef,
+    side: mockupViewSide,
+    available: open && !isDesignerMode && !carGenerating && !!overlayUrl,
+  })
+  const refreshOutlineRef = useRef(gestures.refreshOutline)
+  refreshOutlineRef.current = gestures.refreshOutline
 
   useEffect(() => {
     if (!open) return
@@ -94,7 +120,11 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
     const canvas = canvasRef.current
     if (!canvas) return
     const baseImg = baseImgRef.current
-    const artworkImg = artworkImgRef.current
+    const liveLayers = useLiveLayersRef.current ? liveComposite.layers : null
+    const liveOverlay = liveLayers && overlayLayerKey
+      ? liveLayers[overlayLayerKey] ?? (overlayLayerKey === 'artworkOnly' ? liveLayers.composite : null)
+      : null
+    const artworkImg: HTMLImageElement | HTMLCanvasElement | null = liveOverlay ?? artworkImgRef.current
 
     const size = Math.min(1200, window.innerWidth - 48, window.innerHeight - 120)
     const dpr = clampDpr()
@@ -110,14 +140,19 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
     ctx.fillStyle = '#111'
     ctx.fillRect(0, 0, px, px)
 
-    if (!baseImg) return
+    if (!baseImg) {
+      framesRef.current = null
+      refreshOutlineRef.current()
+      return
+    }
 
     const MAX_OFFSCREEN_PX = 6144
-    const artNaturalW = artworkImg?.naturalWidth ?? 0
-    const required = artNaturalW > 0 && pz.widthPct > 0
+    const live = liveComposite.active
+    const artNaturalW = artworkImgRef.current?.naturalWidth ?? 0
+    const required = artNaturalW > 0 && pz.widthPct > 0 && !live
       ? Math.ceil(artNaturalW / pz.widthPct)
       : 0
-    const fullSize = Math.min(MAX_OFFSCREEN_PX, Math.max(px * 2, required))
+    const fullSize = Math.min(MAX_OFFSCREEN_PX, Math.max(live ? px : px * 2, required))
     if (!offscreenRef.current) offscreenRef.current = document.createElement('canvas')
     const off = offscreenRef.current
     if (off.width !== fullSize) off.width = fullSize
@@ -139,7 +174,7 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
     if (artworkImg) {
       drawArtworkClipped(offCtx, artworkImg, pzr, overlayPlacement)
     }
-    const cornersImg = cornersImgRef.current
+    const cornersImg = liveLayers ? (cornersUrl ? liveLayers.corners : null) : cornersImgRef.current
     if (cornersImg) {
       drawArtworkClipped(offCtx, cornersImg, pzr, { xPct: 0.5, yPct: 0.5, scale: 1 })
     }
@@ -161,7 +196,57 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
     }
 
     ctx.drawImage(off, sx, sy, cropSide, cropSide, 0, 0, px, px)
-  }, [mockupPlacement, pz, zoomedIn, mockupViewSide, artworkSide])
+
+    if (artworkImg) {
+      const toVisible = (r: Rect): Rect => ({
+        x: ((r.x - sx) / cropSide) * px,
+        y: ((r.y - sy) / cropSide) * px,
+        w: (r.w / cropSide) * px,
+        h: (r.h / cropSide) * px,
+      })
+      const aspect = sourceAspect(artworkImg)
+      framesRef.current = {
+        overlay: toVisible(getArtworkRect(pzr, aspect, overlayPlacement)),
+        corners: toVisible(getArtworkRect(pzr, aspect, { xPct: 0.5, yPct: 0.5, scale: 1 })),
+        zone: toVisible(pzr),
+      }
+    } else {
+      framesRef.current = null
+    }
+    refreshOutlineRef.current()
+  }, [mockupPlacement, pz, zoomedIn, mockupViewSide, artworkSide, liveComposite, overlayLayerKey, cornersUrl])
+
+  const paintRef = useRef(paint)
+  paintRef.current = paint
+
+  useEffect(() => {
+    if (open) paint()
+  }, [open, paint])
+
+  useEffect(() => {
+    if (!open) return
+    const unsubscribe = liveComposite.subscribe((event) => {
+      if (event === 'active' && liveComposite.active) useLiveLayersRef.current = true
+      if (!useLiveLayersRef.current || livePaintRafRef.current !== null) return
+      livePaintRafRef.current = requestAnimationFrame(() => {
+        livePaintRafRef.current = null
+        paintRef.current()
+      })
+    })
+    return () => {
+      unsubscribe()
+      if (livePaintRafRef.current !== null) {
+        cancelAnimationFrame(livePaintRafRef.current)
+        livePaintRafRef.current = null
+      }
+      useLiveLayersRef.current = false
+    }
+  }, [open, liveComposite])
+
+  useEffect(() => {
+    if (!open || !gestures.enabled || hasSeenGestureGuide()) return
+    setGestureGuideOpen(true)
+  }, [open, gestures.enabled, setGestureGuideOpen])
 
   useEffect(() => {
     if (!open) return
@@ -201,18 +286,20 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
     }
 
     Promise.all(promises).then(() => {
-      if (!cancelled) paint()
+      if (cancelled) return
+      if (!liveComposite.active) useLiveLayersRef.current = false
+      paintRef.current()
     })
 
     return () => { cancelled = true }
-  }, [open, tshirtBaseImage, overlayUrl, cornersUrl, paint])
+  }, [open, tshirtBaseImage, overlayUrl, cornersUrl, liveComposite])
 
   useEffect(() => {
     if (!open) return
-    function onResize() { paint() }
+    function onResize() { paintRef.current() }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [open, paint])
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -225,7 +312,7 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-black/85 backdrop-blur-sm"
+      className="fixed inset-0 z-[75] flex items-center justify-center overflow-hidden overscroll-contain bg-black/85 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -269,11 +356,28 @@ export default function MockupPreviewModal({ open, onClose }: Props) {
             })}
           </div>
         )}
-        <canvas
-          ref={canvasRef}
-          className="rounded border border-border/50"
-          aria-label="Mockup preview"
-        />
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            {...(gestures.handlers ?? {})}
+            style={gestures.enabled ? { touchAction: 'none' } : undefined}
+            className="block rounded border border-border/50"
+            aria-label="Mockup preview"
+          />
+          <GestureOutlineBox outline={gestures.outline} />
+        </div>
+        {gestures.enabled && mockupGestures && (
+          <div className="mt-3 w-0 min-w-full">
+            <MockupGestureBar
+              targets={gestures.targets}
+              selectedTarget={gestures.selectedTarget}
+              onSelect={mockupGestures.select}
+              onReset={mockupGestures.reset}
+              onHelp={() => setGestureGuideOpen(true)}
+              tone="overlay"
+            />
+          </div>
+        )}
       </div>
     </div>
   )
