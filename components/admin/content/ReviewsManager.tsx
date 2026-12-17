@@ -67,9 +67,7 @@ function rewardLabel(review: AdminReview) {
 }
 
 function ReviewSource({ review }: { review: AdminReview }) {
-  if (!review.orderId) {
-    return <p className="mt-2 font-body text-xs text-muted">Source: added in admin</p>;
-  }
+  if (!review.orderId) return null;
   return (
     <div className="mt-2 flex flex-wrap items-start gap-3">
       {review.photoUrl && (

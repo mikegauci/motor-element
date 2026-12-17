@@ -64,7 +64,9 @@ export function ReviewForm({
   const successRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (status === "sent") successRef.current?.focus();
+    if (status !== "sent" || !successRef.current) return;
+    successRef.current.focus({ preventScroll: true });
+    successRef.current.scrollIntoView({ block: "center" });
   }, [status]);
 
   useEffect(() => {
