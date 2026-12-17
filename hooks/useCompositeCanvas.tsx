@@ -8,10 +8,16 @@ import {
   getTextLayerBounds,
   getPrintZoneCornerTextPosition,
   clampAdjust,
+  getCompositeLayout,
+  getPrintZoneCornerImageRect,
 } from '@/components/shop/customizer/helpers'
+import type { Rect } from '@/components/shop/customizer/placement'
 import { useCustomizer, type ArtworkSide, type TextPlacement } from '@/components/shop/customizer/CustomizerContext'
 
 const COMPOSITE_EXPORT_SIZE = 2048
+const COMPOSITE_LIVE_SIZE = 1024
+const GESTURE_MEASURE_SIZE = 512
+const CENTERED_PLACEMENT: MockupPlacement = { xPct: 0.5, yPct: 0.5, scale: 1 }
 function compositeCanvasHeight(layoutW: number) {
   return layoutW + Math.ceil(layoutW * 0.22)
 }
@@ -47,13 +53,25 @@ interface CompositeCanvasDeps {
   printZoneCornerImage: PrintZoneCornerImage
 }
 
+export interface CompositeGestureGeometry {
+  heightRatio: number
+  car: Rect | null
+  background: Rect | null
+  texts: Array<{ id: string; rect: Rect; corner: boolean }>
+  logo: Rect | null
+}
+
 export function useCompositeCanvas(deps: CompositeCanvasDeps) {
   const {
     setCompositeDataUrl,
     setArtworkOnlyDataUrl,
     setTextOnlyDataUrl,
     setCornersOnlyDataUrl,
+    liveComposite,
   } = useCustomizer()
+  const bgImgRef = useRef<HTMLImageElement | null>(null)
+  const carImgRef = useRef<HTMLImageElement | null>(null)
+  const measureCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const compositeStageRef = useRef<HTMLDivElement>(null)
   const compositeCanvasRef = useRef<HTMLCanvasElement>(null)
   const compositeRenderRef = useRef(() => {})
@@ -86,6 +104,11 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
       compositeRenderRef.current()
     })
   }
+  useEffect(() => {
+    return liveComposite.subscribe((event) => {
+      if (event === 'active' && !liveComposite.active) schedulePaint()
+    })
+  }, [liveComposite])
   useEffect(() => {
     return () => {
       if (paintRafRef.current !== null) {
@@ -207,7 +230,8 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
       const cssSize = Math.min(Math.floor(stage!.clientWidth), 720)
       if (cssSize < 2) return
       const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3))
-      const pixelSize = Math.max(COMPOSITE_EXPORT_SIZE, Math.round(cssSize * dpr))
+      const live = liveComposite.active
+      const pixelSize = live ? COMPOSITE_LIVE_SIZE : Math.max(COMPOSITE_EXPORT_SIZE, Math.round(cssSize * dpr))
       const pixelH = compositeCanvasHeight(pixelSize)
       if (canvas!.width !== pixelSize) canvas!.width = pixelSize
       if (canvas!.height !== pixelH) canvas!.height = pixelH
@@ -240,11 +264,13 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
         ...sharedOpts,
         omitCornerItems: true,
       })
-      try {
-        const dataUrl = canvas!.toDataURL('image/png')
-        setMobileCompositePreviewSrc(dataUrl)
-        setCompositeDataUrl(dataUrl)
-      } catch (_) { /* ignore */ }
+      if (!live) {
+        try {
+          const dataUrl = canvas!.toDataURL('image/png')
+          setMobileCompositePreviewSrc(dataUrl)
+          setCompositeDataUrl(dataUrl)
+        } catch (_) { /* ignore */ }
+      }
 
       if (hasCornerItems) {
         try {
@@ -261,9 +287,9 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
             omitFreeText: true,
             mockupPlacement: { xPct: 0.5, yPct: 0.5, scale: 1 },
           })
-          setCornersOnlyDataUrl(cCanvas.toDataURL('image/png'))
+          if (!live) setCornersOnlyDataUrl(cCanvas.toDataURL('image/png'))
         } catch (_) { /* ignore */ }
-      } else {
+      } else if (!live) {
         setCornersOnlyDataUrl(null)
       }
 
@@ -280,7 +306,7 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
             ...sharedOpts,
             omitText: true,
           })
-          setArtworkOnlyDataUrl(aCanvas.toDataURL('image/png'))
+          if (!live) setArtworkOnlyDataUrl(aCanvas.toDataURL('image/png'))
         } catch (_) { /* ignore */ }
 
         try {
@@ -297,19 +323,34 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
             omitCornerItems: true,
             mockupPlacement: { xPct: 0.5, yPct: 0.5, scale: 1 },
           })
-          setTextOnlyDataUrl(tCanvas.toDataURL('image/png'))
+          if (!live) setTextOnlyDataUrl(tCanvas.toDataURL('image/png'))
         } catch (_) { /* ignore */ }
       }
+      const opposite = textPlacementRef.current === 'opposite'
+      liveComposite.publish({
+        composite: canvas,
+        corners: hasCornerItems ? cornersOnlyCanvasRef.current : null,
+        artworkOnly: opposite ? artworkOnlyCanvasRef.current : null,
+        textOnly: opposite ? textOnlyCanvasRef.current : null,
+      })
     }
     compositeRenderRef.current = paint
     const bgPromise = deps.selectedBackgroundSrc ? loadImageElement(deps.selectedBackgroundSrc) : Promise.resolve(null)
     Promise.all([bgPromise, loadImageElement(deps.transparentCarUrlForPreset)]).then(([nextBgImg, nextCarImg]) => {
       if (cancelled) return
-      bgImg = nextBgImg; carImg = nextCarImg; paint()
+      bgImg = nextBgImg; carImg = nextCarImg
+      bgImgRef.current = nextBgImg; carImgRef.current = nextCarImg
+      paint()
     })
     const ro = new ResizeObserver(() => paint())
     ro.observe(stage)
-    return () => { cancelled = true; compositeRenderRef.current = () => {}; ro.disconnect() }
+    return () => {
+      cancelled = true
+      compositeRenderRef.current = () => {}
+      bgImgRef.current = null
+      carImgRef.current = null
+      ro.disconnect()
+    }
   }, [deps.selectedBackgroundSrc, deps.selectedBackgroundIsCustom, deps.transparentCarUrlForPreset])
 
   useEffect(() => {
@@ -453,6 +494,61 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
     }
   }
 
+  function getGestureGeometry(): CompositeGestureGeometry | null {
+    const carImg = carImgRef.current
+    if (!carImg) return null
+    const width = GESTURE_MEASURE_SIZE
+    const height = compositeCanvasHeight(width)
+    if (!measureCanvasRef.current) measureCanvasRef.current = document.createElement('canvas')
+    const measure = measureCanvasRef.current
+    if (measure.width !== width) measure.width = width
+    if (measure.height !== height) measure.height = height
+    const ctx = measure.getContext('2d')
+    if (!ctx) return null
+    const bgImg = deps.selectedBackgroundSrc ? bgImgRef.current : null
+    const layout = getCompositeLayout(width, bgImg, carImg, {
+      cropBackgroundToArtwork: deps.selectedBackgroundIsCustom,
+      carOffsetXPct: carAdjustXRef.current,
+      carOffsetYPct: carAdjustYRef.current,
+      carScale: carScaleRef.current,
+      compositionZoom: compositionZoomRef.current,
+      bgScale: bgScaleRef.current,
+    })
+    const normalize = (r: { x: number; y: number; w: number; h: number }): Rect => ({
+      x: r.x / width,
+      y: r.y / height,
+      w: r.w / width,
+      h: r.h / height,
+    })
+    const cornerOptions = {
+      ...getPrintZoneCornerOptions(),
+      placement: CENTERED_PLACEMENT,
+    }
+    const texts: CompositeGestureGeometry['texts'] = []
+    for (const layer of deps.textLayersRef.current ?? []) {
+      ctx.save()
+      const bounds = getTextLayerBounds(ctx, width, layer, cornerOptions)
+      ctx.restore()
+      if (!bounds) continue
+      texts.push({
+        id: layer.id,
+        corner: !!layer.printZoneCorner,
+        rect: normalize({ x: bounds.left, y: bounds.top, w: bounds.width, h: bounds.height }),
+      })
+    }
+    const logoElement = printZoneCornerImageElementRef.current
+    const logoRect = logoElement
+      ? getPrintZoneCornerImageRect(ctx, logoElement, printZoneCornerImageRef.current, cornerOptions)
+      : null
+    return {
+      heightRatio: height / width,
+      car: normalize(layout.car),
+      background: layout.hasBackground ? normalize(layout.bg) : null,
+      texts,
+      logo: logoRect ? normalize({ x: logoRect.x, y: logoRect.y, w: logoRect.width, h: logoRect.height }) : null,
+    }
+  }
+
   function renderHiddenCanvas(): ReactNode {
     return (
       <div
@@ -472,5 +568,6 @@ export function useCompositeCanvas(deps: CompositeCanvasDeps) {
     showMobileResultDock,
     renderHiddenCanvas,
     beginTextDragAt,
+    getGestureGeometry,
   }
 }
