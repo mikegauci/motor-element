@@ -1,10 +1,8 @@
-import { FIRST_ORDER_CODE_DAYS } from "./offer";
-
 export const SAVED_CODE_COOKIE = "me_promo_code";
 export const SAVED_CODE_PARAM = "code";
-const SAVED_CODE_MAX_AGE_SEC = FIRST_ORDER_CODE_DAYS * 24 * 60 * 60;
+const SAVED_CODE_MAX_AGE_SEC = 60 * 24 * 60 * 60;
 
-const SAVED_CODE_PATTERN = /^WELCOME-[A-HJ-NP-Z2-9]{6}$/;
+const SAVED_CODE_PATTERN = /^(WELCOME|THANKS)-[A-HJ-NP-Z2-9]{6}$/;
 
 export function normalizeSavedCode(value: string | null | undefined): string | null {
   if (!value) return null;

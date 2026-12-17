@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import {
@@ -52,6 +54,45 @@ function Stars({ rating }: { rating: number }) {
         />
       ))}
     </span>
+  );
+}
+
+function rewardLabel(review: AdminReview) {
+  if (review.rewardSentAt) return `Code ${review.rewardCode} emailed`;
+  if (review.rewardError?.startsWith("skipped_")) {
+    return `Code ${review.rewardCode ?? "not created"}, not emailed (${review.rewardError.slice(8).replace(/_/g, " ")})`;
+  }
+  if (review.rewardError) return `Code ${review.rewardCode ?? "not created"}, email failed, retrying`;
+  return review.rewardCode ? `Code ${review.rewardCode} sending` : "Code pending";
+}
+
+function ReviewSource({ review }: { review: AdminReview }) {
+  if (!review.orderId) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-start gap-3">
+      {review.photoUrl && (
+        <a href={review.photoUrl} target="_blank" rel="noreferrer" className="shrink-0">
+          <Image
+            src={review.photoUrl}
+            alt={`Photo from ${review.authorName}`}
+            width={64}
+            height={64}
+            unoptimized
+            className="h-16 w-16 border border-border object-cover"
+          />
+        </a>
+      )}
+      <div className="flex flex-col gap-0.5 font-body text-xs text-muted">
+        <span>
+          Source: review request, order{" "}
+          <Link href={`/admin/orders/${review.orderId}`} className="text-white underline underline-offset-2">
+            #{review.orderId.slice(0, 8).toUpperCase()}
+          </Link>
+        </span>
+        <span>{rewardLabel(review)}</span>
+        {review.incentivised && <span>Shows &ldquo;Received a discount code for reviewing&rdquo; when published</span>}
+      </div>
+    </div>
   );
 }
 
@@ -174,10 +215,11 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
                   {review.verified && <StatusBadge tone="neutral">Verified</StatusBadge>}
                   {review.fromEtsy && <StatusBadge tone="info">Etsy import</StatusBadge>}
                   <StatusBadge tone={review.published ? "success" : "warning"}>
-                    {review.published ? "Published" : "Hidden"}
+                    {review.published ? "Published" : review.orderId ? "Awaiting approval" : "Hidden"}
                   </StatusBadge>
                 </div>
                 <p className="mt-1 font-body text-sm text-white/80">&ldquo;{review.body}&rdquo;</p>
+                <ReviewSource review={review} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <button

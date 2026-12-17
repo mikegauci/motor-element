@@ -6,6 +6,10 @@ import { reviewDateLabel } from "@/lib/content/reviewDate";
 import type { ImportableReview } from "@/lib/etsy/reviews";
 import type { Json } from "@/types/supabase";
 import type { QueryResult } from "./types";
+import { requireServiceClient } from "@/lib/supabase/storage";
+import { REVIEW_PHOTO_BUCKET } from "@/lib/reviews/photos";
+
+const REVIEW_PHOTO_URL_SECONDS = 60 * 60;
 
 interface AdminContent<K extends ContentKey> {
   data: ContentData<K>;
@@ -40,6 +44,12 @@ export interface AdminReview {
   verified: boolean;
   published: boolean;
   fromEtsy: boolean;
+  orderId: string | null;
+  incentivised: boolean;
+  photoUrl: string | null;
+  rewardCode: string | null;
+  rewardSentAt: string | null;
+  rewardError: string | null;
 }
 
 export async function getAdminContent<K extends ContentKey>(key: K): Promise<QueryResult<AdminContent<K>>> {
@@ -252,14 +262,34 @@ export async function deleteFaqItem(id: string): Promise<QueryResult<string>> {
   return { data: id, error: null };
 }
 
+async function reviewPhotoUrls(paths: Array<string | null>) {
+  const wanted = paths.filter((path): path is string => !!path);
+  const urls = new Map<string, string>();
+  if (wanted.length === 0) return urls;
+  const { data, error } = await requireServiceClient()
+    .storage.from(REVIEW_PHOTO_BUCKET)
+    .createSignedUrls(wanted, REVIEW_PHOTO_URL_SECONDS);
+  if (error) {
+    console.error("[content] review photo urls failed", error.message);
+    return urls;
+  }
+  for (const entry of data ?? []) {
+    if (entry.path && entry.signedUrl) urls.set(entry.path, entry.signedUrl);
+  }
+  return urls;
+}
+
 export async function getAdminReviews(): Promise<QueryResult<AdminReview[]>> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("reviews")
-    .select("id, author_name, rating, body, date_label, reviewed_at, verified, published, etsy_review_id")
+    .select(
+      "id, author_name, rating, body, date_label, reviewed_at, verified, published, etsy_review_id, order_id, incentivised, photo_path, reward_promotion_code, reward_sent_at, reward_error"
+    )
     .order("reviewed_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   if (error) return { data: null, error: error.message };
+  const photoUrls = await reviewPhotoUrls((data ?? []).map((row) => row.photo_path));
   return {
     data: (data ?? []).map((row) => ({
       id: row.id,
@@ -271,6 +301,12 @@ export async function getAdminReviews(): Promise<QueryResult<AdminReview[]>> {
       verified: row.verified,
       published: row.published,
       fromEtsy: row.etsy_review_id !== null,
+      orderId: row.order_id,
+      incentivised: row.incentivised,
+      photoUrl: row.photo_path ? photoUrls.get(row.photo_path) ?? null : null,
+      rewardCode: row.reward_promotion_code,
+      rewardSentAt: row.reward_sent_at,
+      rewardError: row.reward_error,
     })),
     error: null,
   };

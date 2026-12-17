@@ -36,6 +36,9 @@ function ReviewCard({ review }: { review: PublicReview }) {
         </div>
         {review.verified && <Badge variant="muted">Verified</Badge>}
       </div>
+      {review.incentivised && (
+        <p className="-mt-2 text-[11px] leading-snug text-muted">Received a discount code for reviewing</p>
+      )}
     </Card>
   );
 }
