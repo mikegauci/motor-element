@@ -501,3 +501,23 @@ export function orderTotal(lines: PricedLine[]): number {
     0
   );
 }
+
+export function bundleSavingsCents(lines: PricedLine[]): number {
+  return lines.reduce((sum, { order }) => {
+    const { lineKind, listPrice } = order.customization;
+    if (lineKind !== "bundle" || listPrice === undefined) return sum;
+    return sum + (listPrice - order.price) * order.quantity;
+  }, 0);
+}
+
+export function withoutBundlePricing(lines: PricedLine[]): PricedLine[] {
+  return lines.map((line) => {
+    const { lineKind, listPrice } = line.order.customization;
+    if (lineKind !== "bundle" || listPrice === undefined) return line;
+    const customization = { ...line.order.customization };
+    delete customization.lineKind;
+    delete customization.bundleDiscountPercent;
+    delete customization.listPrice;
+    return { ...line, order: { ...line.order, price: listPrice, customization } };
+  });
+}

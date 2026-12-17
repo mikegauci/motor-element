@@ -162,6 +162,7 @@ export async function createCheckoutSession({
   origin,
   expiresInMinutes,
   recovery = false,
+  promotionCodeId,
 }: {
   orderId: string;
   lines: PricedLine[];
@@ -169,6 +170,7 @@ export async function createCheckoutSession({
   origin: string;
   expiresInMinutes?: number;
   recovery?: boolean;
+  promotionCodeId?: string;
 }) {
   const stripe = getStripe();
 
@@ -176,7 +178,9 @@ export async function createCheckoutSession({
     {
       mode: "payment",
       line_items: toStripeLineItems(lines),
-      allow_promotion_codes: true,
+      ...(promotionCodeId
+        ? { discounts: [{ promotion_code: promotionCodeId }] }
+        : { allow_promotion_codes: true }),
       client_reference_id: orderId,
       shipping_address_collection: { allowed_countries: shippingCountries(shippingMethod, lines) },
       shipping_options: [shippingOption(shippingMethod)],
@@ -188,9 +192,17 @@ export async function createCheckoutSession({
       }),
       payment_intent_data: { metadata: { orderId } },
       ...(recovery && {
-        after_expiration: { recovery: { enabled: true, allow_promotion_codes: true } },
+        after_expiration: {
+          recovery: promotionCodeId
+            ? { enabled: true }
+            : { enabled: true, allow_promotion_codes: true },
+        },
       }),
     },
-    { idempotencyKey: `checkout-${orderId}` }
+    {
+      idempotencyKey: promotionCodeId
+        ? `checkout-${orderId}-${promotionCodeId}`
+        : `checkout-${orderId}`,
+    }
   );
 }

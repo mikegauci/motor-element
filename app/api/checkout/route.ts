@@ -1,11 +1,22 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { Stripe } from "@/lib/stripe/client";
 import { CHECKOUT_EXPIRY_MINUTES, createCheckoutSession } from "@/lib/stripe/helpers";
 import {
   CheckoutValidationError,
+  bundleSavingsCents,
   dropStockMessage,
   orderTotal,
   priceCheckoutItems,
+  withoutBundlePricing,
+  type PricedLine,
 } from "@/lib/checkout/pricing";
+import {
+  SAVED_CODE_COOKIE,
+  codeBeatsBundle,
+  normalizeSavedCode,
+} from "@/lib/conversion/savedCode";
+import { findSavedPromotion, type SavedPromotion } from "@/lib/stripe/savedCode";
 import { claimDropStock } from "@/lib/supabase/queries/drops";
 import { DROP_CHECKOUT_EXPIRY_MINUTES } from "@/lib/drops/phase";
 import {
@@ -33,6 +44,46 @@ const MAX_BODY_BYTES = 128 * 1024;
 const RATE_LIMIT = 20;
 const RATE_WINDOW_SEC = 15 * 60;
 
+interface SavedCodeDecision {
+  lines: PricedLine[];
+  promotion: SavedPromotion | null;
+  clearCookie: boolean;
+}
+
+async function applySavedCode(lines: PricedLine[]): Promise<SavedCodeDecision> {
+  const stored = cookies().get(SAVED_CODE_COOKIE)?.value;
+  if (!stored) return { lines, promotion: null, clearCookie: false };
+  const code = normalizeSavedCode(stored);
+  if (!code) return { lines, promotion: null, clearCookie: true };
+
+  let promotion: SavedPromotion | null;
+  try {
+    promotion = await findSavedPromotion(code);
+  } catch (err) {
+    await captureServerError(err, "checkout", { step: "saved_code_lookup" });
+    return { lines, promotion: null, clearCookie: false };
+  }
+  if (!promotion) return { lines, promotion: null, clearCookie: true };
+
+  const bundleSavings = bundleSavingsCents(lines);
+  const useCode = codeBeatsBundle({
+    bundleSavingsCents: bundleSavings,
+    discountedSubtotalCents: orderTotal(lines),
+    percentOff: promotion.percentOff,
+  });
+  if (!useCode) return { lines, promotion: null, clearCookie: false };
+  return {
+    lines: bundleSavings > 0 ? withoutBundlePricing(lines) : lines,
+    promotion,
+    clearCookie: false,
+  };
+}
+
+function withSavedCodeCookie(response: NextResponse, clear: boolean) {
+  if (clear) response.cookies.delete(SAVED_CODE_COOKIE);
+  return response;
+}
+
 async function handleCheckout(request: Request) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -56,9 +107,9 @@ async function handleCheckout(request: Request) {
   }>(request, MAX_BODY_BYTES);
   if (parsed.response) return parsed.response;
 
-  let lines;
+  let pricedLines;
   try {
-    lines = await priceCheckoutItems(parsed.data?.items);
+    pricedLines = await priceCheckoutItems(parsed.data?.items);
   } catch (err) {
     if (err instanceof CheckoutValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
@@ -78,7 +129,7 @@ async function handleCheckout(request: Request) {
   const shippingMethod: ShippingMethod = requestedShipping;
   if (
     shippingMethod === "express" &&
-    !isExpressEligible(lines.map((line) => line.product.type))
+    !isExpressEligible(pricedLines.map((line) => line.product.type))
   ) {
     return NextResponse.json(
       { error: "Express shipping is only available when every item is a t-shirt." },
@@ -86,6 +137,8 @@ async function handleCheckout(request: Request) {
     );
   }
   const amountShipping = shippingCents(shippingMethod);
+  const savedCode = await applySavedCode(pricedLines);
+  const { lines, promotion } = savedCode;
 
   const { data: order, error: orderError } = await createPendingOrder({
     total: orderTotal(lines) + amountShipping,
@@ -136,6 +189,7 @@ async function handleCheckout(request: Request) {
       origin,
       expiresInMinutes: hasDrop ? DROP_CHECKOUT_EXPIRY_MINUTES : CHECKOUT_EXPIRY_MINUTES,
       recovery: !hasDrop,
+      ...(promotion && { promotionCodeId: promotion.id }),
     });
 
     const { error: sessionError } = await setOrderStripeSession(order.id, session.id);
@@ -144,9 +198,22 @@ async function handleCheckout(request: Request) {
       await captureServerError(sessionError, "checkout", { step: "store_session", orderId: order.id });
     }
 
-    return NextResponse.json({ url: session.url, orderId: order.id });
+    return withSavedCodeCookie(
+      NextResponse.json({ url: session.url, orderId: order.id }),
+      savedCode.clearCookie
+    );
   } catch (err) {
     await updateOrderStatus(order.id, "cancelled");
+    if (promotion && err instanceof Stripe.errors.StripeInvalidRequestError) {
+      console.warn("[checkout] Saved code rejected by Stripe:", err.message);
+      return withSavedCodeCookie(
+        NextResponse.json(
+          { error: "Your saved code could no longer be applied. Please try checkout again." },
+          { status: 409 }
+        ),
+        true
+      );
+    }
     console.error("[checkout] Stripe session failed:", err instanceof Error ? err.message : err);
     await captureServerError(err, "checkout", { step: "stripe_session", orderId: order.id });
     return NextResponse.json({ error: "Checkout failed" }, { status: 500 });

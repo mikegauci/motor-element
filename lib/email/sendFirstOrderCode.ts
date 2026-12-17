@@ -29,6 +29,10 @@ function codeBlock(code: string) {
   return `<p style="margin:0 0 20px;"><span style="display:inline-block;padding:14px 22px;border:2px dashed #DC2626;border-radius:6px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:0.12em;color:#0A0A0A;">${escapeHtml(code)}</span></p>`
 }
 
+function savedCodeUrl(code: string) {
+  return `${siteUrl()}/products?code=${encodeURIComponent(code)}`
+}
+
 const SIGNUP_REASON = "You're getting this because you asked for a first-order code on motorelement.com."
 
 function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: string; expiresAt: Date }) {
@@ -39,9 +43,9 @@ function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: stri
     paragraph(
       'Thanks for joining Motor Element. Turn a photo of your car into custom artwork and put it on a tee, hoodie or mug.'
     ),
-    paragraph('Enter this code at checkout:'),
+    paragraph('Tap below and the code is applied at checkout for you, or enter it yourself:'),
     codeBlock(code),
-    button('Design yours', `${siteUrl()}/products`),
+    button('Design yours', savedCodeUrl(code)),
     mutedParagraph(
       `Valid for one first order until ${expires}. Single use, can't be combined with other codes.`
     ),
@@ -67,7 +71,7 @@ function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: stri
       `Your code: ${code}`,
       `Valid for one first order until ${expires}.`,
       '',
-      `Design yours: ${siteUrl()}/products`,
+      `Design yours: ${savedCodeUrl(code)}`,
       unsubscribeUrl ? marketingFooterText(unsubscribeUrl, SIGNUP_REASON) : '',
     ].join('\n'),
   }

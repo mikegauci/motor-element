@@ -22,6 +22,7 @@ import {
   designerPriorityUnits,
 } from "@/lib/shop/designerAddons";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
+import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
 import { BUNDLE_LABEL, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
@@ -231,6 +232,8 @@ export default function CartPage() {
               </span>
             </div>
           </div>
+
+          <SavedCodeNote className="mt-6" />
 
           <div className="mt-6 border-t border-border pt-6">
             <div className="flex justify-between font-heading text-xl">
