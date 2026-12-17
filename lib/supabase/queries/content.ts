@@ -345,7 +345,8 @@ export async function saveReview(input: {
 
 export async function insertEtsyReviews(
   reviews: ImportableReview[],
-  authorName: string
+  names: Map<string, string>,
+  defaultName: string
 ): Promise<QueryResult<number>> {
   if (reviews.length === 0) return { data: 0, error: null };
   const supabase = await createClient();
@@ -353,7 +354,7 @@ export async function insertEtsyReviews(
     .from("reviews")
     .upsert(
       reviews.map((review) => ({
-        author_name: authorName,
+        author_name: names.get(review.etsyReviewId) ?? defaultName,
         rating: review.rating,
         body: review.body,
         date_label: review.dateLabel,
@@ -367,6 +368,26 @@ export async function insertEtsyReviews(
     .select("id");
   if (error) return { data: null, error: error.message };
   return { data: data?.length ?? 0, error: null };
+}
+
+export async function nameDefaultEtsyReviews(
+  names: Map<string, string>,
+  defaultName: string
+): Promise<QueryResult<number>> {
+  if (names.size === 0) return { data: 0, error: null };
+  const supabase = await createClient();
+  let named = 0;
+  for (const [etsyReviewId, authorName] of Array.from(names.entries())) {
+    const { data, error } = await supabase
+      .from("reviews")
+      .update({ author_name: authorName })
+      .eq("etsy_review_id", etsyReviewId)
+      .eq("author_name", defaultName)
+      .select("id");
+    if (error) return { data: null, error: error.message };
+    named += data?.length ?? 0;
+  }
+  return { data: named, error: null };
 }
 
 export async function setReviewPublished(id: string, published: boolean): Promise<QueryResult<string>> {
