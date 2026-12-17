@@ -1,0 +1,118 @@
+import type { Rect } from './placement'
+
+export type GestureKind = 'car' | 'background' | 'artwork' | 'text' | 'logo'
+
+export interface GestureTarget {
+  id: string
+  kind: GestureKind
+  label: string
+  ariaLabel: string
+  canDrag: boolean
+  canScale: boolean
+}
+
+export interface GestureShape {
+  id: string
+  rect: Rect
+  frame: 'overlay' | 'corners'
+}
+
+export interface GestureFrames {
+  overlay: Rect
+  corners: Rect
+  zone: Rect
+}
+
+export interface GestureDelta {
+  art: number
+  zone: number
+}
+
+export interface GestureSession {
+  drag: (delta: GestureDelta) => void
+  scale: (factor: number) => void
+}
+
+export interface MockupGestureController {
+  targets: (side: 'front' | 'back') => GestureTarget[]
+  shapes: (side: 'front' | 'back') => GestureShape[]
+  begin: (id: string) => GestureSession | null
+  reset: (id: string) => void
+  select: (id: string | null) => void
+}
+
+export const ARTWORK_TARGET_ID = 'artwork'
+export const CAR_TARGET_ID = 'car'
+export const BACKGROUND_TARGET_ID = 'background'
+export const LOGO_TARGET_ID = 'logo'
+
+export function textTargetId(layerId: string) {
+  return `text:${layerId}`
+}
+
+export function layerIdFromTargetId(id: string | null) {
+  return id && id.startsWith('text:') ? id.slice(5) : null
+}
+
+export function pointerDistance(a: { x: number; y: number }, b: { x: number; y: number }) {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+export function pinchFactor(startDistance: number, distance: number) {
+  if (!(startDistance > 0) || !(distance > 0)) return 1
+  return distance / startDistance
+}
+
+export function scaleWithin(start: number, factor: number, min: number, max: number) {
+  const next = start * (Number.isFinite(factor) && factor > 0 ? factor : 1)
+  return Math.min(max, Math.max(min, next))
+}
+
+export function offsetWithin(start: number, delta: number, min: number, max: number) {
+  const next = start + (Number.isFinite(delta) ? delta : 0)
+  return Math.min(max, Math.max(min, next))
+}
+
+function mapToFrame(rect: Rect, frame: Rect): Rect {
+  return {
+    x: frame.x + rect.x * frame.w,
+    y: frame.y + rect.y * frame.h,
+    w: rect.w * frame.w,
+    h: rect.h * frame.h,
+  }
+}
+
+function intersectRects(a: Rect, b: Rect): Rect | null {
+  const x = Math.max(a.x, b.x)
+  const y = Math.max(a.y, b.y)
+  const right = Math.min(a.x + a.w, b.x + b.w)
+  const bottom = Math.min(a.y + a.h, b.y + b.h)
+  if (right <= x || bottom <= y) return null
+  return { x, y, w: right - x, h: bottom - y }
+}
+
+export function shapeRect(shape: GestureShape, frames: GestureFrames): Rect | null {
+  return intersectRects(mapToFrame(shape.rect, frames[shape.frame]), frames.zone)
+}
+
+export function hitTestShapes(
+  shapes: GestureShape[],
+  frames: GestureFrames,
+  point: { x: number; y: number },
+  pad: number,
+): string | null {
+  for (const shape of shapes) {
+    const rect = shapeRect(shape, frames)
+    if (!rect) continue
+    const extra = shape.id === BACKGROUND_TARGET_ID || shape.id === ARTWORK_TARGET_ID ? 0 : pad
+    if (
+      point.x >= rect.x - extra &&
+      point.x <= rect.x + rect.w + extra &&
+      point.y >= rect.y - extra &&
+      point.y <= rect.y + rect.h + extra
+    ) {
+      return shape.id
+    }
+  }
+  return null
+}

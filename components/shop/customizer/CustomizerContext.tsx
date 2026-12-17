@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import type { MockupPlacement } from './types'
+import type { MockupGestureController } from './gestures'
+import { createLiveCompositeHub, type LiveCompositeHub } from './liveComposite'
 
 export type ArtworkSide = 'front' | 'back'
 export type TextPlacement = 'same' | 'opposite'
@@ -79,6 +81,13 @@ interface CustomizerContextValue {
   setCarGenerating: (running: boolean) => void
   mockupTextDragStart: MockupTextDragStart | null
   setMockupTextDragStart: (start: MockupTextDragStart | null) => void
+  mockupGestures: MockupGestureController | null
+  setMockupGestures: (controller: MockupGestureController | null) => void
+  gestureTargetId: string | null
+  setGestureTargetId: (id: string | null) => void
+  gestureGuideOpen: boolean
+  setGestureGuideOpen: (open: boolean) => void
+  liveComposite: LiveCompositeHub
   studio: boolean
   lockedBackground: LockedBackground | null
 }
@@ -144,6 +153,10 @@ export function CustomizerProvider({
   const setMockupTextDragStart = useCallback((start: MockupTextDragStart | null) => {
     setMockupTextDragStartState(() => start)
   }, [])
+  const [mockupGestures, setMockupGestures] = useState<MockupGestureController | null>(null)
+  const [gestureTargetId, setGestureTargetId] = useState<string | null>(null)
+  const [gestureGuideOpen, setGestureGuideOpen] = useState(false)
+  const [liveComposite] = useState(createLiveCompositeHub)
 
   useEffect(() => {
     setMockupPlacementRaw((prev) =>
@@ -252,6 +265,13 @@ export function CustomizerProvider({
         setCarGenerating,
         mockupTextDragStart,
         setMockupTextDragStart,
+        mockupGestures,
+        setMockupGestures,
+        gestureTargetId,
+        setGestureTargetId,
+        gestureGuideOpen,
+        setGestureGuideOpen,
+        liveComposite,
         studio,
         lockedBackground,
       }}

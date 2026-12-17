@@ -19,14 +19,22 @@ export function printZoneRect(drawRect: Rect, pz: PrintZone): Rect {
   return getMockupPrintZoneRect(drawRect, pz)
 }
 
+export function sourceAspect(source: HTMLImageElement | HTMLCanvasElement) {
+  const w = source instanceof HTMLImageElement ? source.naturalWidth : source.width
+  const h = source instanceof HTMLImageElement ? source.naturalHeight : source.height
+  return w > 0 && h > 0 ? w / h : 1
+}
+
 export function drawArtworkClipped(
   ctx: CanvasRenderingContext2D,
-  artworkImg: HTMLImageElement,
+  artworkImg: HTMLImageElement | HTMLCanvasElement,
   pzRect: Rect,
   placement: Placement,
   alpha = 0.92,
 ) {
-  const aspect = artworkImg.naturalWidth / artworkImg.naturalHeight
+  const aspect = artworkImg instanceof HTMLImageElement
+    ? artworkImg.naturalWidth / artworkImg.naturalHeight
+    : sourceAspect(artworkImg)
   const art = getArtworkRect(pzRect, aspect, placement)
   ctx.save()
   ctx.beginPath()
