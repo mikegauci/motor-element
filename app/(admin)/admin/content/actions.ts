@@ -14,7 +14,7 @@ import {
 import { FAQ_TAG, REVIEWS_TAG, contentTag } from "@/lib/content/tags";
 import { siteContentPathFromUrl } from "@/lib/content/images";
 import { EtsyApiError } from "@/lib/etsy/public";
-import { ETSY_REVIEW_AUTHOR, fetchImportableEtsyReviews } from "@/lib/etsy/reviews";
+import { ETSY_REVIEW_AUTHOR, fetchEtsyBuyerNames, fetchImportableEtsyReviews } from "@/lib/etsy/reviews";
 import { captureServerError } from "@/lib/observability/server";
 import {
   createFaqGroup,
@@ -22,6 +22,7 @@ import {
   deleteFaqItem,
   deleteReview,
   insertEtsyReviews,
+  nameDefaultEtsyReviews,
   removeSiteContentObjects,
   reorderFaqGroups,
   reorderFaqItems,
@@ -181,17 +182,32 @@ export const deleteReviewAction = adminAction(z.object({ id: z.uuid() }), async 
   return ok(undefined, "Review deleted");
 });
 
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 export const importEtsyReviewsAction = adminAction(z.object({}), async () => {
   try {
     const { fetched, importable } = await fetchImportableEtsyReviews();
-    const { data: imported, error } = await insertEtsyReviews(importable, ETSY_REVIEW_AUTHOR);
+    const { names, connected, failed } = await fetchEtsyBuyerNames(importable.map((review) => review.etsyReviewId));
+    if (failed > 0) {
+      await captureServerError(new Error("Etsy buyer name lookup failed"), "etsy_reviews", {
+        code: connected ? "name_lookup_failed" : "not_connected",
+        failed,
+      });
+    }
+    const { data: imported, error } = await insertEtsyReviews(importable, names, ETSY_REVIEW_AUTHOR);
     if (error || imported === null) throw new Error(error ?? "Could not save Etsy reviews");
+    const { data: named, error: nameError } = await nameDefaultEtsyReviews(names, ETSY_REVIEW_AUTHOR);
+    if (nameError || named === null) throw new Error(nameError ?? "Could not save Etsy names");
     revalidateReviews();
     const skipped = fetched - imported;
-    return ok(
-      { imported, skipped },
-      `Imported ${imported} new review${imported === 1 ? "" : "s"} (${skipped} skipped)`
-    );
+    const parts = [`Imported ${plural(imported, "new review")} (${skipped} skipped)`];
+    if (named > 0) parts.push(`Added names to ${plural(named, "earlier review")}`);
+    if (!connected) parts.push("Connect Etsy in the Studio to add buyer names");
+    else if (failed > 0) parts.push(`${plural(failed, "name")} could not be loaded`);
+    const summary = `${parts.join(". ")}.`;
+    return ok({ imported, skipped, named, summary }, summary);
   } catch (error) {
     await captureServerError(error, "etsy_reviews", {
       code: error instanceof EtsyApiError ? error.code : "save_failed",

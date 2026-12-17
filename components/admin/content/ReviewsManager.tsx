@@ -112,8 +112,8 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
   });
   const publish = useAdminAction(setReviewPublishedAction, { onSuccess: refresh });
   const importEtsy = useAdminAction(importEtsyReviewsAction, {
-    onSuccess: ({ imported, skipped }) => {
-      setImportSummary(`Imported ${imported} new review${imported === 1 ? "" : "s"} (${skipped} skipped)`);
+    onSuccess: ({ imported, summary }) => {
+      setImportSummary(summary);
       if (imported > 0) setFilter("hidden");
       refresh();
     },
@@ -162,8 +162,8 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
           </button>
         </div>
         <p className="font-body text-xs text-muted">
-          Adds new 4 and 5 star Etsy reviews with text from the last 12 months as &ldquo;Etsy customer&rdquo;, hidden.
-          Edit the name, then publish the ones you want. Reviews already imported are never changed.
+          Adds new 4 and 5 star Etsy reviews with text from the last 12 months, hidden, named by the buyer&rsquo;s first
+          name and last initial. Check them, then publish the ones you want. Names you edited are never changed.
         </p>
         {importSummary && (
           <p role="status" className="font-body text-sm text-white">

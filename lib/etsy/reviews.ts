@@ -1,4 +1,5 @@
 import { reviewDateLabel } from "@/lib/content/reviewDate";
+import { EtsyNotConnectedError, etsyShopFetch } from "./client";
 import { etsyFetch, etsyShopId } from "./public";
 
 interface EtsyShopReview {
@@ -85,4 +86,68 @@ export async function fetchImportableEtsyReviews(now = new Date()) {
   const fetched = Array.from(seen.values());
   const importable = fetched.map(toImportable).filter((review): review is ImportableReview => review !== null);
   return { fetched: fetched.length, importable };
+}
+
+interface EtsyTransaction {
+  receipt_id: number;
+}
+
+interface EtsyReceipt {
+  name: string | null;
+}
+
+const NAME_LOOKUP_BATCH = 5;
+const LEADING_NON_LETTERS = new RegExp("^[^\\p{L}]+", "u");
+const EDGE_NON_LETTERS = new RegExp("^[^\\p{L}]+|[^\\p{L}.'-]+$", "gu");
+const HAS_LETTER = new RegExp("\\p{L}", "u");
+const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv"]);
+
+function capitalize(word: string): string {
+  if (word !== word.toLowerCase() && word !== word.toUpperCase()) return word;
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+function shortBuyerName(fullName: string): string | null {
+  const parts = fullName
+    .replace(/[([{].*?([)\]}]|$)/g, " ")
+    .split(/[\s,]+/)
+    .map((part) => part.replace(EDGE_NON_LETTERS, ""))
+    .filter((part) => HAS_LETTER.test(part) && !NAME_SUFFIXES.has(part.toLowerCase().replace(/\.$/, "")));
+  if (parts.length === 0) return null;
+  const first = capitalize(parts[0]);
+  if (parts.length === 1) return first;
+  const initial = parts[parts.length - 1].replace(LEADING_NON_LETTERS, "").charAt(0).toUpperCase();
+  return `${first} ${initial}.`;
+}
+
+async function buyerNameFor(transactionId: string): Promise<string | null> {
+  const transaction = await etsyShopFetch<EtsyTransaction>(`/transactions/${transactionId}`);
+  const receipt = await etsyShopFetch<EtsyReceipt>(`/receipts/${transaction.receipt_id}`);
+  return receipt.name ? shortBuyerName(receipt.name) : null;
+}
+
+export async function fetchEtsyBuyerNames(etsyReviewIds: string[]) {
+  const names = new Map<string, string>();
+  const transactionIds = etsyReviewIds.filter((id) => /^\d+$/.test(id));
+  let failed = 0;
+  let connected = true;
+
+  let start = 0;
+  while (start < transactionIds.length) {
+    const batch = transactionIds.slice(start, start + (start === 0 ? 1 : NAME_LOOKUP_BATCH));
+    start += batch.length;
+    const results = await Promise.allSettled(batch.map(buyerNameFor));
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") {
+        if (result.value) names.set(batch[index], result.value);
+      } else if (result.reason instanceof EtsyNotConnectedError) {
+        connected = false;
+      } else {
+        failed += 1;
+      }
+    });
+    if (!connected) return { names, connected, failed: transactionIds.length - names.size };
+  }
+
+  return { names, connected, failed };
 }
