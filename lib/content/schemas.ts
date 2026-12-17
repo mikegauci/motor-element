@@ -84,7 +84,6 @@ const ctaBannerSchema = z.object({
 });
 
 const aboutSchema = z.object({
-  heroBrand: text(60),
   heroLine1: text(40),
   heroLine2: text(40),
   heroBody: text(400),

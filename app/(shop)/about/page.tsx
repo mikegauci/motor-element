@@ -7,9 +7,9 @@ import { CTABanner } from "@/components/shop/CTABanner";
 import { getContent } from "@/lib/content/queries";
 
 export const metadata: Metadata = {
-  title: "About — Motor Element",
+  title: "About | Motor Element",
   description:
-    "Founded in 2018 by a car enthusiast. Motor Element creates custom car apparel with AI generation and in-house designers — JDM-inspired, built for the street.",
+    "Founded in 2018 by a car enthusiast. Motor Element creates custom car apparel with instant artwork and in-house designers, for every car culture.",
 };
 
 export default async function AboutPage() {

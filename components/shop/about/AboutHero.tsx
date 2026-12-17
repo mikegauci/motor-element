@@ -28,10 +28,7 @@ export function AboutHero({ content }: { content: ContentData<"about"> }) {
 
       <Container className="relative z-10 flex min-h-[70vh] items-end py-16 lg:min-h-[85vh] lg:items-center lg:py-24">
         <div className="max-w-2xl animate-about-fade-up">
-          <p className="font-heading text-3xl text-white md:text-5xl">
-            {content.heroBrand}
-          </p>
-          <h1 className="mt-4 font-heading text-display italic leading-[0.95] md:text-hero">
+          <h1 className="font-heading text-display italic leading-[0.95] md:text-hero">
             <span className="block text-white">{content.heroLine1}</span>
             <span className="block text-ignition">{content.heroLine2}</span>
           </h1>

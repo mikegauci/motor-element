@@ -1,6 +1,7 @@
 export const SUPPORT_EMAIL = "info@motorelement.com";
 
 export const SOCIAL_LINKS = {
+  etsy: "https://www.etsy.com/shop/MotorElement",
   instagram: "https://www.instagram.com/motorelement",
   facebook: "https://www.facebook.com/Motor-Element-521685834921432/",
 } as const;

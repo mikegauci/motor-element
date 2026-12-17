@@ -15,8 +15,7 @@ export function AboutEditor({ initial }: { initial: About }) {
   return (
     <div className="flex flex-col gap-10">
       <Section title="Hero">
-        <div className="grid gap-4 md:grid-cols-3">
-          <TextInput label="Brand line" value={value.heroBrand} onChange={(heroBrand) => update({ heroBrand })} maxLength={60} />
+        <div className="grid gap-4 md:grid-cols-2">
           <TextInput label="Headline line 1" value={value.heroLine1} onChange={(heroLine1) => update({ heroLine1 })} maxLength={40} />
           <TextInput label="Headline line 2 (red)" value={value.heroLine2} onChange={(heroLine2) => update({ heroLine2 })} maxLength={40} />
         </div>

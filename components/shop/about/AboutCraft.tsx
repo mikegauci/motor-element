@@ -55,7 +55,7 @@ export function AboutCraft({ content }: { content: ContentData<"about"> }) {
               sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover transition-transform duration-500 hover:scale-105"
             />
-            <span className="absolute bottom-4 left-4 font-mono text-xs uppercase tracking-widest text-white/80">
+            <span className="absolute bottom-4 left-4 font-mono text-xs uppercase tracking-widest text-black">
               Your art
             </span>
           </div>
