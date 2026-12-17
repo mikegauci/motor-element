@@ -10,7 +10,7 @@ import {
 import { buttonClass } from "@/components/admin/ui/classes";
 import { getAdminContent } from "@/lib/supabase/queries/content";
 
-export const metadata = { title: "Homepage content — Admin" };
+export const metadata = { title: "Homepage content | Admin" };
 
 export default async function HomepageContentPage() {
   const [hero, howItWorks, trustStrip, ctaBanner] = await Promise.all([

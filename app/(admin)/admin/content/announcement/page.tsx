@@ -2,7 +2,7 @@ import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { AnnouncementEditor } from "@/components/admin/content/AnnouncementEditor";
 import { getAdminContent } from "@/lib/supabase/queries/content";
 
-export const metadata = { title: "Announcement bar — Admin" };
+export const metadata = { title: "Announcement bar | Admin" };
 
 export default async function AnnouncementPage() {
   const { data, error } = await getAdminContent("announcement");

@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/admin/ui/classes";
 import { getAdminContent } from "@/lib/supabase/queries/content";
 import { POLICY_SLUGS, policyKey, type PolicySlug } from "@/lib/content/schemas";
 
-export const metadata = { title: "Edit policy — Admin" };
+export const metadata = { title: "Edit policy | Admin" };
 
 export default async function PolicyEditPage({ params }: { params: { slug: string } }) {
   if (!(POLICY_SLUGS as readonly string[]).includes(params.slug)) notFound();

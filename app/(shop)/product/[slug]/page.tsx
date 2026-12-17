@@ -35,11 +35,11 @@ export async function generateMetadata({
   params: { slug: string };
 }): Promise<Metadata> {
   const { data: product } = await getProductBySlug(params.slug);
-  if (!product) return { title: "Product not found — Motor Element" };
+  if (!product) return { title: "Product not found | Motor Element" };
 
   const title = Object.hasOwn(examples, product.slug)
     ? `${product.name} from Your Photo | Motor Element`
-    : `${product.name} — Custom Car Illustration | Motor Element`;
+    : `${product.name} | Custom Car Illustration | Motor Element`;
   const description = productMetaDescription(product.name);
   const { data: images } = await getStorefrontImages(product.id);
   const image = productImage(product, (images ?? []).map((i) => i.url));

@@ -7,7 +7,7 @@ import { buildProductOptions } from "@/lib/products/options";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Studio — Motor Element Admin" };
+export const metadata = { title: "Studio | Motor Element Admin" };
 
 export default async function AdminStudioPage({
   searchParams,

@@ -4,7 +4,7 @@ import { FooterEditor } from "@/components/admin/content/FooterEditor";
 import { buttonClass } from "@/components/admin/ui/classes";
 import { getAdminContent } from "@/lib/supabase/queries/content";
 
-export const metadata = { title: "Footer content — Admin" };
+export const metadata = { title: "Footer content | Admin" };
 
 export default async function FooterContentPage() {
   const { data, error } = await getAdminContent("footer");

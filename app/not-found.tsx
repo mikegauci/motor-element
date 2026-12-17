@@ -10,7 +10,7 @@ import {
 } from "@/components/shop/homeCta";
 
 export const metadata: Metadata = {
-  title: "Page not found — Motor Element",
+  title: "Page not found | Motor Element",
 };
 
 export default function NotFound() {

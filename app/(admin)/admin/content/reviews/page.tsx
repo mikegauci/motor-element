@@ -2,7 +2,7 @@ import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { ReviewsManager } from "@/components/admin/content/ReviewsManager";
 import { getAdminReviews } from "@/lib/supabase/queries/content";
 
-export const metadata = { title: "Reviews — Admin" };
+export const metadata = { title: "Reviews | Admin" };
 
 export default async function ReviewsContentPage() {
   const { data, error } = await getAdminReviews();

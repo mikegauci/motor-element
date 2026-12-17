@@ -3,7 +3,7 @@ import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { getAdminContentUpdatedAt } from "@/lib/supabase/queries/content";
 import { POLICY_SLUGS, policyKey } from "@/lib/content/schemas";
 
-export const metadata = { title: "Policies — Admin" };
+export const metadata = { title: "Policies | Admin" };
 
 const POLICY_LABELS = {
   shipping: "Shipping",

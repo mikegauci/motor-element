@@ -4,7 +4,7 @@ import { FaqManager } from "@/components/admin/content/FaqManager";
 import { buttonClass } from "@/components/admin/ui/classes";
 import { getAdminFaqGroups } from "@/lib/supabase/queries/content";
 
-export const metadata = { title: "FAQ — Admin" };
+export const metadata = { title: "FAQ | Admin" };
 
 export default async function FaqContentPage() {
   const { data, error } = await getAdminFaqGroups();
