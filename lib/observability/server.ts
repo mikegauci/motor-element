@@ -9,6 +9,7 @@ type ErrorArea =
   | "printify_submit"
   | "resend"
   | "marketing_cron"
+  | "etsy_reviews"
   | "route";
 
 type ErrorContext = Record<string, string | number | boolean | null | undefined>;

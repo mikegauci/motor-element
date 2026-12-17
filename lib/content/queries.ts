@@ -114,8 +114,8 @@ async function fetchReviews(): Promise<PublicReview[]> {
     .from("reviews")
     .select("id, author_name, rating, body, date_label, verified")
     .eq("published", true)
-    .order("position")
-    .order("created_at");
+    .order("reviewed_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => ({
     id: row.id,

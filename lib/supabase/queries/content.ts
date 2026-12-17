@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_CONTENT } from "@/lib/content/defaults";
 import { SITE_CONTENT_BUCKET } from "@/lib/content/images";
 import { CONTENT_SCHEMAS, type ContentData, type ContentKey } from "@/lib/content/schemas";
+import { reviewDateLabel } from "@/lib/content/reviewDate";
+import type { ImportableReview } from "@/lib/etsy/reviews";
 import type { Json } from "@/types/supabase";
 import type { QueryResult } from "./types";
 
@@ -34,9 +36,10 @@ export interface AdminReview {
   rating: number;
   body: string;
   dateLabel: string;
+  reviewedAt: string | null;
   verified: boolean;
   published: boolean;
-  position: number;
+  fromEtsy: boolean;
 }
 
 export async function getAdminContent<K extends ContentKey>(key: K): Promise<QueryResult<AdminContent<K>>> {
@@ -119,7 +122,7 @@ export async function getAdminFaqGroups(): Promise<QueryResult<AdminFaqGroup[]>>
 }
 
 async function setPositions(
-  table: "faq_groups" | "faq_items" | "reviews",
+  table: "faq_groups" | "faq_items",
   column: "position" | "home_position",
   orderedIds: string[]
 ): Promise<QueryResult<number>> {
@@ -146,10 +149,6 @@ export function reorderFaqItems(orderedIds: string[]) {
 
 export function reorderHomeFaqs(orderedIds: string[]) {
   return setPositions("faq_items", "home_position", orderedIds);
-}
-
-export function reorderReviews(orderedIds: string[]) {
-  return setPositions("reviews", "position", orderedIds);
 }
 
 export async function createFaqGroup(slug: string, title: string): Promise<QueryResult<string>> {
@@ -257,9 +256,9 @@ export async function getAdminReviews(): Promise<QueryResult<AdminReview[]>> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("reviews")
-    .select("id, author_name, rating, body, date_label, verified, published, position")
-    .order("position")
-    .order("created_at");
+    .select("id, author_name, rating, body, date_label, reviewed_at, verified, published, etsy_review_id")
+    .order("reviewed_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
   if (error) return { data: null, error: error.message };
   return {
     data: (data ?? []).map((row) => ({
@@ -268,9 +267,10 @@ export async function getAdminReviews(): Promise<QueryResult<AdminReview[]>> {
       rating: row.rating,
       body: row.body,
       dateLabel: row.date_label,
+      reviewedAt: row.reviewed_at,
       verified: row.verified,
       published: row.published,
-      position: row.position,
+      fromEtsy: row.etsy_review_id !== null,
     })),
     error: null,
   };
@@ -281,16 +281,18 @@ export async function saveReview(input: {
   authorName: string;
   rating: number;
   body: string;
-  dateLabel: string;
+  reviewedAt: string;
   verified: boolean;
   published: boolean;
 }): Promise<QueryResult<string>> {
   const supabase = await createClient();
+  const reviewedAt = new Date(`${input.reviewedAt}T00:00:00Z`);
   const values = {
     author_name: input.authorName,
     rating: input.rating,
     body: input.body,
-    date_label: input.dateLabel,
+    reviewed_at: reviewedAt.toISOString(),
+    date_label: reviewDateLabel(reviewedAt),
     verified: input.verified,
     published: input.published,
     updated_at: new Date().toISOString(),
@@ -300,14 +302,35 @@ export async function saveReview(input: {
     if (error) return { data: null, error: error.message };
     return { data: data.id, error: null };
   }
-  const { count } = await supabase.from("reviews").select("id", { count: "exact", head: true });
-  const { data, error } = await supabase
-    .from("reviews")
-    .insert({ ...values, position: count ?? 0 })
-    .select("id")
-    .single();
+  const { data, error } = await supabase.from("reviews").insert(values).select("id").single();
   if (error) return { data: null, error: error.message };
   return { data: data.id, error: null };
+}
+
+export async function insertEtsyReviews(
+  reviews: ImportableReview[],
+  authorName: string
+): Promise<QueryResult<number>> {
+  if (reviews.length === 0) return { data: 0, error: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("reviews")
+    .upsert(
+      reviews.map((review) => ({
+        author_name: authorName,
+        rating: review.rating,
+        body: review.body,
+        date_label: review.dateLabel,
+        reviewed_at: review.reviewedAt,
+        etsy_review_id: review.etsyReviewId,
+        verified: false,
+        published: false,
+      })),
+      { onConflict: "etsy_review_id", ignoreDuplicates: true }
+    )
+    .select("id");
+  if (error) return { data: null, error: error.message };
+  return { data: data?.length ?? 0, error: null };
 }
 
 export async function setReviewPublished(id: string, published: boolean): Promise<QueryResult<string>> {

@@ -13,16 +13,19 @@ import {
 } from "@/lib/content/schemas";
 import { FAQ_TAG, REVIEWS_TAG, contentTag } from "@/lib/content/tags";
 import { siteContentPathFromUrl } from "@/lib/content/images";
+import { EtsyApiError } from "@/lib/etsy/public";
+import { ETSY_REVIEW_AUTHOR, fetchImportableEtsyReviews } from "@/lib/etsy/reviews";
+import { captureServerError } from "@/lib/observability/server";
 import {
   createFaqGroup,
   deleteFaqGroup,
   deleteFaqItem,
   deleteReview,
+  insertEtsyReviews,
   removeSiteContentObjects,
   reorderFaqGroups,
   reorderFaqItems,
   reorderHomeFaqs,
-  reorderReviews,
   saveContent,
   saveFaqItem,
   saveReview,
@@ -178,9 +181,23 @@ export const deleteReviewAction = adminAction(z.object({ id: z.uuid() }), async 
   return ok(undefined, "Review deleted");
 });
 
-export const reorderReviewsAction = adminAction(z.object({ orderedIds }), async (input) => {
-  const { error } = await reorderReviews(input.orderedIds);
-  if (error) return fail(error);
-  revalidateReviews();
-  return ok(undefined, "Order saved");
+export const importEtsyReviewsAction = adminAction(z.object({}), async () => {
+  try {
+    const { fetched, importable } = await fetchImportableEtsyReviews();
+    const { data: imported, error } = await insertEtsyReviews(importable, ETSY_REVIEW_AUTHOR);
+    if (error || imported === null) throw new Error(error ?? "Could not save Etsy reviews");
+    revalidateReviews();
+    const skipped = fetched - imported;
+    return ok(
+      { imported, skipped },
+      `Imported ${imported} new review${imported === 1 ? "" : "s"} (${skipped} skipped)`
+    );
+  } catch (error) {
+    await captureServerError(error, "etsy_reviews", {
+      code: error instanceof EtsyApiError ? error.code : "save_failed",
+      status: error instanceof EtsyApiError ? error.status : undefined,
+    });
+    if (error instanceof EtsyApiError) return fail(error.message);
+    return fail("The Etsy reviews could not be saved. Try again.");
+  }
 });

@@ -2,29 +2,42 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Download, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import {
   deleteReviewAction,
-  reorderReviewsAction,
+  importEtsyReviewsAction,
   saveReviewAction,
   setReviewPublishedAction,
 } from "@/app/(admin)/admin/content/actions";
 import type { AdminReview } from "@/lib/supabase/queries/content";
+import { reviewDateInputValue } from "@/lib/content/reviewDate";
 import { Modal } from "@/components/admin/ui/Modal";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { buttonClass, inputClass, labelClass } from "@/components/admin/ui/classes";
 import { useAdminAction } from "@/components/admin/ui/useAdminAction";
-import { MoveButtons, TextInput, Toggle, moveItem } from "./fields";
+import { TextInput, Toggle } from "./fields";
 
 interface ReviewDraft {
   id?: string;
   authorName: string;
   rating: number;
   body: string;
-  dateLabel: string;
+  reviewedAt: string;
   verified: boolean;
   published: boolean;
+}
+
+type ReviewFilter = "all" | "published" | "hidden";
+
+const FILTERS: { value: ReviewFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "published", label: "Published" },
+  { value: "hidden", label: "Hidden" },
+];
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function Stars({ rating }: { rating: number }) {
@@ -47,6 +60,8 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
   const refresh = () => router.refresh();
   const [draft, setDraft] = useState<ReviewDraft | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AdminReview | null>(null);
+  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const [importSummary, setImportSummary] = useState<string | null>(null);
 
   const save = useAdminAction(saveReviewAction, {
     onSuccess: () => {
@@ -55,45 +70,100 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
     },
   });
   const publish = useAdminAction(setReviewPublishedAction, { onSuccess: refresh });
-  const reorder = useAdminAction(reorderReviewsAction, { onSuccess: refresh });
+  const importEtsy = useAdminAction(importEtsyReviewsAction, {
+    onSuccess: ({ imported, skipped }) => {
+      setImportSummary(`Imported ${imported} new review${imported === 1 ? "" : "s"} (${skipped} skipped)`);
+      if (imported > 0) setFilter("hidden");
+      refresh();
+    },
+  });
   const remove = useAdminAction(deleteReviewAction, {
     onSuccess: () => {
       setPendingDelete(null);
       refresh();
     },
   });
-  const busy = publish.pending || reorder.pending;
+  const busy = publish.pending;
+  const counts = {
+    all: reviews.length,
+    published: reviews.filter((review) => review.published).length,
+    hidden: reviews.filter((review) => !review.published).length,
+  };
+  const visible = reviews.filter((review) =>
+    filter === "all" ? true : filter === "published" ? review.published : !review.published
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <button
-          type="button"
-          onClick={() =>
-            setDraft({ authorName: "", rating: 5, body: "", dateLabel: "", verified: true, published: true })
-          }
-          className={buttonClass.primary}
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          Add review
-        </button>
+      <div className="flex flex-col gap-3 border border-border p-4">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setDraft({ authorName: "", rating: 5, body: "", reviewedAt: today(), verified: true, published: true })
+            }
+            className={buttonClass.primary}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            Add review
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setImportSummary(null);
+              importEtsy.run({});
+            }}
+            disabled={importEtsy.pending}
+            className={buttonClass.secondary}
+          >
+            <Download className="h-4 w-4" aria-hidden />
+            {importEtsy.pending ? "Importing…" : "Import from Etsy"}
+          </button>
+        </div>
+        <p className="font-body text-xs text-muted">
+          Adds new 4 and 5 star Etsy reviews with text from the last 12 months as &ldquo;Etsy customer&rdquo;, hidden.
+          Edit the name, then publish the ones you want. Reviews already imported are never changed.
+        </p>
+        {importSummary && (
+          <p role="status" className="font-body text-sm text-white">
+            {importSummary}
+          </p>
+        )}
+        <p className="font-body text-xs text-muted">
+          The term &lsquo;Etsy&rsquo; is a trademark of Etsy, Inc. This Application uses Etsy&rsquo;s API, but is not
+          endorsed or certified by Etsy.
+        </p>
       </div>
+
+      {reviews.length > 0 && (
+        <div role="tablist" aria-label="Filter reviews" className="flex flex-wrap gap-2">
+          {FILTERS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={filter === option.value}
+              onClick={() => setFilter(option.value)}
+              className={filter === option.value ? buttonClass.primary : buttonClass.ghost}
+            >
+              {option.label} ({counts[option.value]})
+            </button>
+          ))}
+        </div>
+      )}
 
       {reviews.length === 0 ? (
         <div className="border border-dashed border-border px-6 py-12 text-center font-body text-sm text-muted">
           No reviews yet. The homepage reviews section is hidden until one is published.
         </div>
+      ) : visible.length === 0 ? (
+        <div className="border border-dashed border-border px-6 py-12 text-center font-body text-sm text-muted">
+          No {filter} reviews.
+        </div>
       ) : (
         <ul className="flex flex-col divide-y divide-border border border-border">
-          {reviews.map((review, index) => (
+          {visible.map((review) => (
             <li key={review.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start">
-              <MoveButtons
-                index={index}
-                count={reviews.length}
-                label={`review by ${review.authorName}`}
-                disabled={busy}
-                onMove={(from, to) => reorder.run({ orderedIds: moveItem(reviews, from, to).map((entry) => entry.id) })}
-              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-sub text-sm font-bold uppercase tracking-widest text-white">
@@ -102,6 +172,7 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
                   <Stars rating={review.rating} />
                   {review.dateLabel && <span className="font-body text-xs text-muted">{review.dateLabel}</span>}
                   {review.verified && <StatusBadge tone="neutral">Verified</StatusBadge>}
+                  {review.fromEtsy && <StatusBadge tone="info">Etsy import</StatusBadge>}
                   <StatusBadge tone={review.published ? "success" : "warning"}>
                     {review.published ? "Published" : "Hidden"}
                   </StatusBadge>
@@ -117,7 +188,21 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
                 >
                   {review.published ? "Hide" : "Publish"}
                 </button>
-                <button type="button" onClick={() => setDraft({ ...review })} className={buttonClass.ghost}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({
+                      id: review.id,
+                      authorName: review.authorName,
+                      rating: review.rating,
+                      body: review.body,
+                      reviewedAt: reviewDateInputValue(review.reviewedAt) || today(),
+                      verified: review.verified,
+                      published: review.published,
+                    })
+                  }
+                  className={buttonClass.ghost}
+                >
                   <Pencil className="h-3.5 w-3.5" aria-hidden />
                   Edit
                 </button>
@@ -147,11 +232,11 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
                 placeholder="e.g. Matthew S."
               />
               <TextInput
-                label="Date label"
-                value={draft.dateLabel}
-                onChange={(dateLabel) => setDraft({ ...draft, dateLabel })}
-                maxLength={40}
-                placeholder="e.g. Dec 2024"
+                label="Review date"
+                type="date"
+                value={draft.reviewedAt}
+                onChange={(reviewedAt) => setDraft({ ...draft, reviewedAt })}
+                hint="Shown as month and year. Newest reviews show first."
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -187,7 +272,7 @@ export function ReviewsManager({ reviews }: { reviews: AdminReview[] }) {
                 Cancel
               </button>
               <button type="button" onClick={() => save.run(draft)} disabled={save.pending} className={buttonClass.primary}>
-                Save and publish
+                Save
               </button>
             </div>
           </div>

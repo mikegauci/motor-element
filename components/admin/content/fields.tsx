@@ -50,7 +50,7 @@ export function TextInput({
   hint?: ReactNode;
   rows?: number;
   placeholder?: string;
-  type?: "text" | "datetime-local";
+  type?: "text" | "date" | "datetime-local";
 }) {
   const id = useId();
   return (

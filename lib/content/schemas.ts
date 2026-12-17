@@ -188,7 +188,7 @@ export const reviewSchema = z.object({
   authorName: text(80),
   rating: z.coerce.number().int().min(1).max(5),
   body: text(1000),
-  dateLabel: optionalText(40),
+  reviewedAt: z.iso.date("Pick a date"),
   verified: z.boolean(),
   published: z.boolean(),
 });

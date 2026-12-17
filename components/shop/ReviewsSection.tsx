@@ -48,7 +48,7 @@ export async function ReviewsSection() {
   return (
     <SectionWrapper bg="obsidian">
       <Container>
-        <SectionHeading eyebrow="VERIFIED REVIEWS" title="WHAT THE COMMUNITY SAYS" />
+        <SectionHeading eyebrow="CUSTOMER REVIEWS" title="WHAT THE COMMUNITY SAYS" />
       </Container>
 
       <div className="overflow-hidden pl-6 motion-reduce:overflow-x-auto">

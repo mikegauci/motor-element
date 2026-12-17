@@ -1117,10 +1117,12 @@ export type Database = {
           body: string
           created_at: string
           date_label: string
+          etsy_review_id: string | null
           id: string
           position: number
           published: boolean
           rating: number
+          reviewed_at: string | null
           updated_at: string
           verified: boolean
         }
@@ -1129,10 +1131,12 @@ export type Database = {
           body: string
           created_at?: string
           date_label?: string
+          etsy_review_id?: string | null
           id?: string
           position?: number
           published?: boolean
           rating: number
+          reviewed_at?: string | null
           updated_at?: string
           verified?: boolean
         }
@@ -1141,10 +1145,12 @@ export type Database = {
           body?: string
           created_at?: string
           date_label?: string
+          etsy_review_id?: string | null
           id?: string
           position?: number
           published?: boolean
           rating?: number
+          reviewed_at?: string | null
           updated_at?: string
           verified?: boolean
         }
