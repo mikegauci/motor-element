@@ -6,9 +6,11 @@ import type { CartItem } from "@/hooks/useCart";
 import { getBlankMockupImage } from "@/components/shop/customizer/constants";
 import { buildMockupThumbnail } from "@/components/shop/customizer/helpers";
 import { LoaderCircle, X, ZoomIn } from "lucide-react";
+import { EditTrigger, type CartEditAction } from "@/components/shared/cartEdit";
 
-export function CartPreview({ src, title, blank, failed, badge, item }: {
+export function CartPreview({ src, title, blank, failed, badge, item, edit }: {
   item?: CartItem;
+  edit?: CartEditAction | null;
   src: string | null;
   title: string;
   blank?: string | null;
@@ -43,28 +45,50 @@ export function CartPreview({ src, title, blank, failed, badge, item }: {
       setLarge(undefined);
     };
   }, [upgrade, item, src]);
+  function openPreview() {
+    dialog.current?.showModal();
+    if (item && (thumbnail.current?.naturalWidth ?? 0) <= 400) setUpgrade(true);
+  }
+  const picture = (
+    <>
+      {image && <Image ref={thumbnail} src={image} alt={title} fill unoptimized sizes="96px" className="object-cover" />}
+      {badge && (
+        <span className="absolute left-0 top-0 bg-ignition px-1.5 py-0.5 font-sub text-[9px] font-bold uppercase tracking-widest text-white">
+          {badge}
+        </span>
+      )}
+    </>
+  );
+  const status = src ? <ZoomIn size={13} /> : failed ? <X size={13} /> : <LoaderCircle aria-label="Loading artwork" className="animate-spin" size={14} />;
   return (
     <>
-      <button
-        type="button"
-        aria-label={`Enlarge ${title} preview`}
-        className="group relative block h-full w-full cursor-zoom-in disabled:cursor-default"
-        disabled={!src}
-        onClick={() => {
-          dialog.current?.showModal();
-          if (item && (thumbnail.current?.naturalWidth ?? 0) <= 400) setUpgrade(true);
-        }}
-      >
-        {image && <Image ref={thumbnail} src={image} alt={title} fill unoptimized sizes="96px" className="object-cover" />}
-        {badge && (
-          <span className="absolute left-0 top-0 bg-ignition px-1.5 py-0.5 font-sub text-[9px] font-bold uppercase tracking-widest text-white">
-            {badge}
-          </span>
-        )}
-        <span className="absolute bottom-1 right-1 rounded-full bg-black/70 p-1 text-white">
-          {src ? <ZoomIn size={13} /> : failed ? <X size={13} /> : <LoaderCircle aria-label="Loading artwork" className="animate-spin" size={14} />}
-        </span>
-      </button>
+      {edit ? (
+        <div className="relative h-full w-full">
+          <EditTrigger action={edit} className="relative block h-full w-full">
+            {picture}
+          </EditTrigger>
+          <button
+            type="button"
+            aria-label={`Enlarge ${title} preview`}
+            disabled={!src}
+            onClick={openPreview}
+            className="absolute bottom-0 right-0 flex h-8 w-8 cursor-zoom-in items-end justify-end p-1 disabled:cursor-default"
+          >
+            <span className="rounded-full bg-black/70 p-1 text-white">{status}</span>
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Enlarge ${title} preview`}
+          className="group relative block h-full w-full cursor-zoom-in disabled:cursor-default"
+          disabled={!src}
+          onClick={openPreview}
+        >
+          {picture}
+          <span className="absolute bottom-1 right-1 rounded-full bg-black/70 p-1 text-white">{status}</span>
+        </button>
+      )}
       <dialog
         ref={dialog}
         aria-label={`${title} preview`}

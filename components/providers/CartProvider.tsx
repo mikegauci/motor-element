@@ -1,18 +1,27 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { CartContext, type CartItem } from "@/hooks/useCart";
 import { downloadArtworkFeeCents } from "@/lib/shop/downloadArtwork";
 import { designerAddonsFeeCents } from "@/lib/shop/designerAddons";
-import { cartItemKey, effectiveUnitPrice } from "@/lib/shop/upsells";
+import { cartItemKey, cartLineKey, designRef, effectiveUnitPrice } from "@/lib/shop/upsells";
+import { editableRef, forgetDesignsExcept } from "@/components/shop/customizer/designHandoff";
 
 const STORAGE_KEY = "motorelement-cart";
+
+function newLineId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function loadCart(): CartItem[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item: CartItem) => (item.lineId ? item : { ...item, lineId: newLineId() }));
   } catch {
     return [];
   }
@@ -30,6 +39,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   useEffect(() => {
     setItems(loadCart());
@@ -37,16 +48,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (loaded) saveCart(items);
+    if (!loaded) return;
+    saveCart(items);
+    const refs = new Set<string>();
+    for (const item of items) {
+      const ref = editableRef(item);
+      if (ref) refs.add(ref);
+      if (item.bundleSourceRef) refs.add(item.bundleSourceRef);
+    }
+    forgetDesignsExcept(refs);
   }, [items, loaded]);
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
-  const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
+  const addItem = useCallback((item: Omit<CartItem, "quantity">, options?: { newLine?: boolean }) => {
     setItems((prev) => {
       const key = cartItemKey(item);
-      const idx = prev.findIndex((i) => cartItemKey(i) === key);
+      const idx = options?.newLine ? -1 : prev.findIndex((i) => cartItemKey(i) === key);
       if (idx >= 0) {
         const updated = [...prev];
         const existing = updated[idx];
@@ -83,12 +102,38 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         };
         return updated;
       }
-      return [...prev, { ...item, quantity: 1 }];
+      return [...prev, { ...item, lineId: newLineId(), quantity: 1 }];
     });
   }, []);
 
+  const replaceItem = useCallback(
+    (
+      lineId: string,
+      item: Omit<CartItem, "quantity">,
+      options?: { repointBundlesFrom?: string | null },
+    ) => {
+      if (!itemsRef.current.some((i) => i.lineId === lineId)) return false;
+      setItems((prev) => {
+        const original = prev.find((i) => i.lineId === lineId);
+        if (!original) return prev;
+        const replacement: CartItem = { ...item, lineId, quantity: original.quantity };
+        const from = options?.repointBundlesFrom;
+        const to = designRef(replacement);
+        return prev.map((i) => {
+          if (i.lineId === lineId) return replacement;
+          if (from && to && from !== to && i.lineKind === "bundle" && i.bundleSourceRef === from) {
+            return { ...i, bundleSourceRef: to };
+          }
+          return i;
+        });
+      });
+      return true;
+    },
+    []
+  );
+
   const removeItem = useCallback((key: string) => {
-    setItems((prev) => prev.filter((i) => cartItemKey(i) !== key));
+    setItems((prev) => prev.filter((i) => cartLineKey(i) !== key));
   }, []);
 
   const updateQuantity = useCallback(
@@ -98,7 +143,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setItems((prev) =>
-        prev.map((i) => (cartItemKey(i) === key ? { ...i, quantity } : i))
+        prev.map((i) => (cartLineKey(i) === key ? { ...i, quantity } : i))
       );
     },
     [removeItem]
@@ -129,6 +174,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items,
       hydrated: loaded,
       addItem,
+      replaceItem,
       removeItem,
       updateQuantity,
       unitPrice,
@@ -143,6 +189,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items,
       loaded,
       addItem,
+      replaceItem,
       removeItem,
       updateQuantity,
       unitPrice,

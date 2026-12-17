@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CartPreview } from "@/components/shared/CartPreview";
 import { useRouter } from "next/navigation";
-import { Plus, SlidersHorizontal, X } from "lucide-react";
+import { Check, Plus, SlidersHorizontal, X } from "lucide-react";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { getBlankMockupImage } from "@/components/shop/customizer/constants";
 import {
@@ -29,7 +29,7 @@ import {
   trimmedArtwork,
   uploadAsset,
 } from "./upsellArtwork";
-import { BUNDLE_PARAM, hasBundleDesign, startBundleCustomize } from "./bundleDesigns";
+import { BUNDLE_PARAM, hasDesign, startBundleCustomize } from "@/components/shop/customizer/designHandoff";
 
 import {
   bundleColor, bundlePreview, cachedPreview, closestColor, loadCatalog, unique,
@@ -102,6 +102,11 @@ function OfferCard({
   error,
   onAdd,
   onCustomize,
+  addLabel = "Add to cart",
+  busyLabel = "Adding…",
+  secondaryLabel,
+  onSecondary,
+  onCancel,
   children,
 }: {
   title: string;
@@ -115,6 +120,11 @@ function OfferCard({
   error: string | null;
   onAdd: () => void;
   onCustomize?: () => void;
+  addLabel?: string;
+  busyLabel?: string;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+  onCancel?: () => void;
   children: React.ReactNode;
 }) {
   return (
@@ -140,9 +150,20 @@ function OfferCard({
             disabled={busy || !mockupUrl}
             className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap bg-white px-3 py-2 font-sub text-[11px] font-bold uppercase tracking-widest text-void transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Plus size={12} />
-            {busy ? "Adding…" : "Add to cart"}
+            {onSecondary ? <Check size={12} /> : <Plus size={12} />}
+            {busy ? busyLabel : addLabel}
           </button>
+          {onSecondary && secondaryLabel && (
+            <button
+              type="button"
+              onClick={onSecondary}
+              disabled={busy || !mockupUrl}
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap border border-border px-3 py-2 font-sub text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:border-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus size={12} />
+              {secondaryLabel}
+            </button>
+          )}
           {onCustomize && (
             <button
               type="button"
@@ -156,6 +177,16 @@ function OfferCard({
             </button>
           )}
         </div>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="self-start font-sub text-[10px] font-bold uppercase tracking-widest text-muted transition-colors hover:text-white"
+          >
+            Cancel
+          </button>
+        )}
         {failed && <p className="font-body text-xs text-redline">Preview unavailable. Try another option.</p>}
         {error && <p className="font-body text-xs text-redline">{error}</p>}
       </div>
@@ -196,7 +227,7 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
   );
   const [canCustomize, setCanCustomize] = useState(false);
   useEffect(() => {
-    setCanCustomize(!isDesigner && hasBundleDesign(sourceRef));
+    setCanCustomize(!isDesigner && hasDesign(sourceRef));
   }, [isDesigner, sourceRef]);
 
   function customize() {
@@ -293,15 +324,29 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
   );
 }
 
-function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartItem | null }) {
-  const { addItem } = useCart();
+function BrandTeeAddon({
+  offer,
+  anchor,
+  editing,
+  onDone,
+}: {
+  offer: BrandTeeOffer;
+  anchor: CartItem | null;
+  editing?: CartItem;
+  onDone?: () => void;
+}) {
+  const { addItem, replaceItem } = useCart();
   const colorNames = Object.keys(offer.sizesByColor);
-  const [color, setColor] = useState(() => closestColor(colorNames, anchor?.color ?? "Black"));
-  const sizes = offer.sizesByColor[color];
-  const [preferredSize, setSize] = useState(anchor?.size ?? "L");
+  const [color, setColor] = useState(() => closestColor(colorNames, editing?.color ?? anchor?.color ?? "Black"));
+  const sizes = offer.sizesByColor[color] ?? [];
+  const [preferredSize, setSize] = useState(editing?.size ?? anchor?.size ?? "L");
   const size = sizes.includes(preferredSize) ? preferredSize : sizes.includes("L") ? "L" : sizes[0];
-  const [teeDesign, setDesign] = useState(BRAND_TEE_DESIGNS[0]);
-  const [teePosition, setPosition] = useState(BRAND_TEE_POSITIONS[0]);
+  const [teeDesign, setDesign] = useState(
+    editing?.teeDesign && BRAND_TEE_DESIGNS.includes(editing.teeDesign) ? editing.teeDesign : BRAND_TEE_DESIGNS[0]
+  );
+  const [teePosition, setPosition] = useState(
+    editing?.teePosition && BRAND_TEE_POSITIONS.includes(editing.teePosition) ? editing.teePosition : BRAND_TEE_POSITIONS[0]
+  );
   const printUrl = brandTeePrintPath(color, { teeDesign, teePosition });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -311,13 +356,13 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
     [color, printUrl].join("|")
   );
 
-  async function add() {
+  async function add(mode: "add" | "update" | "new" = "add") {
     if (!mockup.blob || !printUrl) return;
     setBusy(true);
     setError(null);
     try {
       const thumbnailUrl = await uploadAsset("thumbnail", mockup.blob);
-      addItem({
+      const item = {
         productId: offer.productId,
         name: BRAND_TEE_NAME,
         type: "t-shirt",
@@ -331,7 +376,10 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
         lineKind: "brand",
         teeDesign,
         teePosition,
-      });
+      } satisfies Omit<CartItem, "quantity">;
+      const replaced = mode === "update" && !!editing?.lineId && replaceItem(editing.lineId, item);
+      if (!replaced) addItem(item, mode === "new" ? { newLine: true } : undefined);
+      onDone?.();
     } catch (err) {
       console.error("[upsell] brand tee add failed", err);
       setError("Could not add the tee. Please try again.");
@@ -351,7 +399,16 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
       badge={`-${BRAND_TEE_DISCOUNT_PERCENT}%`}
       busy={busy}
       error={error}
-      onAdd={add}
+      onAdd={() => add(editing ? "update" : "add")}
+      {...(editing
+        ? {
+            addLabel: "Update",
+            busyLabel: "Saving…",
+            secondaryLabel: "Add as new",
+            onSecondary: () => add("new"),
+            onCancel: onDone,
+          }
+        : {})}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <OptionSelect label="Motor Element tee design" value={teeDesign} options={BRAND_TEE_DESIGNS} onChange={setDesign} />
@@ -363,6 +420,30 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
       </div>
     </OfferCard>
   );
+}
+
+export function BrandTeeEditor({ item, onDone }: { item: CartItem; onDone: () => void }) {
+  const [offer, setOffer] = useState<BrandTeeOffer | null | undefined>(undefined);
+  useEffect(() => {
+    let active = true;
+    loadCatalog().then((data) => {
+      if (active) setOffer(data.brandTee);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (offer === undefined) {
+    return <p className="font-body text-xs text-muted">Loading options…</p>;
+  }
+  if (!offer || !offer.sizesByColor[item.color]) {
+    return (
+      <p className="font-body text-xs text-muted">
+        This tee can&apos;t be changed right now. Remove it and add it again from the offer below.
+      </p>
+    );
+  }
+  return <BrandTeeAddon offer={offer} anchor={null} editing={item} onDone={onDone} />;
 }
 
 export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page" }) {
