@@ -54,13 +54,18 @@ function errorFor(status: number, detail: string): EtsyApiError {
   return new EtsyApiError("unavailable", `Etsy API ${status}. ${detail}`.trim(), status);
 }
 
-export async function etsyFetch<T>(path: string, query: Record<string, string | number | undefined> = {}): Promise<T> {
+export async function etsyFetch<T>(
+  path: string,
+  query: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal
+): Promise<T> {
   const url = new URL(`${BASE_URL}${path}`);
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined) url.searchParams.set(name, String(value));
   }
   const response = await fetch(url, {
     cache: "no-store",
+    signal,
     headers: { "x-api-key": apiKeyHeader(), Accept: "application/json" },
   });
   if (!response.ok) {
