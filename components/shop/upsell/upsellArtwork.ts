@@ -3,7 +3,10 @@ import {
   buildPrintAreaPng,
   loadImageElement,
 } from '@/components/shop/customizer/helpers'
-import { getBlankMockupImage } from '@/components/shop/customizer/constants'
+import { getBlankMockupImage, getMockupPrintZone } from '@/components/shop/customizer/constants'
+import type { Placement } from '@/components/shop/customizer/placement'
+import { fitPlacementToContent } from '@/components/shop/customizer/wallArtFit'
+import { isWallArt } from '@/lib/shop/wallArt'
 import { directUpload } from '@/lib/uploads/directUpload'
 
 const CENTERED = { xPct: 0.5, yPct: 0.5, scale: 1 }
@@ -70,19 +73,44 @@ function blankFor(productType: string, color: string, size: string) {
   return getBlankMockupImage(productType, color, 'front', size)
 }
 
+export async function artworkPlacement(
+  productType: string,
+  color: string,
+  size: string,
+  artworkSrc: string,
+): Promise<Placement> {
+  if (!isWallArt(productType)) return CENTERED
+  const blank = blankFor(productType, color, size)
+  if (!blank) return CENTERED
+  const base = await loadImageElement(blank)
+  const fitted = await fitPlacementToContent(
+    artworkSrc,
+    getMockupPrintZone(productType, 'front', size),
+    base.naturalWidth || 1,
+    base.naturalHeight || 1,
+  )
+  return fitted ?? CENTERED
+}
+
 export async function renderMockup(
   productType: string,
   color: string,
   size: string,
   artworkSrc: string,
+  placement: Placement = CENTERED,
 ): Promise<Blob> {
   const blank = blankFor(productType, color, size)
   if (!blank) throw new Error(`No mockup for ${productType}`)
-  return buildMockupThumbnail(blank, artworkSrc, CENTERED, productType, 'front', null, size)
+  return buildMockupThumbnail(blank, artworkSrc, placement, productType, 'front', null, size)
 }
 
-export function renderPrintFile(productType: string, size: string, artworkSrc: string): Promise<Blob> {
-  return buildPrintAreaPng(artworkSrc, CENTERED, productType, 'front', null, null, size)
+export function renderPrintFile(
+  productType: string,
+  size: string,
+  artworkSrc: string,
+  placement: Placement,
+): Promise<Blob> {
+  return buildPrintAreaPng(artworkSrc, placement, productType, 'front', null, null, size)
 }
 
 export async function uploadAsset(kind: 'print' | 'thumbnail', blob: Blob): Promise<string> {

@@ -36,6 +36,12 @@ import {
 } from "@/lib/shop/designerAddons";
 import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
+import { BUNDLE_DISCOUNT_PERCENT, bundleUnitPrice, designRef } from "@/lib/shop/upsells";
+import {
+  readBundleHandoff,
+  rememberBundleDesign,
+  type BundleHandoff,
+} from "./upsell/bundleDesigns";
 import {
   OPPOSITE_SIDE_PRICE_CENTS,
   designerOppositeSide,
@@ -87,7 +93,7 @@ export default function ProductPage({
   children?: React.ReactNode;
   renderActions?: (context: ProductActionContext) => React.ReactNode;
 }) {
-  const { addItem, openCart } = useCart();
+  const { addItem, openCart, items: cartItems } = useCart();
   const {
     setTshirtBaseImage, tshirtBaseImage, artworkUrl, compositeDataUrl,
     artworkOnlyDataUrl, textOnlyDataUrl, cornersOnlyDataUrl,
@@ -199,6 +205,14 @@ export default function ProductPage({
         : savedDesignPhase === "invalid"
           ? "We couldn't find that saved design. Start a new design below."
           : null;
+  const [bundleHandoff, setBundleHandoff] = useState<BundleHandoff | null>(null);
+  useEffect(() => {
+    if (isStudio) return;
+    const handoff = readBundleHandoff(product.slug);
+    if (!handoff) return;
+    setBundleHandoff(handoff);
+    selectOptionsByTitle([handoff.color, handoff.size]);
+  }, [isStudio, product.slug, selectOptionsByTitle]);
   const displayPrice = selectedVariant?.price ?? product.basePrice;
   const hasGeneratedImage = Boolean(artworkUrl);
   const generationRunning = generationStatus === "running";
@@ -236,7 +250,14 @@ export default function ProductPage({
         ? otherSide(artworkSide)
         : null;
   const oppositeSideCents = oppositeSide ? OPPOSITE_SIDE_PRICE_CENTS : 0;
-  const ctaPrice = formatPrice(displayPrice + oppositeSideCents + addonCents);
+  const bundleSourceRef = bundleHandoff && !isDesignerMode ? bundleHandoff.ref : null;
+  const bundleApplies =
+    !!bundleSourceRef &&
+    cartItems.some((item) => item.type !== product.type && designRef(item) === bundleSourceRef);
+  const itemPrice = bundleApplies
+    ? bundleUnitPrice(displayPrice + oppositeSideCents)
+    : displayPrice + oppositeSideCents;
+  const ctaPrice = formatPrice(itemPrice + addonCents);
   const steps = productStepStatus({
     hasVariant: !!selectedVariant,
     hasPhoto: !!customerPhotoDataUrl,
@@ -657,7 +678,9 @@ export default function ProductPage({
         : {}),
       ...(customersCornerOptIn ? { customersCornerOptIn: true, ...cornerAssets } : {}),
       ...(carGenerationId ? { generatedCarImageId: carGenerationId } : {}),
+      ...(bundleSourceRef ? { lineKind: "bundle" as const, bundleSourceRef } : {}),
     });
+    if (persistedArtworkUrl && !bundleSourceRef) rememberBundleDesign(persistedArtworkUrl);
     setAdded(true);
     openCart();
     setTimeout(() => setAdded(false), 2000);
@@ -850,9 +873,14 @@ export default function ProductPage({
           <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-heading text-4xl text-white">
               {selectedVariant
-                ? formatPrice(displayPrice + oppositeSideCents)
+                ? formatPrice(itemPrice)
                 : `From ${formatPrice(fromPrice)}`}
             </span>
+            {selectedVariant && bundleApplies && (
+              <span className="font-mono text-base text-muted line-through">
+                {formatPrice(displayPrice + oppositeSideCents)}
+              </span>
+            )}
             {selectedVariant && oppositeSide && (
               <span className="font-sub text-xs font-bold uppercase tracking-widest text-ignition">
                 Includes {oppositeSideLabel(oppositeSide)}
@@ -1054,6 +1082,13 @@ export default function ProductPage({
             </div>
           ) : (
             <>
+              {bundleSourceRef && (
+                <p role="status" className="mt-6 border border-border bg-obsidian px-4 py-3 text-sm text-muted">
+                  {bundleApplies
+                    ? `Your design is loaded. Change anything you like: it stays ${BUNDLE_DISCOUNT_PERCENT}% off while the original is in your cart.`
+                    : `Your design is loaded. The ${BUNDLE_DISCOUNT_PERCENT}% bundle price needs the original item in your cart.`}
+                </p>
+              )}
               {savedDesignNotice && (
                 <p role="status" className="mt-6 border border-border bg-obsidian px-4 py-3 text-sm text-muted">
                   {savedDesignNotice}
