@@ -12,7 +12,8 @@ import { PRIMARY_BUILD_SLUG } from "@/components/shop/homeCta";
 import { getGalleryBuilds } from "@/lib/shop/galleryBuilds";
 import { HomeProducts } from "@/components/shop/HomeProducts";
 import { getActiveProducts } from "@/lib/supabase/queries/products";
-import { siteUrl } from "@/lib/email/layout";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { organizationJsonLd, serializeJsonLd, websiteJsonLd } from "@/lib/seo/structuredData";
 import { getStorefrontDrops } from "@/lib/supabase/queries/drops";
 import LimitedDropsGrid from "@/components/shop/drops/LimitedDropsGrid";
 
@@ -21,24 +22,17 @@ const HOME_DESCRIPTION =
   "Turn your car photo into a custom T-shirt, hoodie, mug, poster or canvas print. Preview your artwork or design a personalised gift for a car enthusiast.";
 
 export function generateMetadata(): Metadata {
-  return {
-    title: { absolute: HOME_TITLE },
+  return pageMetadata({
+    title: HOME_TITLE,
     description: HOME_DESCRIPTION,
-    alternates: { canonical: `${siteUrl()}/` },
-    openGraph: {
-      title: HOME_TITLE,
-      description: HOME_DESCRIPTION,
-      url: `${siteUrl()}/`,
-      siteName: "Motor Element",
-      type: "website",
-      images: [{ url: `${siteUrl()}/images/gallery/t-shirt/lifestyle-nsx.jpg`, width: 1024, height: 1024 }],
+    path: "/",
+    image: {
+      url: "/images/gallery/t-shirt/lifestyle-nsx.jpg",
+      width: 1024,
+      height: 1024,
+      alt: "T-shirt printed with a custom illustration of a Honda NSX",
     },
-    twitter: {
-      card: "summary_large_image",
-      title: HOME_TITLE,
-      description: HOME_DESCRIPTION,
-    },
-  };
+  });
 }
 
 export default async function HomePage() {
@@ -48,25 +42,9 @@ export default async function HomePage() {
     getStorefrontDrops(),
   ]);
 
-  const url = siteUrl();
   const schema = {
     "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${url}/#organization`,
-        name: "Motor Element",
-        url,
-        logo: `${url}/motor-element.png`,
-        foundingDate: "2018",
-      },
-      {
-        "@type": "WebSite",
-        name: "Motor Element",
-        url,
-        publisher: { "@id": `${url}/#organization` },
-      },
-    ],
+    "@graph": [organizationJsonLd(), websiteJsonLd()],
   };
 
   const tee = products?.find((product) => product.slug === PRIMARY_BUILD_SLUG);
@@ -75,7 +53,7 @@ export default async function HomePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
       />
       <HeroSection />
       <HowItWorksSection />

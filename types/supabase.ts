@@ -208,6 +208,27 @@ export type Database = {
         }
         Relationships: []
       }
+      etsy_listing_ratings: {
+        Row: {
+          listing_id: string
+          rating_count: number
+          rating_sum: number
+          refreshed_at: string
+        }
+        Insert: {
+          listing_id: string
+          rating_count: number
+          rating_sum: number
+          refreshed_at?: string
+        }
+        Update: {
+          listing_id?: string
+          rating_count?: number
+          rating_sum?: number
+          refreshed_at?: string
+        }
+        Relationships: []
+      }
       first_order_signups: {
         Row: {
           attempts: number
@@ -985,6 +1006,7 @@ export type Database = {
           id: string
           name: string
           printify_blueprint_id: string
+          etsy_listing_ids: string[]
           printify_synced_at: string | null
           slug: string
           sort_order: number
@@ -1000,6 +1022,7 @@ export type Database = {
           id?: string
           name: string
           printify_blueprint_id: string
+          etsy_listing_ids?: string[]
           printify_synced_at?: string | null
           slug: string
           sort_order?: number
@@ -1015,6 +1038,7 @@ export type Database = {
           id?: string
           name?: string
           printify_blueprint_id?: string
+          etsy_listing_ids?: string[]
           printify_synced_at?: string | null
           slug?: string
           sort_order?: number
@@ -1120,6 +1144,7 @@ export type Database = {
           body: string
           created_at: string
           date_label: string
+          etsy_listing_id: string | null
           etsy_review_id: string | null
           id: string
           incentivised: boolean
@@ -1143,6 +1168,7 @@ export type Database = {
           body: string
           created_at?: string
           date_label?: string
+          etsy_listing_id?: string | null
           etsy_review_id?: string | null
           id?: string
           incentivised?: boolean
@@ -1166,6 +1192,7 @@ export type Database = {
           body?: string
           created_at?: string
           date_label?: string
+          etsy_listing_id?: string | null
           etsy_review_id?: string | null
           id?: string
           incentivised?: boolean

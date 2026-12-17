@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { Container } from "@/components/ui/Container";
@@ -6,11 +7,12 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { ContactForm } from "@/components/shop/contact/ContactForm";
 import { SOCIAL_LINKS, SUPPORT_EMAIL } from "@/lib/shop/siteInfo";
 
-export const metadata: Metadata = {
-  title: "Contact | Motor Element",
+export const metadata: Metadata = pageMetadata({
+  title: "Contact Us | Motor Element",
   description:
-    "Questions about your custom car tee, an order or a design? Send Motor Element a message.",
-};
+    "Questions about your custom car tee, an order or a design? Send Motor Element a message and we'll get back to you.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
@@ -64,6 +66,7 @@ export default function ContactPage() {
                 <div className="mt-2 flex gap-4 text-sm">
                   <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" className="text-white/80 transition-colors hover:text-white">Instagram</a>
                   <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" className="text-white/80 transition-colors hover:text-white">Facebook</a>
+                  <a href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" className="text-white/80 transition-colors hover:text-white">TikTok</a>
                 </div>
               </div>
             </div>

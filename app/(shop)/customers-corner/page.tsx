@@ -6,7 +6,7 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { PRIMARY_BUILD_HREF, PRIMARY_BUILD_LABEL, primaryCtaClass } from "@/components/shop/homeCta";
 import { getPublicCornerBuilds } from "@/lib/supabase/queries/customersCorner";
 import { STATIC_GALLERY_BUILDS } from "@/lib/shop/galleryBuilds";
-import { siteUrl } from "@/lib/email/layout";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 const TITLE = "Customer's Corner: Custom Car Artworks | Motor Element";
 const DESCRIPTION =
@@ -14,12 +14,17 @@ const DESCRIPTION =
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: { absolute: TITLE },
+export const metadata: Metadata = pageMetadata({
+  title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: `${siteUrl()}/customers-corner` },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${siteUrl()}/customers-corner` },
-};
+  path: "/customers-corner",
+  image: {
+    url: "/images/gallery/builds/mr2-after-1.jpg",
+    width: 868,
+    height: 650,
+    alt: "Customer artwork of a Toyota MR2 with a retro neon skyline",
+  },
+});
 
 const STEPS = [
   {

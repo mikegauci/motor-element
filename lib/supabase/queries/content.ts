@@ -3,7 +3,7 @@ import { DEFAULT_CONTENT } from "@/lib/content/defaults";
 import { SITE_CONTENT_BUCKET } from "@/lib/content/images";
 import { CONTENT_SCHEMAS, type ContentData, type ContentKey } from "@/lib/content/schemas";
 import { reviewDateLabel } from "@/lib/content/reviewDate";
-import type { ImportableReview } from "@/lib/etsy/reviews";
+import type { EtsyListingRating, ImportableReview } from "@/lib/etsy/reviews";
 import type { Json } from "@/types/supabase";
 import type { QueryResult } from "./types";
 import { requireServiceClient } from "@/lib/supabase/storage";
@@ -360,6 +360,7 @@ export async function insertEtsyReviews(
         date_label: review.dateLabel,
         reviewed_at: review.reviewedAt,
         etsy_review_id: review.etsyReviewId,
+        etsy_listing_id: review.etsyListingId,
         verified: false,
         published: false,
       })),
@@ -368,6 +369,24 @@ export async function insertEtsyReviews(
     .select("id");
   if (error) return { data: null, error: error.message };
   return { data: data?.length ?? 0, error: null };
+}
+
+export async function saveEtsyListingRatings(ratings: EtsyListingRating[]): Promise<QueryResult<number>> {
+  if (ratings.length === 0) return { data: 0, error: null };
+  const refreshedAt = new Date().toISOString();
+  const { error } = await requireServiceClient()
+    .from("etsy_listing_ratings")
+    .upsert(
+      ratings.map((rating) => ({
+        listing_id: rating.listingId,
+        rating_count: rating.ratingCount,
+        rating_sum: rating.ratingSum,
+        refreshed_at: refreshedAt,
+      })),
+      { onConflict: "listing_id" }
+    );
+  if (error) return { data: null, error: error.message };
+  return { data: ratings.length, error: null };
 }
 
 export async function nameDefaultEtsyReviews(

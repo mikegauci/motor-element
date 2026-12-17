@@ -5,16 +5,34 @@ import { getActiveProducts, getProductBySlug } from "@/lib/supabase/queries/prod
 import { getDropProductIds, getStorefrontDrop } from "@/lib/supabase/queries/drops";
 import { getStorefrontImages, getStorefrontVariants } from "@/lib/supabase/queries/catalog";
 import { buildProductOptions } from "@/lib/products/options";
-import { productMetaDescription, PRODUCT_RATING } from "@/lib/shop/productContent";
+import { productMetaDescription } from "@/lib/shop/productContent";
 import { examples } from "@/lib/shop/catalogExamples";
-import { siteUrl } from "@/lib/email/layout";
+import { dropPhase } from "@/lib/drops/phase";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { getProductReviewSummary, type ProductReviewSummary } from "@/lib/seo/productReviews";
+import {
+  dollars,
+  GOOGLE_PRODUCT_CATEGORY,
+  productImageUrls,
+  productPageUrl,
+  productVariants,
+} from "@/lib/seo/productData";
+import {
+  breadcrumbJsonLd,
+  offerPolicyNodes,
+  offerPolicyRefs,
+  organizationId,
+  serializeJsonLd,
+  SITE_NAME,
+} from "@/lib/seo/structuredData";
 import ProductPage from "@/components/shop/ProductPage";
 import ProductCustomizer from "@/components/shop/customizer/ProductCustomizer";
 import ProductInfoAccordion from "@/components/shop/product/ProductInfoAccordion";
 import ShopTheRest from "@/components/shop/product/ShopTheRest";
 import { ReviewsSection } from "@/components/shop/ReviewsSection";
+import { getPublishedReviews } from "@/lib/content/queries";
 import { CustomizerProvider } from "@/components/shop/customizer/CustomizerContext";
-import type { Product } from "@/types/product";
+import type { Product, ProductImage } from "@/types/product";
 import type { ProductOptions } from "@/types/productOptions";
 
 export const revalidate = 3600;
@@ -23,77 +41,129 @@ export function generateStaticParams() {
   return [];
 }
 
-function productImage(product: Product, gallery: string[]) {
-  const src = gallery[0] ?? product.thumbnailUrl;
-  if (!src) return undefined;
-  return src.startsWith("http") ? src : `${siteUrl()}${src}`;
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: { slug: string };
 }): Promise<Metadata> {
   const { data: product } = await getProductBySlug(params.slug);
-  if (!product) return { title: "Product not found | Motor Element" };
+  if (!product) return { title: "Product not found | Motor Element", robots: { index: false } };
 
   const title = Object.hasOwn(examples, product.slug)
     ? `${product.name} from Your Photo | Motor Element`
     : `${product.name} | Custom Car Illustration | Motor Element`;
   const description = productMetaDescription(product.name);
   const { data: images } = await getStorefrontImages(product.id);
-  const image = productImage(product, (images ?? []).map((i) => i.url));
-  return {
+  const image = productImageUrls(product, images ?? [])[0];
+  return pageMetadata({
     title,
     description,
-    alternates: { canonical: `${siteUrl()}/product/${product.slug}` },
-    openGraph: {
-      title,
-      description,
-      type: "website",
-      url: `${siteUrl()}/product/${product.slug}`,
-      ...(image ? { images: [{ url: image }] } : {}),
-    },
-  };
+    path: `/product/${product.slug}`,
+    ...(image ? { image: { url: image, alt: product.name } } : {}),
+  });
 }
 
 function productJsonLd(
   product: Product,
   options: ProductOptions | null,
-  gallery: string[]
+  images: ProductImage[],
+  reviews: ProductReviewSummary | null,
+  available: boolean
 ) {
-  const prices = options?.variants.map((v) => v.price) ?? [];
-  const low = prices.length ? Math.min(...prices) : product.basePrice;
-  const high = prices.length ? Math.max(...prices) : product.basePrice;
-  const image = productImage(product, gallery);
+  const url = productPageUrl(product);
+  const description = productMetaDescription(product.name);
+  const brand = { "@type": "Brand", name: SITE_NAME };
+  const variants = productVariants(product, options, images);
+  const gallery = productImageUrls(product, images);
+  const availability = available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+  const offer = (price: number, offerUrl: string) => ({
+    "@type": "Offer",
+    url: offerUrl,
+    price: dollars(price),
+    priceCurrency: "USD",
+    availability,
+    itemCondition: "https://schema.org/NewCondition",
+    seller: { "@id": organizationId() },
+    ...offerPolicyRefs(product.type),
+  });
+  const rating = reviews
+    ? {
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: reviews.ratingValue,
+          ratingCount: reviews.ratingCount,
+          bestRating: 5,
+          worstRating: 1,
+        },
+        review: reviews.reviews.map((review) => ({
+          "@type": "Review",
+          author: { "@type": "Person", name: review.authorName },
+          datePublished: review.publishedAt,
+          reviewBody: review.body,
+          reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5, worstRating: 1 },
+        })),
+      }
+    : {};
+  const category = GOOGLE_PRODUCT_CATEGORY[product.type].path;
+  const hasColors = variants.some((variant) => variant.color);
+  const hasSizes = variants.some((variant) => variant.size);
+  const main =
+    variants.length > 1
+      ? {
+          "@type": "ProductGroup",
+          "@id": `${url}#product`,
+          name: product.name,
+          description,
+          url,
+          brand,
+          category,
+          productGroupID: product.slug,
+          image: gallery,
+          variesBy: [
+            ...(hasColors ? ["https://schema.org/color"] : []),
+            ...(hasSizes ? ["https://schema.org/size"] : []),
+          ],
+          ...rating,
+          hasVariant: variants.map((variant) => ({
+            "@type": "Product",
+            sku: variant.sku,
+            name: `${product.name} (${variant.title})`,
+            description,
+            ...(variant.image ? { image: variant.image } : {}),
+            ...(variant.color ? { color: variant.color } : {}),
+            ...(variant.size ? { size: variant.size } : {}),
+            offers: offer(variant.price, variant.url),
+          })),
+        }
+      : {
+          "@type": "Product",
+          "@id": `${url}#product`,
+          name: product.name,
+          description,
+          url,
+          sku: variants[0]?.sku ?? product.slug,
+          brand,
+          category,
+          image: gallery,
+          ...rating,
+          offers: offer(variants[0]?.price ?? product.basePrice, url),
+        };
   return {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: productMetaDescription(product.name),
-    sku: product.slug,
-    brand: { "@type": "Brand", name: "Motor Element" },
-    ...(image ? { image: [image] } : {}),
-    offers: {
-      "@type": "AggregateOffer",
-      priceCurrency: "USD",
-      lowPrice: (low / 100).toFixed(2),
-      highPrice: (high / 100).toFixed(2),
-      offerCount: Math.max(prices.length, 1),
-      availability: "https://schema.org/InStock",
-      url: `${siteUrl()}/product/${product.slug}`,
-    },
-    ...(PRODUCT_RATING
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: PRODUCT_RATING.value,
-            reviewCount: PRODUCT_RATING.count,
-          },
-        }
-      : {}),
+    "@graph": [
+      main,
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Shop", path: "/products" },
+        { name: product.name, path: `/product/${product.slug}` },
+      ]),
+      ...offerPolicyNodes(product.type),
+    ],
   };
 }
+
+const REVIEWS_ANCHOR = "reviews";
+const MIN_PRODUCT_REVIEWS = 3;
 
 export default async function ProductDetailPage({
   params,
@@ -109,13 +179,24 @@ export default async function ProductDetailPage({
     { data: drop, error: dropError },
     { data: activeProducts },
     { data: dropIds },
+    reviewSummary,
+    publishedReviews,
   ] = await Promise.all([
     getStorefrontVariants(product.id),
     getStorefrontImages(product.id),
     getStorefrontDrop(product.id),
     getActiveProducts(),
     getDropProductIds(),
+    getProductReviewSummary(product.id, product.etsyListingIds ?? []),
+    getPublishedReviews(),
   ]);
+  const productReviewIds = new Set(reviewSummary?.reviewIds ?? []);
+  const productReviews = publishedReviews.filter((review) => productReviewIds.has(review.id));
+  const pageReviews =
+    productReviews.length >= MIN_PRODUCT_REVIEWS
+      ? productReviews
+      : [...productReviews, ...publishedReviews.filter((review) => !productReviewIds.has(review.id))];
+  const hasPublishedReviews = pageReviews.length > 0;
   if (!variants || !images || dropError) noStore();
   const options = buildProductOptions(product, variants ?? []);
   const gallery = (images ?? []).map((image) => image.url);
@@ -132,15 +213,42 @@ export default async function ProductDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd(product, options, gallery)).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd(
+            productJsonLd(
+              product,
+              options,
+              images ?? [],
+              reviewSummary,
+              !!options && (!drop || dropPhase(drop, Date.now()) === "live")
+            )
+          ),
         }}
       />
       <div className="min-h-screen bg-void pb-24 lg:pb-0">
-        <ProductPage product={product} options={options} galleryImages={gallery} drop={drop}>
+        <ProductPage
+          product={product}
+          options={options}
+          galleryImages={gallery}
+          drop={drop}
+          rating={
+            reviewSummary
+              ? { value: reviewSummary.ratingValue, count: reviewSummary.ratingCount }
+              : null
+          }
+          reviewsHref={hasPublishedReviews ? `#${REVIEWS_ANCHOR}` : undefined}
+        >
           <ProductCustomizer />
         </ProductPage>
         <ProductInfoAccordion type={product.type} />
-        <ReviewsSection />
+        <ReviewsSection
+          id={REVIEWS_ANCHOR}
+          reviews={pageReviews}
+          rating={
+            reviewSummary
+              ? { ratingValue: reviewSummary.ratingValue, ratingCount: reviewSummary.ratingCount }
+              : undefined
+          }
+        />
         <ShopTheRest products={otherProducts} />
       </div>
     </CustomizerProvider>

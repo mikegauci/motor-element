@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { SectionWrapper } from "./SectionWrapper";
 import { SectionHeading } from "./SectionHeading";
 import { getPublishedReviews, type PublicReview } from "@/lib/content/queries";
+import { getStoreRatingTotal, type RatingTotal } from "@/lib/seo/productReviews";
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -111,20 +112,36 @@ function MarqueeRows({ reviews, rowCount, className }: { reviews: PublicReview[]
   );
 }
 
-function ratingSummary(reviews: PublicReview[]): string {
-  const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
-  return `★ ${average.toFixed(1)} average from ${reviews.length} review${reviews.length === 1 ? "" : "s"}`;
+function ratingSummary(rating: RatingTotal | null, reviews: PublicReview[]): string {
+  const value = rating?.ratingValue ?? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+  const count = rating?.ratingCount ?? reviews.length;
+  const noun = rating ? "rating" : "review";
+  const shown = rating && !Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return `★ ${shown} average from ${count.toLocaleString("en-US")} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-export async function ReviewsSection({ rows = 1 }: { rows?: number }) {
-  const reviews = await getPublishedReviews();
+export async function ReviewsSection({
+  rows = 1,
+  id,
+  reviews: givenReviews,
+  rating: givenRating,
+}: {
+  rows?: number;
+  id?: string;
+  reviews?: PublicReview[];
+  rating?: RatingTotal | null;
+}) {
+  const [reviews, rating] = await Promise.all([
+    givenReviews ?? getPublishedReviews(),
+    givenRating !== undefined ? givenRating : getStoreRatingTotal(),
+  ]);
   if (reviews.length === 0) return null;
   const mobileRows = Math.min(rows, 2);
 
   return (
-    <SectionWrapper bg="obsidian">
+    <SectionWrapper bg="obsidian" id={id}>
       <Container>
-        <SectionHeading eyebrow="CUSTOMER REVIEWS" title="WHAT THE COMMUNITY SAYS" subtitle={ratingSummary(reviews)} />
+        <SectionHeading eyebrow="CUSTOMER REVIEWS" title="WHAT THE COMMUNITY SAYS" subtitle={ratingSummary(rating, reviews)} />
       </Container>
 
       {mobileRows === rows ? (

@@ -1,13 +1,69 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/email/layout";
-import { getActiveProducts } from "@/lib/supabase/queries/products";
+import { storefrontSlug } from "@/lib/shop/productSlugs";
+import { createPublicClient } from "@/lib/supabase/public";
 
 export const revalidate = 3600;
 
+type ChangeFrequency = MetadataRoute.Sitemap[number]["changeFrequency"];
+
+interface StaticPage {
+  path: string;
+  contentKey?: string;
+  changeFrequency: ChangeFrequency;
+  priority: number;
+}
+
+const STATIC_PAGES: StaticPage[] = [
+  { path: "/", changeFrequency: "weekly", priority: 1 },
+  { path: "/products", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/customers-corner", changeFrequency: "weekly", priority: 0.6 },
+  { path: "/about", contentKey: "about", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/faq", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/contact", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/shipping", contentKey: "policy_shipping", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/returns", contentKey: "policy_returns", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/privacy", contentKey: "policy_privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", contentKey: "policy_terms", changeFrequency: "yearly", priority: 0.3 },
+];
+
+function latest(dates: (string | null | undefined)[]): Date | undefined {
+  const times = dates.map((date) => (date ? Date.parse(date) : NaN)).filter(Number.isFinite);
+  return times.length ? new Date(Math.max(...times)) : undefined;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { data, error } = await getActiveProducts();
-  if (error) throw new Error("Could not load products for the sitemap");
-  const paths = ["/", "/products", "/about", "/faq", "/contact", "/shipping", "/returns"];
-  const productPaths = (data ?? []).map(({ slug }) => `/product/${slug}`);
-  return [...paths, ...productPaths].map((path) => ({ url: `${siteUrl()}${path}` }));
+  const supabase = createPublicClient();
+  const [products, content, corner] = await Promise.all([
+    supabase.from("products").select("slug, updated_at").eq("active", true).eq("visibility", "public").order("sort_order"),
+    supabase.from("site_content").select("key, updated_at"),
+    supabase.from("customers_corner_builds").select("reviewed_at").order("reviewed_at", { ascending: false, nullsFirst: false }).limit(1),
+  ]);
+  if (products.error) throw new Error("Could not load products for the sitemap");
+
+  const contentUpdated = new Map((content.data ?? []).map((row) => [row.key, row.updated_at]));
+  const productUpdated = latest((products.data ?? []).map((row) => row.updated_at));
+  const homeUpdated = latest([...Array.from(contentUpdated.values()), productUpdated?.toISOString()]);
+  const lastModifiedFor: Record<string, Date | undefined> = {
+    "/": homeUpdated,
+    "/products": productUpdated,
+    "/customers-corner": latest([corner.data?.[0]?.reviewed_at]),
+  };
+
+  const pages = STATIC_PAGES.map(({ path, contentKey, changeFrequency, priority }) => {
+    const lastModified = contentKey ? latest([contentUpdated.get(contentKey)]) : lastModifiedFor[path];
+    return {
+      url: `${siteUrl()}${path}`,
+      changeFrequency,
+      priority,
+      ...(lastModified ? { lastModified } : {}),
+    };
+  });
+  const productPages = (products.data ?? []).map(({ slug, updated_at }) => ({
+    url: `${siteUrl()}/product/${storefrontSlug(slug)}`,
+    lastModified: new Date(updated_at),
+    changeFrequency: "weekly" as const,
+    priority: 0.9,
+  }));
+  return [...pages, ...productPages];
 }

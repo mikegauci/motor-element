@@ -37,6 +37,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
+import { VARIANT_COLOR_PARAM, VARIANT_SIZE_PARAM, variantParamKey } from "@/lib/shop/variantParams";
 import { BUNDLE_DISCOUNT_PERCENT, bundleUnitPrice, designRef } from "@/lib/shop/upsells";
 import {
   EDIT_PARAM,
@@ -55,6 +56,7 @@ import {
 } from "@/lib/shop/oppositeSide";
 import StepSection from "./product/StepSection";
 import TrustBlock from "./product/TrustBlock";
+import ProductRating, { type ProductRatingSummary } from "./product/ProductRating";
 import StickyCartBar from "./product/StickyCartBar";
 import {
   MOCKUP_ANCHOR_ID,
@@ -91,8 +93,12 @@ export default function ProductPage({
   children,
   renderActions,
   drop = null,
+  rating = null,
+  reviewsHref,
 }: {
   product: Product;
+  rating?: ProductRatingSummary | null;
+  reviewsHref?: string;
   options: ProductOptions | null;
   galleryImages?: string[];
   drop?: ProductDrop | null;
@@ -156,6 +162,17 @@ export default function ProductPage({
   useEffect(() => {
     setProductType(product.type);
   }, [product.type, setProductType]);
+
+  useEffect(() => {
+    if (!options) return;
+    const params = new URLSearchParams(window.location.search);
+    const color = variantParamKey(params.get(VARIANT_COLOR_PARAM));
+    const size = variantParamKey(params.get(VARIANT_SIZE_PARAM));
+    const colorMatch = color ? options.colors.find((option) => variantParamKey(option.title) === color) : undefined;
+    const sizeMatch = size ? options.sizes.find((option) => variantParamKey(option.title) === size) : undefined;
+    if (colorMatch) setSelectedColor(colorMatch.id);
+    if (sizeMatch) setSelectedSize(sizeMatch.id);
+  }, [options]);
 
   useEffect(() => {
     if (!isFrontOnly) return;
@@ -950,6 +967,8 @@ export default function ProductPage({
                 : "Illustration included"}
             </span>
           </p>
+
+          {rating && <ProductRating rating={rating} reviewsHref={reviewsHref} />}
 
           <ul className="mt-4 space-y-1.5">
             {copy.benefits.map((benefit) => (

@@ -29,6 +29,7 @@ import {
   reorderFaqItems,
   reorderHomeFaqs,
   saveContent,
+  saveEtsyListingRatings,
   saveFaqItem,
   saveReview,
   setReviewPublished,
@@ -189,7 +190,9 @@ function plural(count: number, word: string): string {
 
 export const importEtsyReviewsAction = adminAction(z.object({}), async () => {
   try {
-    const { fetched, importable } = await fetchImportableEtsyReviews();
+    const { fetched, importable, ratings } = await fetchImportableEtsyReviews();
+    const { error: ratingsError } = await saveEtsyListingRatings(ratings);
+    if (ratingsError) throw new Error(ratingsError);
     const { names, connected, failed } = await fetchEtsyBuyerNames(importable.map((review) => review.etsyReviewId));
     if (failed > 0) {
       await captureServerError(new Error("Etsy buyer name lookup failed"), "etsy_reviews", {
@@ -212,6 +215,7 @@ export const importEtsyReviewsAction = adminAction(z.object({}), async () => {
     const skipped = fetched - imported;
     const parts = [`Imported ${plural(imported, "new review")} (${skipped} skipped)`];
     if (named > 0) parts.push(`Added names to ${plural(named, "earlier review")}`);
+    parts.push(`Updated star totals from ${plural(ratings.reduce((sum, rating) => sum + rating.ratingCount, 0), "Etsy rating")}`);
     if (photos.attached > 0) parts.push(`Added ${plural(photos.attached, "photo")}`);
     if (photos.failed > 0) parts.push(`${plural(photos.failed, "photo")} could not be copied`);
     if (!connected) parts.push("Connect Etsy in the Studio to add buyer names");

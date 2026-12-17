@@ -179,5 +179,5 @@ export function productCopy(type: ProductType): ProductCopy {
 }
 
 export function productMetaDescription(name: string): string {
-  return `${name} printed with a custom illustration of your own car. Upload a photo, get your illustration in about a minute, choose a background and text, and we print and ship it to you.`;
+  return `${name} with an illustration of your own car. Upload a photo, see your artwork in about a minute, and we print and ship it to you.`;
 }

@@ -76,6 +76,10 @@ The customer journey on a product page ([components/shop/customizer/ProductCusto
 - **Reviews** live in `lib/reviews/` and the `/review` page. Customers review from a signed `?t=` link (`app/api/reviews`), can attach photos (`app/api/reviews/[id]/photo`), and `reviewReward.ts` issues a promotion code as the reward.
 - **Etsy import** is in `lib/etsy/` (`reviews.ts`, `reviewPhotos.ts`, `orders.ts`) with the admin routes in `app/api/admin/etsy/*` (connect, OAuth callback, orders). An admin connects the shop and runs the import. It stays inactive until `ETSY_API_KEY` and `ETSY_SHARED_SECRET` are set.
 
+### SEO and agent readiness
+
+`lib/seo/` holds page metadata (`pageMetadata`), JSON-LD builders, the review summary for product stars, `llms.txt` / `llms-full.txt` text and the Merchant Center feed (`/feeds/google-shopping.xml`). Product stars count only ratings linked to that product: every Etsy rating on the listings in `products.etsy_listing_ids` (set in the admin product form; all-time totals in `etsy_listing_ratings`, refreshed by "Import from Etsy"), plus review-request reviews whose order has the product in `order_items`. Only published reviews with text appear as `review` entries. Middleware answers `Accept: text/markdown` with Markdown for `/` (`/index.md`) and a Markdown 404 for unknown paths; add new top-level routes to `lib/seo/markdownNegotiation.ts`.
+
 ### Images / Next image config
 
 [next.config.mjs](next.config.mjs) only whitelists three remote-image hosts: Supabase public storage, `images.printify.com`, and `images-api.printify.com`. New external image sources must be added there or `<Image>` will reject them.

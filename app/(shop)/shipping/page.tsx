@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { PolicyPage } from "@/components/shop/legal/PolicyPage";
 
-export const metadata: Metadata = {
-  title: "Shipping | Motor Element",
+export const metadata: Metadata = pageMetadata({
+  title: "Shipping Times & Costs | Motor Element",
   description:
-    "Where we ship, how long production and delivery take, and how tracking works for your custom Motor Element order.",
-};
+    "Flat $5.99 shipping to 20 countries. See production and delivery times, express options for US tees and how tracking works.",
+  path: "/shipping",
+});
 
 export default function ShippingPage() {
   return <PolicyPage slug="shipping" />;

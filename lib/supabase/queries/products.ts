@@ -23,6 +23,7 @@ export interface ProductRow {
   description: string | null;
   sort_order: number;
   printify_synced_at: string | null;
+  etsy_listing_ids?: string[] | null;
 }
 
 export function toProduct(row: ProductRow): Product {
@@ -39,6 +40,7 @@ export function toProduct(row: ProductRow): Product {
     description: row.description,
     sortOrder: row.sort_order,
     printifySyncedAt: row.printify_synced_at,
+    etsyListingIds: row.etsy_listing_ids ?? [],
   };
 }
 
@@ -149,6 +151,7 @@ export async function updateProduct(
     visibility: ProductVisibility;
     description: string | null;
     sortOrder: number;
+    etsyListingIds: string[];
   }
 ): Promise<QueryResult<Product>> {
   const supabase = await createClient();
@@ -161,6 +164,7 @@ export async function updateProduct(
       visibility: input.visibility,
       description: input.description,
       sort_order: input.sortOrder,
+      etsy_listing_ids: input.etsyListingIds,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

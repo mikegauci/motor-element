@@ -29,6 +29,7 @@ export interface Product {
   description: string | null;
   sortOrder: number;
   printifySyncedAt: string | null;
+  etsyListingIds?: string[];
   printExportMultiplierFront?: number | null;
   printExportMultiplierBack?: number | null;
 }
