@@ -13,12 +13,19 @@ export interface ProductReviewSummary {
   ratingValue: number;
   ratingCount: number;
   reviews: ProductReviewSnippet[];
+  reviewIds: string[];
+}
+
+export interface RatingTotal {
+  ratingValue: number;
+  ratingCount: number;
 }
 
 const SNIPPET_LIMIT = 5;
 const CACHE_SECONDS = 3600;
 
 interface ReviewRow {
+  id: string;
   author_name: string;
   rating: number;
   body: string;
@@ -49,7 +56,7 @@ async function linkedReviews(productId: string, etsyListingIds: string[]): Promi
   if (filters.length === 0) return [];
   const { data, error } = await requireServiceClient()
     .from("reviews")
-    .select("author_name, rating, body, reviewed_at, created_at, published, etsy_review_id")
+    .select("id, author_name, rating, body, reviewed_at, created_at, published, etsy_review_id")
     .or(filters.join(","))
     .order("reviewed_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
@@ -57,12 +64,10 @@ async function linkedReviews(productId: string, etsyListingIds: string[]): Promi
   return (data ?? []) as LinkedReviewRow[];
 }
 
-async function etsyTotals(etsyListingIds: string[]) {
-  if (etsyListingIds.length === 0) return { count: 0, sum: 0 };
-  const { data, error } = await requireServiceClient()
-    .from("etsy_listing_ratings")
-    .select("rating_count, rating_sum")
-    .in("listing_id", etsyListingIds);
+async function etsyTotals(etsyListingIds: string[] | "all") {
+  if (etsyListingIds !== "all" && etsyListingIds.length === 0) return { count: 0, sum: 0 };
+  const query = requireServiceClient().from("etsy_listing_ratings").select("rating_count, rating_sum");
+  const { data, error } = await (etsyListingIds === "all" ? query : query.in("listing_id", etsyListingIds));
   if (error) throw new Error(`etsy ratings lookup: ${error.message}`);
   return (data ?? []).reduce(
     (total: { count: number; sum: number }, row: { rating_count: number; rating_sum: number }) => ({
@@ -83,7 +88,7 @@ async function summarize(productId: string, etsyListingIds: string[]): Promise<P
   const ratingSum = etsy.sum + onSite.reduce((sum, row) => sum + row.rating, 0);
   const visible = rows.filter((row) => row.published && validRating(row.rating) && row.body.trim());
   return {
-    ratingValue: Math.round((ratingSum / ratingCount) * 100) / 100,
+    ratingValue: roundRating(ratingSum / ratingCount),
     ratingCount,
     reviews: visible.slice(0, SNIPPET_LIMIT).map((row) => ({
       authorName: row.author_name,
@@ -91,7 +96,39 @@ async function summarize(productId: string, etsyListingIds: string[]): Promise<P
       body: row.body,
       publishedAt: (row.reviewed_at ?? row.created_at).slice(0, 10),
     })),
+    reviewIds: visible.map((row) => row.id),
   };
+}
+
+const roundRating = (value: number) => Math.round(value * 100) / 100;
+
+async function storeTotal(): Promise<RatingTotal | null> {
+  const [etsy, onSite] = await Promise.all([
+    etsyTotals("all"),
+    requireServiceClient()
+      .from("reviews")
+      .select("rating")
+      .is("etsy_review_id", null)
+      .not("order_id", "is", null),
+  ]);
+  if (onSite.error) throw new Error(`site ratings lookup: ${onSite.error.message}`);
+  const ratings = (onSite.data ?? []).map((row: { rating: number }) => row.rating).filter(validRating);
+  const ratingCount = etsy.count + ratings.length;
+  if (ratingCount === 0) return null;
+  const ratingSum = etsy.sum + ratings.reduce((sum, rating) => sum + rating, 0);
+  return { ratingValue: roundRating(ratingSum / ratingCount), ratingCount };
+}
+
+export async function getStoreRatingTotal(): Promise<RatingTotal | null> {
+  try {
+    return await unstable_cache(storeTotal, ["store-rating-total"], {
+      tags: [REVIEWS_TAG],
+      revalidate: CACHE_SECONDS,
+    })();
+  } catch (error) {
+    console.error("[seo] store rating total failed", error);
+    return null;
+  }
 }
 
 export async function getProductReviewSummary(

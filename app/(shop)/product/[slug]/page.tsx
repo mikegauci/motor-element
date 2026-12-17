@@ -163,6 +163,7 @@ function productJsonLd(
 }
 
 const REVIEWS_ANCHOR = "reviews";
+const MIN_PRODUCT_REVIEWS = 3;
 
 export default async function ProductDetailPage({
   params,
@@ -189,7 +190,13 @@ export default async function ProductDetailPage({
     getProductReviewSummary(product.id, product.etsyListingIds ?? []),
     getPublishedReviews(),
   ]);
-  const hasPublishedReviews = publishedReviews.length > 0;
+  const productReviewIds = new Set(reviewSummary?.reviewIds ?? []);
+  const productReviews = publishedReviews.filter((review) => productReviewIds.has(review.id));
+  const pageReviews =
+    productReviews.length >= MIN_PRODUCT_REVIEWS
+      ? productReviews
+      : [...productReviews, ...publishedReviews.filter((review) => !productReviewIds.has(review.id))];
+  const hasPublishedReviews = pageReviews.length > 0;
   if (!variants || !images || dropError) noStore();
   const options = buildProductOptions(product, variants ?? []);
   const gallery = (images ?? []).map((image) => image.url);
@@ -233,7 +240,15 @@ export default async function ProductDetailPage({
           <ProductCustomizer />
         </ProductPage>
         <ProductInfoAccordion type={product.type} />
-        <ReviewsSection id={REVIEWS_ANCHOR} />
+        <ReviewsSection
+          id={REVIEWS_ANCHOR}
+          reviews={pageReviews}
+          rating={
+            reviewSummary
+              ? { ratingValue: reviewSummary.ratingValue, ratingCount: reviewSummary.ratingCount }
+              : undefined
+          }
+        />
         <ShopTheRest products={otherProducts} />
       </div>
     </CustomizerProvider>
