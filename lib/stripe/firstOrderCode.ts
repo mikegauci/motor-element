@@ -46,7 +46,13 @@ async function ensureCoupon(stripe: Stripe) {
   }
 }
 
-export async function createFirstOrderCode(signupId: string): Promise<FirstOrderCode> {
+type FirstOrderCodeOwner = { signupId: string } | { marketingEmailId: string };
+
+function ownerMetadata(owner: FirstOrderCodeOwner): Record<string, string> {
+  return "signupId" in owner ? { signup_id: owner.signupId } : { marketing_email_id: owner.marketingEmailId };
+}
+
+export async function createFirstOrderCode(owner: FirstOrderCodeOwner): Promise<FirstOrderCode> {
   const stripe = getStripe();
   const coupon = await ensureCoupon(stripe);
   const expiresAt = new Date(Date.now() + FIRST_ORDER_CODE_DAYS * 24 * 60 * 60 * 1000);
@@ -59,7 +65,7 @@ export async function createFirstOrderCode(signupId: string): Promise<FirstOrder
         max_redemptions: 1,
         expires_at: Math.floor(expiresAt.getTime() / 1000),
         restrictions: { first_time_transaction: true },
-        metadata: { source: FIRST_ORDER_SOURCE, signup_id: signupId },
+        metadata: { source: FIRST_ORDER_SOURCE, ...ownerMetadata(owner) },
       });
       return { id: promotionCode.id, code: promotionCode.code, expiresAt };
     } catch (error) {

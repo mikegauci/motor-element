@@ -729,7 +729,7 @@ export default function ProductPage({
 
     if (downloadArtworkEnabled && !downloadExportsReady) {
       setDownloadExportError(
-        "Digital download could not be saved. The item was added without the download add-on — try again."
+        "Digital download could not be saved. The item was added without the download add-on. Please try again."
       );
     }
 
@@ -790,7 +790,7 @@ export default function ProductPage({
       ? "Cart item updated"
       : added
         ? "Added to cart"
-        : (steps.missingLabel ?? `${editLineId ? "Update cart item" : "Add to cart"} — ${ctaPrice}`);
+        : (steps.missingLabel ?? `${editLineId ? "Update cart item" : "Add to cart"} · ${ctaPrice}`);
   const ctaReady = !steps.missingLabel && canFinalizeCart;
   const optionsSummary = [selectedColorObj?.title, selectedSizeObj?.title]
     .filter(Boolean)

@@ -1026,7 +1026,7 @@ export default function ProductCustomizer() {
                       >
                         <div className={styles.designerHandoff}>
                           <p className={styles.hint}>
-                            Want a hand-drawn finish or a few refinements from a professional designer? We&apos;ll use your photo and this artwork as reference. Takes 2–3 days.
+                            Want a hand-drawn finish or a few refinements from a professional designer? We&apos;ll use your photo and this artwork as reference. Takes 2 to 3 days.
                           </p>
                           <button
                             type="button"
@@ -1157,7 +1157,7 @@ export default function ProductCustomizer() {
               <DesignerYesNoSection
                 title="Priority"
                 ariaLabel="Priority rush order"
-                intro={`Rush order — have a designer finish in under 24 hours for ${formatDesignerPriorityPrice()}.`}
+                intro={`Rush order: a designer finishes it in under 24 hours for ${formatDesignerPriorityPrice()}.`}
                 enabled={designerPriority}
                 onChange={setDesignerPriority}
               />

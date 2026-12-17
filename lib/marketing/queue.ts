@@ -7,11 +7,15 @@ import { siteUrl } from '@/lib/email/layout'
 import { brandTeeLabel, BRAND_TEE_NAME } from '@/lib/shop/upsells'
 import { getStripe } from '@/lib/stripe/client'
 import { createRecoveryCode, RECOVERY_PERCENT_OFF } from '@/lib/stripe/recoveryCode'
+import { createFirstOrderCode } from '@/lib/stripe/firstOrderCode'
+import { createWinBackCode, WIN_BACK_PERCENT_OFF } from '@/lib/stripe/winBackCode'
+import { FIRST_ORDER_PERCENT_OFF } from '@/lib/conversion/offer'
 import {
   renderCheckoutRecoveryEmail,
   renderFirstOrderReminderEmail,
   renderReviewRequestEmail,
   renderSavedDesignEmail,
+  renderWinBackEmail,
   type MarketingCode,
 } from '@/lib/email/templates/marketingEmails'
 import { REVIEW_REWARD_PERCENT_OFF } from '@/lib/stripe/reviewRewardCode'
@@ -40,9 +44,17 @@ const FIRST_ORDER_REMINDER_AFTER_SIGNUP_MS = 3 * DAY_MS
 const FIRST_ORDER_REMINDER_BEFORE_EXPIRY_MS = 3 * DAY_MS
 const ENQUEUE_LOOKBACK_MS = 40 * DAY_MS
 const ENQUEUE_LIMIT = 200
+const WIN_BACK_STEP = 4
+const WIN_BACK_AFTER_PAID_MS = 75 * DAY_MS
+const WIN_BACK_ORDER_STATUSES = ['paid', 'awaiting_artwork', 'in_production', 'shipped', 'delivered']
 
-type MarketingFlow = 'checkout_recovery' | 'saved_design' | 'review_request' | 'first_order_reminder'
-const PURCHASE_STOPS_FLOWS: MarketingFlow[] = ['checkout_recovery', 'saved_design', 'first_order_reminder']
+type MarketingFlow =
+  | 'checkout_recovery'
+  | 'saved_design'
+  | 'review_request'
+  | 'first_order_reminder'
+  | 'win_back'
+const PURCHASE_STOPS_FLOWS: MarketingFlow[] = ['checkout_recovery', 'saved_design', 'first_order_reminder', 'win_back']
 
 interface MarketingRow {
   id: string
@@ -74,8 +86,9 @@ function escapeLike(value: string) {
   return value.replace(/[\\%_]/g, (match) => `\\${match}`)
 }
 
-function savedDesignUrl(productSlug: string, token: string) {
-  return `${siteUrl()}/product/${encodeURIComponent(storefrontSlug(productSlug))}?design=${encodeURIComponent(token)}`
+function savedDesignUrl(productSlug: string, token: string, code: string | null = null) {
+  const url = `${siteUrl()}/product/${encodeURIComponent(storefrontSlug(productSlug))}?design=${encodeURIComponent(token)}`
+  return code ? `${url}&code=${encodeURIComponent(code)}` : url
 }
 
 export async function scheduleCheckoutRecovery(input: {
@@ -217,19 +230,41 @@ async function claimRow(row: MarketingRow): Promise<boolean> {
   return (data?.length ?? 0) > 0
 }
 
+function codeKind(row: MarketingRow) {
+  if (row.flow === 'checkout_recovery' && row.step === 2) return 'recovery' as const
+  if (row.flow === 'saved_design' && row.step === 2) return 'first_order' as const
+  if (row.flow === 'win_back') return 'win_back' as const
+  return null
+}
+
+const CODE_PERCENT_OFF = {
+  recovery: RECOVERY_PERCENT_OFF,
+  first_order: FIRST_ORDER_PERCENT_OFF,
+  win_back: WIN_BACK_PERCENT_OFF,
+} as const
+
+async function createCode(kind: NonNullable<ReturnType<typeof codeKind>>, rowId: string) {
+  if (kind === 'first_order') {
+    const code = await createFirstOrderCode({ marketingEmailId: rowId })
+    return { ...code, percentOff: FIRST_ORDER_PERCENT_OFF }
+  }
+  return kind === 'win_back' ? createWinBackCode(rowId) : createRecoveryCode(rowId)
+}
+
 async function ensureCode(row: MarketingRow): Promise<MarketingCode | null> {
-  if (row.step !== 2 || (row.flow !== 'checkout_recovery' && row.flow !== 'saved_design')) return null
+  const kind = codeKind(row)
+  if (!kind) return null
   if (row.promotion_code_id) {
     const existing = await getStripe().promotionCodes.retrieve(row.promotion_code_id)
     if (existing.active && existing.expires_at) {
       return {
         code: existing.code,
-        percentOff: RECOVERY_PERCENT_OFF,
+        percentOff: CODE_PERCENT_OFF[kind],
         expiresAt: new Date(existing.expires_at * 1000),
       }
     }
   }
-  const code = await createRecoveryCode(row.id)
+  const code = await createCode(kind, row.id)
   await finishRow(row.id, { promotion_code_id: code.id, promotion_code: code.code })
   return { code: code.code, percentOff: code.percentOff, expiresAt: code.expiresAt }
 }
@@ -304,7 +339,7 @@ export async function renderSavedDesignForRow(
     step,
     productName: await productNameFor(design.product_id),
     mockupUrl: sanitizeBriefImageUrl(design.mockup_url) ?? null,
-    designUrl: savedDesignUrl(design.product_slug, design.token),
+    designUrl: savedDesignUrl(design.product_slug, design.token, code?.code ?? null),
     linkExpiresAt: new Date(design.expires_at),
     code,
     unsubscribeUrl: unsubscribePageUrl(email),
@@ -317,8 +352,33 @@ async function savedDesignReminderEmail(row: MarketingRow, code: MarketingCode |
   if (!design) return { stop: 'missing_design' as const }
   if (design.purchased_at) return { stop: 'purchased' as const }
   if (new Date(design.expires_at).getTime() < Date.now()) return { stop: 'link_expired' as const }
-  if (await paidWebOrderSince(row.email, design.created_at)) return { stop: 'purchased' as const }
+  if (await hasPaidWebOrder(row.email)) return { stop: 'purchased' as const }
+  if (await alreadyGotFirstOrderCode(row)) return { stop: 'has_code' as const }
   return { email: await renderSavedDesignForRow(design, 2, row.email, code) }
+}
+
+async function alreadyGotFirstOrderCode(row: MarketingRow) {
+  const supabase = requireServiceClient()
+  const [signup, designCode] = await Promise.all([
+    supabase
+      .from('first_order_signups')
+      .select('id')
+      .eq('email', row.email)
+      .eq('status', 'sent')
+      .limit(1),
+    supabase
+      .from('marketing_emails')
+      .select('id')
+      .eq('email', row.email)
+      .eq('flow', 'saved_design')
+      .eq('status', 'sent')
+      .not('promotion_code', 'is', null)
+      .neq('id', row.id)
+      .limit(1),
+  ])
+  if (signup.error) throw new Error(`first order signup lookup: ${signup.error.message}`)
+  if (designCode.error) throw new Error(`saved design code lookup: ${designCode.error.message}`)
+  return (signup.data?.length ?? 0) > 0 || (designCode.data?.length ?? 0) > 0
 }
 
 async function reviewRequestEmail(row: MarketingRow) {
@@ -336,6 +396,30 @@ async function reviewRequestEmail(row: MarketingRow) {
       thumbnailUrl: loaded.thumbnailUrl,
       reviewUrl: reviewPageUrl(loaded.order.id),
       rewardPercentOff: REVIEW_REWARD_PERCENT_OFF,
+      unsubscribeUrl: unsubscribePageUrl(row.email),
+    }),
+  }
+}
+
+async function winBackEmail(row: MarketingRow, code: MarketingCode | null) {
+  if (!row.order_id) return { stop: 'missing_order' as const }
+  const loaded = await loadReviewableOrder(row.order_id)
+  if (!loaded) return { stop: 'missing_order' as const }
+  const { order } = loaded
+  if (order.channel !== 'web' || !order.paidAt) return { stop: 'not_web_order' as const }
+  if (!WIN_BACK_ORDER_STATUSES.includes(order.status)) return { stop: `order_${order.status}` }
+  if (order.amountRefunded > 0 && order.amountRefunded >= order.total - order.amountDiscount) {
+    return { stop: 'refunded' as const }
+  }
+  const after = new Date(new Date(order.paidAt).getTime() + 1).toISOString()
+  if (await paidWebOrderSince(row.email, after)) return { stop: 'ordered_again' as const }
+  if (!code) return { email: null }
+  return {
+    email: renderWinBackEmail({
+      firstName: loaded.firstName || null,
+      productName: reviewProductLabel(loaded.productNames),
+      thumbnailUrl: loaded.thumbnailUrl,
+      code,
       unsubscribeUrl: unsubscribePageUrl(row.email),
     }),
   }
@@ -384,6 +468,8 @@ async function buildEmail(row: MarketingRow, code: MarketingCode | null) {
       return reviewRequestEmail(row)
     case 'first_order_reminder':
       return firstOrderReminderEmail(row)
+    case 'win_back':
+      return winBackEmail(row, code)
     default:
       return { stop: 'unknown_flow' as const }
   }
@@ -518,6 +604,44 @@ async function enqueueFirstOrderReminders() {
   return inserted?.length ?? 0
 }
 
+async function enqueueWinBacks() {
+  const now = Date.now()
+  const paidBefore = new Date(now - WIN_BACK_AFTER_PAID_MS).toISOString()
+  const paidSince = new Date(now - WIN_BACK_AFTER_PAID_MS - LATE_SEND_LIMIT_MS).toISOString()
+  const supabase = requireServiceClient()
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, customer_email, paid_at')
+    .eq('channel', 'web')
+    .in('status', WIN_BACK_ORDER_STATUSES)
+    .not('customer_email', 'is', null)
+    .gte('paid_at', paidSince)
+    .lte('paid_at', paidBefore)
+    .order('paid_at', { ascending: false })
+    .limit(ENQUEUE_LIMIT)
+  if (error) throw new Error(`enqueueWinBacks: ${error.message}`)
+  const latestByEmail = new Map<string, { id: string; paid_at: string }>()
+  for (const order of data ?? []) {
+    if (!order.customer_email || !order.paid_at) continue
+    const email = normalizeEmail(order.customer_email)
+    if (!latestByEmail.has(email)) latestByEmail.set(email, { id: order.id, paid_at: order.paid_at })
+  }
+  const rows = Array.from(latestByEmail, ([email, order]) => ({
+    flow: 'win_back' as MarketingFlow,
+    step: WIN_BACK_STEP,
+    email,
+    order_id: order.id,
+    send_after: new Date(new Date(order.paid_at).getTime() + WIN_BACK_AFTER_PAID_MS).toISOString(),
+  }))
+  if (rows.length === 0) return 0
+  const { data: inserted, error: insertError } = await supabase
+    .from('marketing_emails')
+    .upsert(rows, { onConflict: 'order_id,step', ignoreDuplicates: true })
+    .select('id')
+  if (insertError) throw new Error(`enqueueWinBacks: ${insertError.message}`)
+  return inserted?.length ?? 0
+}
+
 async function runSafely(label: string, task: () => Promise<number>) {
   try {
     return await task()
@@ -538,6 +662,7 @@ export async function processDueMarketingEmails() {
   const queued = {
     reviewRequests: await runSafely('enqueue_review_requests', enqueueReviewRequests),
     firstOrderReminders: await runSafely('enqueue_first_order_reminders', enqueueFirstOrderReminders),
+    winBacks: await runSafely('enqueue_win_backs', enqueueWinBacks),
     reviewRewardsRetried: await runSafely('retry_review_rewards', retryPendingReviewRewards),
   }
   const supabase = requireServiceClient()

@@ -4,7 +4,7 @@ import {
   type DesignerBriefItem,
 } from "@/lib/email/sendDesignerBrief";
 import { submitOrder } from "@/lib/printify/submitOrder";
-import { getProductById } from "@/lib/supabase/queries/products";
+import { getStorefrontProductsByIds } from "@/lib/supabase/queries/products";
 import {
   addOrderEvent,
   transitionOrderStatus,
@@ -24,7 +24,8 @@ function errorMessage(err: unknown): string {
 }
 
 async function toDesignerBrief(item: OrderItem): Promise<DesignerBriefItem> {
-  const { data: product } = await getProductById(item.productId);
+  const { data: products } = await getStorefrontProductsByIds([item.productId]);
+  const product = products?.[0];
   const c = item.customization ?? {};
   return {
     productType: product?.type ?? "product",

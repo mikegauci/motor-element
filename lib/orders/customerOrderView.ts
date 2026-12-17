@@ -1,6 +1,6 @@
 import { sanitizeBriefImageUrl } from '@/lib/email/safeImageUrl'
 import { orderItemDownloadLinks, PAID_ORDER_STATUSES } from '@/lib/shop/downloadArtwork'
-import { getProductsByIds } from '@/lib/supabase/queries/products'
+import { getStorefrontProductsByIds } from '@/lib/supabase/queries/products'
 import type { Order, OrderStatus } from '@/types/order'
 import { shippingLabel } from '@/lib/shop/shipping'
 
@@ -137,7 +137,7 @@ function toView(order: Order, names: Map<string, string>): CustomerOrderView {
 
 export async function toCustomerOrderViews(orders: Order[]): Promise<CustomerOrderView[]> {
   const ids = Array.from(new Set(orders.flatMap((order) => (order.items ?? []).map((item) => item.productId))))
-  const { data } = await getProductsByIds(ids)
+  const { data } = await getStorefrontProductsByIds(ids)
   const names = new Map((data ?? []).map((product) => [product.id, product.name]))
   return orders.map((order) => toView(order, names))
 }

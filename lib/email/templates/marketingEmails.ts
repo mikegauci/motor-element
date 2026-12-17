@@ -78,7 +78,7 @@ export function marketingFooterHtml(unsubscribeUrl: string, reason: string) {
 }
 
 export function marketingFooterText(unsubscribeUrl: string, reason: string) {
-  return ['', '—', reason, senderLine(), `Unsubscribe: ${unsubscribeUrl}`].join('\n')
+  return ['', '', reason, senderLine(), `Unsubscribe: ${unsubscribeUrl}`].join('\n')
 }
 
 export function codeLine(code: string) {
@@ -97,9 +97,9 @@ function codeBlock(code: string) {
   return `<p style="margin:0 0 20px;"><span style="display:inline-block;padding:14px 22px;border:2px dashed #DC2626;border-radius:6px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:0.12em;color:#0A0A0A;">${escapeHtml(code)}</span></p>`
 }
 
-function codeHtml(code: MarketingCode) {
+function codeHtml(code: MarketingCode, intro = `Here's ${code.percentOff}% off to help you decide. Enter this code at checkout:`) {
   return [
-    paragraph(`Here's ${code.percentOff}% off to help you decide. Enter this code at checkout:`),
+    paragraph(intro),
     codeBlock(code.code),
     mutedParagraph(
       `Single use, valid until ${DATE_FORMAT.format(code.expiresAt)}. Can't be combined with other codes.`
@@ -206,7 +206,7 @@ export function renderSavedDesignEmail(data: SavedDesignData): RenderedEmail {
   const subject = first
     ? `Your ${data.productName} design`
     : data.code
-      ? `${data.code.percentOff}% off your ${data.productName} design`
+      ? `${data.code.percentOff}% off your ${data.productName}`
       : `Your ${data.productName} design is still saved`
   const introParts = first
     ? [`Here's the `, ` you designed. Open the link to pick up where you left off: your illustration, background and text are all saved.`]
@@ -219,7 +219,12 @@ export function renderSavedDesignEmail(data: SavedDesignData): RenderedEmail {
   const bodyHtml = [
     htmlParagraph(introHtml),
     data.mockupUrl ? image(data.mockupUrl, `Your ${data.productName} design`) : '',
-    data.code ? codeHtml(data.code) : '',
+    data.code
+      ? codeHtml(
+          data.code,
+          `Here's ${data.code.percentOff}% off your first order. Open your design with the button below and the code is added at checkout for you, or enter it yourself:`
+        )
+      : '',
     button(first ? 'Open my design' : 'Finish my design', data.designUrl),
     mutedParagraph(`Your saved design link works until ${expires}.`),
   ].join('')
@@ -399,6 +404,67 @@ export function renderFirstOrderReminderEmail(data: FirstOrderReminderData): Ren
       intro,
       '',
       data.code,
+      '',
+      howTo,
+      url,
+      marketingFooterText(data.unsubscribeUrl, reason),
+    ].join('\n'),
+  }
+}
+
+interface WinBackData {
+  firstName: string | null
+  productName: string | null
+  thumbnailUrl: string | null
+  code: MarketingCode
+  unsubscribeUrl: string
+}
+
+export function renderWinBackEmail(data: WinBackData): RenderedEmail {
+  const reason = "You're getting this because you ordered from motorelement.com."
+  const expires = DATE_FORMAT.format(data.code.expiresAt)
+  const url = savedCodeUrl(data.code.code)
+  const heading = "It's been a while"
+  const thing = data.productName ? `your ${data.productName}` : 'your last order'
+  const introText = (name: string) =>
+    `It's been a couple of months since ${name}. If there's another car in your garage, or a friend who'd love their own, here's ${data.code.percentOff}% off your next order.`
+  const intro = introText(thing)
+  const introHtml = data.productName
+    ? [
+        escapeHtml("It's been a couple of months since your "),
+        `<strong>${escapeHtml(data.productName)}</strong>`,
+        escapeHtml(
+          `. If there's another car in your garage, or a friend who'd love their own, here's ${data.code.percentOff}% off your next order.`
+        ),
+      ].join('')
+    : escapeHtml(intro)
+  const howTo = `Open the shop with the link below and the code is added at checkout for you. It works once, until ${expires}, and can't be combined with other codes.`
+  const bodyHtml = [
+    paragraph(greeting(data.firstName)),
+    htmlParagraph(introHtml),
+    data.thumbnailUrl ? image(data.thumbnailUrl, data.productName ?? 'Your last order') : '',
+    codeLine(data.code.code),
+    paragraph(howTo),
+    button('Open the shop', url),
+    plainLink(url),
+    mutedParagraph('Questions, or an idea for a design? Just reply to this email.'),
+  ].join('')
+  return {
+    subject: `${data.code.percentOff}% off your next Motor Element order`,
+    html: renderLayout({
+      preheader: `Your code ${data.code.code} takes ${data.code.percentOff}% off until ${expires}.`,
+      heading,
+      bodyHtml,
+      footerHtml: marketingFooterHtml(data.unsubscribeUrl, reason),
+    }),
+    text: [
+      heading,
+      '',
+      greeting(data.firstName),
+      '',
+      intro,
+      '',
+      data.code.code,
       '',
       howTo,
       url,

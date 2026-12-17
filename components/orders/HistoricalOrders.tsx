@@ -28,7 +28,7 @@ export async function HistoricalOrders({ email, page = 1, reviews = false, admin
       <summary className="cursor-pointer text-white">{order.number} · {new Date(order.placedAt).toLocaleDateString("en-GB", { timeZone: "UTC" })} · {money(order.paid)}</summary>
       <div className="mt-4 space-y-2 text-sm text-muted">
         {admin && <p>{order.customerName} · {order.email || "No email recorded"}</p>}
-        <p>Fulfilment — {order.status}. Payment — {order.financialStatus.replaceAll("_", " ")}.</p>
+        <p>Fulfilment: {order.status}. Payment: {order.financialStatus.replaceAll("_", " ")}.</p>
         {admin && order.review && <p className="text-ignition">Manual review — {order.review === "refund_owed" ? "Refund owed" : "Partial payment"} {money(Math.abs(order.balance || 0))}. Verify any external settlement before taking action.</p>}
         <ul>{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.title}</li>)}</ul>
       </div>

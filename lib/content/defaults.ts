@@ -184,7 +184,7 @@ const shipping: ContentData<"policy_shipping"> = {
           "- **Delivery:** usually {{shipping_days}}, depending on your country. [TO CONFIRM: delivery estimates per region, e.g. US / UK & EU / Australia & NZ]",
         ].join("\n"),
         "Orders that include a designer illustration start production once the artwork is finished, so they take longer than AI orders. [TO CONFIRM: designer artwork turnaround time]",
-        "Need it sooner? Express shipping delivers t-shirt orders to US addresses in under a week (3–6 business days). It's offered at checkout when every item in your order is a t-shirt. For designer illustrations, the 1–2 days of artwork time comes first.",
+        "Need it sooner? Express shipping delivers t-shirt orders to US addresses in under a week (3 to 6 business days). It's offered at checkout when every item in your order is a t-shirt. For designer illustrations, the 1 to 2 days of artwork time comes first.",
       ].join("\n\n"),
     },
     {
@@ -562,7 +562,7 @@ export const DEFAULT_FAQ_GROUPS: DefaultFaqGroup[] = [
       {
         question: "Do you offer expedited shipping?",
         answer:
-          "Yes, for US t-shirt orders. Express shipping is a flat $12.99 and delivers in under a week. You'll see it at checkout when every item in your cart is a t-shirt. Designer illustrations add 1–2 days for the artwork. Everything else ships with standard shipping for a flat $5.99.",
+          "Yes, for US t-shirt orders. Express shipping is a flat $12.99 and delivers in under a week. You'll see it at checkout when every item in your cart is a t-shirt. Designer illustrations add 1 to 2 days for the artwork. Everything else ships with standard shipping for a flat $5.99.",
         homePosition: null,
       },
     ],
