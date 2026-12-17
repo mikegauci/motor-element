@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { Plus, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, SlidersHorizontal, X } from "lucide-react";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { resolveDesignerPlaceholderUrl } from "@/components/shop/customizer/constants";
 import {
@@ -17,11 +18,13 @@ import {
 import type { BrandTeeOffer, UpsellCatalog, UpsellProduct } from "@/types/upsell";
 import { cartItemOppositeSideFeeCents } from "@/lib/shop/oppositeSide";
 import {
+  artworkPlacement,
   renderMockup,
   renderPrintFile,
   trimmedArtwork,
   uploadAsset,
 } from "./upsellArtwork";
+import { BUNDLE_PARAM, hasBundleDesign, startBundleCustomize } from "./bundleDesigns";
 
 let catalogRequest: Promise<UpsellCatalog> | null = null;
 
@@ -131,6 +134,7 @@ function OfferCard({
   busy,
   error,
   onAdd,
+  onCustomize,
   children,
 }: {
   title: string;
@@ -141,10 +145,11 @@ function OfferCard({
   busy: boolean;
   error: string | null;
   onAdd: () => void;
+  onCustomize?: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex gap-3 border border-border bg-obsidian p-3">
+    <div className="flex min-w-0 gap-3 border border-border bg-obsidian p-3">
       <div className="relative h-24 w-24 shrink-0 overflow-hidden bg-[#181818]">
         {mockupUrl ? (
           <Image
@@ -175,15 +180,29 @@ function OfferCard({
           </p>
         </div>
         <div className="flex gap-2">{children}</div>
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={busy || !mockupUrl}
-          className="mt-auto flex items-center justify-center gap-1.5 bg-white px-3 py-2 font-sub text-[11px] font-bold uppercase tracking-widest text-void transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Plus size={12} />
-          {busy ? "Adding…" : "Add to cart"}
-        </button>
+        <div className="mt-auto flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onAdd}
+            disabled={busy || !mockupUrl}
+            className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap bg-white px-3 py-2 font-sub text-[11px] font-bold uppercase tracking-widest text-void transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus size={12} />
+            {busy ? "Adding…" : "Add to cart"}
+          </button>
+          {onCustomize && (
+            <button
+              type="button"
+              onClick={onCustomize}
+              disabled={busy}
+              aria-label={`Customize ${title}`}
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap border border-border px-3 py-2 font-sub text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:border-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <SlidersHorizontal size={12} />
+              Customize
+            </button>
+          )}
+        </div>
         {error && <p className="font-body text-xs text-redline">{error}</p>}
       </div>
     </div>
@@ -191,7 +210,8 @@ function OfferCard({
 }
 
 function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: CartItem }) {
-  const { addItem } = useCart();
+  const { addItem, closeCart } = useCart();
+  const router = useRouter();
   const colors = useMemo(() => unique(product.variants.map((v) => v.color)), [product]);
   const [color, setColor] = useState(() => closestColor(colors, anchor.color));
   const sizes = useMemo(
@@ -217,12 +237,36 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
       : 0);
 
   const mockup = useObjectUrl(
-    () =>
-      (artworkSource ? trimmedArtwork(artworkSource) : Promise.resolve(resolveDesignerPlaceholderUrl(color))).then(
-        (art) => renderMockup(product.type, color, activeSize, art)
-      ),
+    async () => {
+      const art = artworkSource
+        ? await trimmedArtwork(artworkSource)
+        : resolveDesignerPlaceholderUrl(color);
+      const placement = await artworkPlacement(product.type, color, activeSize, art);
+      return renderMockup(product.type, color, activeSize, art, placement);
+    },
     [product.type, color, activeSize, artworkSource].join("|")
   );
+  const [canCustomize, setCanCustomize] = useState(false);
+  useEffect(() => {
+    setCanCustomize(!isDesigner && hasBundleDesign(sourceRef));
+  }, [isDesigner, sourceRef]);
+
+  function customize() {
+    if (!sourceRef) return;
+    const id = startBundleCustomize({
+      ref: sourceRef,
+      slug: product.slug,
+      color,
+      size: activeSize,
+    });
+    if (!id) {
+      setCanCustomize(false);
+      setError("This design can no longer be edited here. Add it as it is.");
+      return;
+    }
+    closeCart();
+    router.push(`/product/${product.slug}?${BUNDLE_PARAM}=${id}`);
+  }
 
   async function add() {
     if (!variant || !sourceRef || !mockup.blob) return;
@@ -258,8 +302,9 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
         });
       } else {
         const art = await trimmedArtwork(artworkSource!);
+        const placement = await artworkPlacement(product.type, color, activeSize, art);
         const [printUrl, thumbnailUrl] = await Promise.all([
-          renderPrintFile(product.type, activeSize, art).then((blob) => uploadAsset("print", blob)),
+          renderPrintFile(product.type, activeSize, art, placement).then((blob) => uploadAsset("print", blob)),
           thumbnailPromise,
         ]);
         addItem({
@@ -290,6 +335,7 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
       busy={busy}
       error={error}
       onAdd={add}
+      onCustomize={canCustomize ? customize : undefined}
     >
       <OptionSelect label={`${product.name} color`} value={color} options={colors} onChange={setColor} />
       <OptionSelect label={`${product.name} size`} value={activeSize} options={sizes} onChange={setSize} />
