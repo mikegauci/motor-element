@@ -66,6 +66,14 @@ export function isBundleApplied(item: CartItem, items: CartItem[]) {
   return item.lineKind === 'bundle' && isBundleAnchoredBy(item, items)
 }
 
+export function cartBundleSavingsCents(items: CartItem[]) {
+  return items.reduce((sum, item) => {
+    if (!isBundleApplied(item, items)) return sum
+    const listPrice = item.price + cartItemOppositeSideFeeCents(item)
+    return sum + (listPrice - effectiveUnitPrice(item, items)) * item.quantity
+  }, 0)
+}
+
 export function hasBrandTee(items: CartItem[]) {
   return items.some((item) => item.lineKind === 'brand')
 }

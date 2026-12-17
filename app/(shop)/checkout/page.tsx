@@ -9,6 +9,7 @@ import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { Button } from "@/components/ui/Button";
+import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
 import {
   DOWNLOAD_ARTWORK_LABEL,
   DOWNLOAD_ARTWORK_PRICE_CENTS,
@@ -329,6 +330,8 @@ export default function CheckoutPage() {
                 </p>
               )}
             </fieldset>
+
+            <SavedCodeNote className="mt-6" />
 
             <div className="mt-6 border-t border-border pt-6">
               <div className="flex justify-between font-heading text-xl">

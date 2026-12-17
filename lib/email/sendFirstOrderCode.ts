@@ -4,6 +4,7 @@ import {
   emailFrom,
   emailReplyTo,
   escapeHtml,
+  link,
   mutedParagraph,
   paragraph,
   renderLayout,
@@ -25,8 +26,16 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 })
 
-function codeBlock(code: string) {
-  return `<p style="margin:0 0 20px;"><span style="display:inline-block;padding:14px 22px;border:2px dashed #DC2626;border-radius:6px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:0.12em;color:#0A0A0A;">${escapeHtml(code)}</span></p>`
+function codeLine(code: string) {
+  return `<p style="margin:0 0 20px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:0.08em;color:#0A0A0A;">${escapeHtml(code)}</p>`
+}
+
+function plainLink(url: string) {
+  return `<p style="margin:-12px 0 20px;font-size:13px;line-height:1.6;word-break:break-all;">${link(url, url)}</p>`
+}
+
+function savedCodeUrl(code: string) {
+  return `${siteUrl()}/products?code=${encodeURIComponent(code)}`
 }
 
 const SIGNUP_REASON = "You're getting this because you asked for a first-order code on motorelement.com."
@@ -34,17 +43,17 @@ const SIGNUP_REASON = "You're getting this because you asked for a first-order c
 function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: string; expiresAt: Date }) {
   const unsubscribeUrl = hasUnsubscribeSecret() ? unsubscribePageUrl(to) : null
   const expires = DATE_FORMAT.format(expiresAt)
-  const heading = `Here's ${FIRST_ORDER_PERCENT_OFF}% off your first order`
+  const url = savedCodeUrl(code)
+  const heading = 'Your Motor Element code'
+  const intro = `Thanks for signing up. Here's your code. It takes ${FIRST_ORDER_PERCENT_OFF}% off your first order and works once, until ${expires}.`
+  const howTo =
+    'Open the shop with the link below and the code is added at checkout for you. You can also type it in yourself.'
   const bodyHtml = [
-    paragraph(
-      'Thanks for joining Motor Element. Turn a photo of your car into custom artwork and put it on a tee, hoodie or mug.'
-    ),
-    paragraph('Enter this code at checkout:'),
-    codeBlock(code),
-    button('Design yours', `${siteUrl()}/products`),
-    mutedParagraph(
-      `Valid for one first order until ${expires}. Single use, can't be combined with other codes.`
-    ),
+    paragraph(intro),
+    codeLine(code),
+    paragraph(howTo),
+    button('Open the shop', url),
+    plainLink(url),
     mutedParagraph(
       unsubscribeUrl
         ? "We'll occasionally email you about new designs and drops. You can unsubscribe at any time with the link below."
@@ -53,10 +62,9 @@ function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: stri
   ].join('')
 
   return {
-    subject: `Your ${FIRST_ORDER_PERCENT_OFF}% off code: ${code}`,
+    subject: `Your Motor Element code: ${code}`,
     html: renderLayout({
-      preheader: `Use ${code} for ${FIRST_ORDER_PERCENT_OFF}% off your first order. Valid until ${expires}.`,
-      eyebrow: 'Welcome',
+      preheader: `Here's the code you asked for: ${code}. It works until ${expires}.`,
       heading,
       bodyHtml,
       ...(unsubscribeUrl && { footerHtml: marketingFooterHtml(unsubscribeUrl, SIGNUP_REASON) }),
@@ -64,10 +72,12 @@ function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: stri
     text: [
       heading,
       '',
-      `Your code: ${code}`,
-      `Valid for one first order until ${expires}.`,
+      intro,
       '',
-      `Design yours: ${siteUrl()}/products`,
+      code,
+      '',
+      howTo,
+      url,
       unsubscribeUrl ? marketingFooterText(unsubscribeUrl, SIGNUP_REASON) : '',
     ].join('\n'),
   }

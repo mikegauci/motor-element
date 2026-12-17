@@ -3,6 +3,12 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isAdminUser } from "@/lib/auth/roles";
 import { captureEdgeError } from "@/lib/observability/edge";
+import {
+  SAVED_CODE_COOKIE,
+  SAVED_CODE_PARAM,
+  normalizeSavedCode,
+  savedCodeCookieOptions,
+} from "@/lib/conversion/savedCode";
 
 export async function middleware(request: NextRequest) {
   try {
@@ -16,7 +22,25 @@ export async function middleware(request: NextRequest) {
   }
 }
 
+function captureSavedCode(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  if (request.method !== "GET" || !searchParams.has(SAVED_CODE_PARAM)) return null;
+  if (pathname.startsWith("/api/") || pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return null;
+  }
+  const code = normalizeSavedCode(searchParams.get(SAVED_CODE_PARAM));
+  if (!code) return null;
+  const cleanUrl = request.nextUrl.clone();
+  cleanUrl.searchParams.delete(SAVED_CODE_PARAM);
+  const response = NextResponse.redirect(cleanUrl);
+  response.cookies.set(SAVED_CODE_COOKIE, code, savedCodeCookieOptions());
+  return response;
+}
+
 async function guardRequest(request: NextRequest) {
+  const savedCodeRedirect = captureSavedCode(request);
+  if (savedCodeRedirect) return savedCodeRedirect;
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(

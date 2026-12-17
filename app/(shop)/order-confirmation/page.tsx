@@ -1,8 +1,11 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Button } from "@/components/ui/Button";
 import { ClearCartOnMount } from "@/components/shop/ClearCartOnMount";
+import { ClearSavedCodeOnMount } from "@/components/shop/ClearSavedCodeOnMount";
+import { SAVED_CODE_COOKIE, normalizeSavedCode } from "@/lib/conversion/savedCode";
 import { RefreshWhilePending } from "@/components/shop/RefreshWhilePending";
 import { getOrderByStripeSessionId } from "@/lib/supabase/queries/orders";
 import { getProductsByIds } from "@/lib/supabase/queries/products";
@@ -98,10 +101,13 @@ export default async function OrderConfirmationPage({
   const names = await productNames(order);
   const items = order.items ?? [];
   const hasDesignerItems = items.some((item) => item.illustrationMode === "designer");
+  const savedCode = normalizeSavedCode(cookies().get(SAVED_CODE_COOKIE)?.value);
+  const usedSavedCode = isPaid && !!savedCode && order.discountCode?.toUpperCase() === savedCode;
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-24">
       {isPaid && <ClearCartOnMount />}
+      {usedSavedCode && <ClearSavedCodeOnMount />}
       <div className="text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ignition/20 text-3xl">
           &#10003;
