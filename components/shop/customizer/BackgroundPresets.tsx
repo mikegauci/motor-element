@@ -9,7 +9,6 @@ import styles from './styles'
 import ImageUploadZone from './parts/ImageUploadZone'
 import ImageLightbox from './parts/ImageLightbox'
 import CollapsibleTweak from './parts/CollapsibleTweak'
-import { joinNames } from '@/lib/shop/recommendations'
 
 interface BackgroundPresetsProps {
   selectedPresetId: string | null
@@ -84,19 +83,19 @@ export default function BackgroundPresets({
   }, [])
 
   const recommendedKey = recommendedPresetIds.join(',')
-  const { orderedPresets, recommendedNames } = useMemo(() => {
+  const { orderedPresets, recommendedCount } = useMemo(() => {
     const ids = recommendedKey ? recommendedKey.split(',') : []
     const recommended = ids
       .map((id) => BACKGROUND_PRESETS.find((p) => p.id === id))
       .filter((p): p is (typeof BACKGROUND_PRESETS)[number] => !!p)
     return {
       orderedPresets: [...recommended, ...BACKGROUND_PRESETS.filter((p) => !ids.includes(p.id))],
-      recommendedNames: recommended.map((p) => p.name),
+      recommendedCount: recommended.length,
     }
   }, [recommendedKey])
   const recommendedSet = new Set(recommendedPresetIds)
 
-  const presetLimit = isMobile ? 9 : 7
+  const presetLimit = isMobile ? 9 : recommendedCount > 7 ? 12 : 7
   const visiblePresets = showAllPresets ? orderedPresets : orderedPresets.slice(0, presetLimit)
   const hasMore = orderedPresets.length > presetLimit
 
@@ -109,9 +108,9 @@ export default function BackgroundPresets({
       <p className={styles.presetSectionIntro}>
         Choose a background preset or stay transparent.
       </p>
-      {recommendedNames.length > 0 && (
+      {recommendedCount > 0 && (
         <p className={styles.presetRecommendation} data-testid="preset-recommendation">
-          {joinNames(recommendedNames)} {recommendedNames.length === 1 ? 'suits' : 'suit'} this artwork
+          {recommendedCount === 1 ? '1 background suits' : `${recommendedCount} backgrounds suit`} this artwork
         </p>
       )}
       {customBackgroundGenerating && (

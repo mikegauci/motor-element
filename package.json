@@ -10,6 +10,7 @@
     "knip": "knip",
     "printify:webhooks": "jiti scripts/printify-register-webhooks.ts",
     "email:preview": "jiti scripts/email-preview.ts",
+    "check:backgrounds": "jiti scripts/check-background-suggestions.ts",
     "test:smoke": "playwright test"
   },
   "dependencies": {
