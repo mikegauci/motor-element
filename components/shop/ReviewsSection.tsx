@@ -116,13 +116,13 @@ function ratingSummary(reviews: PublicReview[]): string {
   return `★ ${average.toFixed(1)} average from ${reviews.length} review${reviews.length === 1 ? "" : "s"}`;
 }
 
-export async function ReviewsSection({ rows = 1 }: { rows?: number }) {
+export async function ReviewsSection({ rows = 1, id }: { rows?: number; id?: string }) {
   const reviews = await getPublishedReviews();
   if (reviews.length === 0) return null;
   const mobileRows = Math.min(rows, 2);
 
   return (
-    <SectionWrapper bg="obsidian">
+    <SectionWrapper bg="obsidian" id={id}>
       <Container>
         <SectionHeading eyebrow="CUSTOMER REVIEWS" title="WHAT THE COMMUNITY SAYS" subtitle={ratingSummary(reviews)} />
       </Container>

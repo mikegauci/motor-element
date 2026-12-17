@@ -56,6 +56,7 @@ import {
 } from "@/lib/shop/oppositeSide";
 import StepSection from "./product/StepSection";
 import TrustBlock from "./product/TrustBlock";
+import ProductRating, { type ProductRatingSummary } from "./product/ProductRating";
 import StickyCartBar from "./product/StickyCartBar";
 import {
   MOCKUP_ANCHOR_ID,
@@ -92,8 +93,12 @@ export default function ProductPage({
   children,
   renderActions,
   drop = null,
+  rating = null,
+  reviewsHref,
 }: {
   product: Product;
+  rating?: ProductRatingSummary | null;
+  reviewsHref?: string;
   options: ProductOptions | null;
   galleryImages?: string[];
   drop?: ProductDrop | null;
@@ -962,6 +967,8 @@ export default function ProductPage({
                 : "Illustration included"}
             </span>
           </p>
+
+          {rating && <ProductRating rating={rating} reviewsHref={reviewsHref} />}
 
           <ul className="mt-4 space-y-1.5">
             {copy.benefits.map((benefit) => (

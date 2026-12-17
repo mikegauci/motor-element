@@ -30,6 +30,7 @@ import ProductCustomizer from "@/components/shop/customizer/ProductCustomizer";
 import ProductInfoAccordion from "@/components/shop/product/ProductInfoAccordion";
 import ShopTheRest from "@/components/shop/product/ShopTheRest";
 import { ReviewsSection } from "@/components/shop/ReviewsSection";
+import { getPublishedReviews } from "@/lib/content/queries";
 import { CustomizerProvider } from "@/components/shop/customizer/CustomizerContext";
 import type { Product, ProductImage } from "@/types/product";
 import type { ProductOptions } from "@/types/productOptions";
@@ -161,6 +162,8 @@ function productJsonLd(
   };
 }
 
+const REVIEWS_ANCHOR = "reviews";
+
 export default async function ProductDetailPage({
   params,
 }: {
@@ -176,6 +179,7 @@ export default async function ProductDetailPage({
     { data: activeProducts },
     { data: dropIds },
     reviewSummary,
+    publishedReviews,
   ] = await Promise.all([
     getStorefrontVariants(product.id),
     getStorefrontImages(product.id),
@@ -183,7 +187,9 @@ export default async function ProductDetailPage({
     getActiveProducts(),
     getDropProductIds(),
     getProductReviewSummary(product.id, product.etsyListingIds ?? []),
+    getPublishedReviews(),
   ]);
+  const hasPublishedReviews = publishedReviews.length > 0;
   if (!variants || !images || dropError) noStore();
   const options = buildProductOptions(product, variants ?? []);
   const gallery = (images ?? []).map((image) => image.url);
@@ -212,11 +218,22 @@ export default async function ProductDetailPage({
         }}
       />
       <div className="min-h-screen bg-void pb-24 lg:pb-0">
-        <ProductPage product={product} options={options} galleryImages={gallery} drop={drop}>
+        <ProductPage
+          product={product}
+          options={options}
+          galleryImages={gallery}
+          drop={drop}
+          rating={
+            reviewSummary
+              ? { value: reviewSummary.ratingValue, count: reviewSummary.ratingCount }
+              : null
+          }
+          reviewsHref={hasPublishedReviews ? `#${REVIEWS_ANCHOR}` : undefined}
+        >
           <ProductCustomizer />
         </ProductPage>
         <ProductInfoAccordion type={product.type} />
-        <ReviewsSection />
+        <ReviewsSection id={REVIEWS_ANCHOR} />
         <ShopTheRest products={otherProducts} />
       </div>
     </CustomizerProvider>
