@@ -9,6 +9,12 @@ import {
   normalizeSavedCode,
   savedCodeCookieOptions,
 } from "@/lib/conversion/savedCode";
+import {
+  MARKDOWN_HOME_PATH,
+  isKnownPath,
+  markdownNotFound,
+  prefersMarkdown,
+} from "@/lib/seo/markdownNegotiation";
 
 export async function middleware(request: NextRequest) {
   try {
@@ -37,9 +43,25 @@ function captureSavedCode(request: NextRequest) {
   return response;
 }
 
+function negotiateMarkdown(request: NextRequest) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  if (!prefersMarkdown(request.headers.get("accept"))) return null;
+  const { pathname, origin } = request.nextUrl;
+  if (pathname === "/") {
+    const markdownUrl = request.nextUrl.clone();
+    markdownUrl.pathname = MARKDOWN_HOME_PATH;
+    return NextResponse.rewrite(markdownUrl);
+  }
+  if (!isKnownPath(pathname)) return markdownNotFound(origin, pathname);
+  return null;
+}
+
 async function guardRequest(request: NextRequest) {
   const savedCodeRedirect = captureSavedCode(request);
   if (savedCodeRedirect) return savedCodeRedirect;
+
+  const markdownResponse = negotiateMarkdown(request);
+  if (markdownResponse) return markdownResponse;
 
   let supabaseResponse = NextResponse.next({ request });
 

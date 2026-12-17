@@ -61,6 +61,13 @@ export function ProductDetailsForm({ product }: { product: Product }) {
         defaultValue={product.sortOrder}
         hint="Lower numbers show first in product lists."
       />
+      <TextField
+        label="Etsy listing IDs"
+        name="etsyListingIds"
+        state={state}
+        defaultValue={(product.etsyListingIds ?? []).join(", ")}
+        hint="Etsy reviews from these listings count toward this product's star rating in search results. Separate IDs with commas."
+      />
       <div className="sm:col-span-2">
         <TextareaField
           label="Description"

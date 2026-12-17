@@ -9,6 +9,9 @@ import { CookieConsent } from "@/components/shared/CookieConsent";
 import { ConversionWidgets } from "@/components/shared/ConversionWidgets";
 import { Observability } from "@/components/shared/Observability";
 import { CartProvider } from "@/components/providers/CartProvider";
+import { siteUrl } from "@/lib/email/layout";
+import { DEFAULT_SHARE_IMAGE } from "@/lib/seo/metadata";
+import { SITE_NAME } from "@/lib/seo/structuredData";
 import "./globals.css";
 
 const barlowCondensed = Barlow_Condensed({
@@ -38,10 +41,29 @@ const spaceMono = Space_Mono({
   display: "swap",
 });
 
+const DEFAULT_TITLE = "Motor Element | Custom Car Apparel & Gifts";
+const DEFAULT_DESCRIPTION =
+  "Your car. Your art. Your style. Custom car T-shirts, hoodies, mugs and wall art made from a photo of your own car.";
+
 export const metadata: Metadata = {
-  title: "Motor Element | Car Enthusiast Apparel & Merch",
-  description:
-    "Your car. Your art. Your style. Custom car enthusiast apparel and merchandise.",
+  metadataBase: new URL(siteUrl()),
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "en_US",
+    images: [DEFAULT_SHARE_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_SHARE_IMAGE.url],
+  },
 };
 
 export default function RootLayout({
@@ -56,10 +78,16 @@ export default function RootLayout({
     >
       <body className="bg-void text-white font-body antialiased">
         <CartProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black"
+          >
+            Skip to content
+          </a>
           <AnnouncementBar />
           <SavedCodeBanner />
           <Header />
-          <main>{children}</main>
+          <main id="main-content">{children}</main>
           <Footer />
           <CartDrawer />
           <CookieConsent />

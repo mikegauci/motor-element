@@ -119,6 +119,14 @@ export const updateProductAction = adminFormAction(
       .max(2000, "Keep it under 2000 characters.")
       .transform((value) => value || null),
     sortOrder: z.coerce.number().int("Whole numbers only.").min(0).max(1000),
+    etsyListingIds: z
+      .string()
+      .optional()
+      .transform((value) =>
+        Array.from(new Set((value ?? "").split(/[\s,]+/).filter(Boolean)))
+      )
+      .refine((ids) => ids.every((id) => /^\d{1,20}$/.test(id)), "Use numeric Etsy listing IDs, separated by commas.")
+      .refine((ids) => ids.length <= 20, "Add at most 20 listing IDs."),
   }),
   async ({ id, ...input }) => {
     const { data: before } = await getProductForAdmin(id);

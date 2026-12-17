@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FaqAccordion } from "@/components/shop/FaqAccordion";
 import { getFaqGroups } from "@/lib/content/queries";
 import { resolveTokens } from "@/lib/content/tokens";
+import { serializeJsonLd } from "@/lib/seo/structuredData";
 
-export const metadata: Metadata = {
-  title: "FAQ | Motor Element",
+export const metadata: Metadata = pageMetadata({
+  title: "FAQ: Custom Car Tees, Shipping & Returns | Motor Element",
   description:
     "Answers about designing your custom car tee, print quality, sizing, shipping, returns and payment at Motor Element.",
-};
+  path: "/faq",
+});
 
 export default async function FaqPage() {
   const groups = await getFaqGroups();
@@ -28,7 +31,7 @@ export default async function FaqPage() {
     <div className="bg-void py-16 md:py-24">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
       <Container size="narrow">
         <SectionLabel>SUPPORT</SectionLabel>

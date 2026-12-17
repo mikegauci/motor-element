@@ -360,6 +360,7 @@ export async function insertEtsyReviews(
         date_label: review.dateLabel,
         reviewed_at: review.reviewedAt,
         etsy_review_id: review.etsyReviewId,
+        etsy_listing_id: review.etsyListingId,
         verified: false,
         published: false,
       })),

@@ -1,18 +1,21 @@
 import { photoToPrint } from "@/lib/shop/photoToPrint";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Image from "next/image";
 import { siteUrl } from "@/lib/email/layout";
+import { serializeJsonLd } from "@/lib/seo/structuredData";
 import { getActiveProducts } from "@/lib/supabase/queries/products";
 import { getDropProductIds, getStorefrontDrops } from "@/lib/supabase/queries/drops";
 import LimitedDropsGrid from "@/components/shop/drops/LimitedDropsGrid";
 import { ProductCatalog } from "@/components/shop/product/ProductCatalog";
 import { FaqAccordion } from "@/components/shop/FaqAccordion";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Custom Car Apparel, Gifts & Wall Art | Motor Element",
-  description: "Create custom car T-shirts, hoodies, mugs, posters and canvas prints from your own car photo. Design a personalised gift for a car enthusiast.",
-  alternates: { canonical: `${siteUrl()}/products` },
-};
+  description:
+    "Create custom car T-shirts, hoodies, mugs, posters and canvas prints from your own car photo. Design a personalised gift for a car enthusiast.",
+  path: "/products",
+});
 
 const questions = [
   {
@@ -68,7 +71,7 @@ export default async function ProductsPage() {
       <LimitedDropsGrid drops={drops ?? []} />
       {products.length ? (
         <>
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(list).replace(/</g, "\\u003c") }} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(list) }} />
           <ProductCatalog products={products} />
         </>
       ) : (

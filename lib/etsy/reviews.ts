@@ -19,6 +19,7 @@ interface EtsyReviewPage {
 
 export interface ImportableReview {
   etsyReviewId: string;
+  etsyListingId: string;
   rating: number;
   body: string;
   reviewedAt: string;
@@ -55,6 +56,7 @@ function toImportable(review: EtsyShopReview): ImportableReview | null {
   const reviewedAt = new Date(review.created_timestamp * 1000);
   return {
     etsyReviewId: reviewKey(review),
+    etsyListingId: String(review.listing_id),
     rating: review.rating,
     body: body.length > MAX_BODY_LENGTH ? `${body.slice(0, MAX_BODY_LENGTH - 1).trimEnd()}…` : body,
     reviewedAt: reviewedAt.toISOString(),

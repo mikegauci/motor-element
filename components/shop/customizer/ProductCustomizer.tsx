@@ -909,7 +909,7 @@ export default function ProductCustomizer() {
   const canStartFresh = vehicleLocked || illustrationMode != null || carGen.revisions.length > 0
 
   return (
-    <main className={styles.main}>
+    <section className={styles.main} aria-label="Design your product">
       <StepSection
         id={PRODUCT_STEPS[1].id}
         number={2}
@@ -939,8 +939,8 @@ export default function ProductCustomizer() {
           onLoadImageUrl={handleCarImageUrl}
         />
       </StepSection>
-      <input ref={carFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCarFile} />
-      <input ref={illustrationFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleIllustrationFile} />
+      <input ref={carFileRef} type="file" accept="image/*" aria-label="Upload a photo of your car" style={{ display: 'none' }} onChange={handleCarFile} />
+      <input ref={illustrationFileRef} type="file" accept="image/*" aria-label="Upload your own illustration" style={{ display: 'none' }} onChange={handleIllustrationFile} />
 
       <div ref={showResults ? composite.resultCardRef : undefined}>
         <StepSection
@@ -1102,7 +1102,7 @@ export default function ProductCustomizer() {
                 }}
               />
               )}
-              <input ref={customBackgroundFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCustomBackgroundFile} disabled={backgroundControlsLocked} />
+              <input ref={customBackgroundFileRef} type="file" accept="image/*" aria-label="Upload a custom background" style={{ display: 'none' }} onChange={handleCustomBackgroundFile} disabled={backgroundControlsLocked} />
 
               {!isFrontOnlyProduct(productType) && (
                 <ArtworkPositionSelector
@@ -1207,7 +1207,7 @@ export default function ProductCustomizer() {
                 }}
               />
               )}
-              <input ref={customBackgroundFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCustomBackgroundFile} disabled={backgroundControlsLocked} />
+              <input ref={customBackgroundFileRef} type="file" accept="image/*" aria-label="Upload a custom background" style={{ display: 'none' }} onChange={handleCustomBackgroundFile} disabled={backgroundControlsLocked} />
 
               {transparentCarUrlForPreset && (
                 <>
@@ -1333,9 +1333,9 @@ export default function ProductCustomizer() {
       />
       <GestureGuide />
 
-      <input ref={cornerImageFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCornerImageFile} disabled={backgroundControlsLocked} />
+      <input ref={cornerImageFileRef} type="file" accept="image/*" aria-label="Upload a corner logo image" style={{ display: 'none' }} onChange={handleCornerImageFile} disabled={backgroundControlsLocked} />
 
       {composite.renderHiddenCanvas()}
-    </main>
+    </section>
   )
 }

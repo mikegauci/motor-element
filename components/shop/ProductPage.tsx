@@ -37,6 +37,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
+import { VARIANT_COLOR_PARAM, VARIANT_SIZE_PARAM, variantParamKey } from "@/lib/shop/variantParams";
 import { BUNDLE_DISCOUNT_PERCENT, bundleUnitPrice, designRef } from "@/lib/shop/upsells";
 import {
   EDIT_PARAM,
@@ -156,6 +157,17 @@ export default function ProductPage({
   useEffect(() => {
     setProductType(product.type);
   }, [product.type, setProductType]);
+
+  useEffect(() => {
+    if (!options) return;
+    const params = new URLSearchParams(window.location.search);
+    const color = variantParamKey(params.get(VARIANT_COLOR_PARAM));
+    const size = variantParamKey(params.get(VARIANT_SIZE_PARAM));
+    const colorMatch = color ? options.colors.find((option) => variantParamKey(option.title) === color) : undefined;
+    const sizeMatch = size ? options.sizes.find((option) => variantParamKey(option.title) === size) : undefined;
+    if (colorMatch) setSelectedColor(colorMatch.id);
+    if (sizeMatch) setSelectedSize(sizeMatch.id);
+  }, [options]);
 
   useEffect(() => {
     if (!isFrontOnly) return;
