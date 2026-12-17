@@ -12,7 +12,7 @@ import {
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { Pagination } from "@/components/admin/ui/Pagination";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
-import { CAR_ERA_LABELS, CAR_ORIGIN_LABELS } from "@/lib/shop/recommendations";
+import { CAR_BODY_LABELS, CAR_ERA_LABELS, CAR_ORIGIN_LABELS } from "@/lib/shop/recommendations";
 
 const PATHNAME = "/admin/generations";
 
@@ -64,6 +64,7 @@ function GenerationTile({ generation }: { generation: Generation }) {
         {generation.tags && (
           <p className="font-body text-xs text-muted">
             {CAR_ORIGIN_LABELS[generation.tags.origin]} · {CAR_ERA_LABELS[generation.tags.era]}
+            {generation.tags.body ? ` · ${CAR_BODY_LABELS[generation.tags.body]}` : ""}
             {generation.tags.bodyColor ? ` · ${generation.tags.bodyColor}` : ""}
           </p>
         )}
