@@ -49,18 +49,26 @@ interface CornerCard {
   after: string;
 }
 
+function carName(label: string) {
+  return label
+    .split(/\s+/)
+    .map((word) => (/^[A-Za-z]{4,}$/.test(word) ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word))
+    .join(" ");
+}
+
 function BuildCard({ build }: { build: CornerCard }) {
+  const name = carName(build.label);
   return (
     <li className="overflow-hidden border border-border bg-carbon">
       <div className="grid grid-cols-2">
         {[
-          { src: build.before, tag: "The car" },
-          { src: build.after, tag: "The tee" },
+          { src: build.before, tag: "The car", alt: `A customer's ${name}, the photo they uploaded` },
+          { src: build.after, tag: "The tee", alt: `T-shirt with the illustration made from that ${name} photo` },
         ].map((image) => (
           <div key={image.tag} className="relative aspect-[4/5]">
             <Image
               src={image.src}
-              alt={`${build.label} ${image.tag.toLowerCase()}`}
+              alt={image.alt}
               fill
               sizes="(min-width: 1024px) 200px, (min-width: 640px) 25vw, 50vw"
               className="object-cover"

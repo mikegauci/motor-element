@@ -8,9 +8,12 @@ const tips = [
 ];
 
 const examples = [
-  "/images/gallery/builds/nsx-before.jpg",
-  "/images/gallery/builds/supra-before-1.jpg",
-  "/images/gallery/builds/mustang-before-1.jpg",
+  { src: "/images/gallery/builds/nsx-before.jpg", alt: "Red Honda NSX photographed outdoors, whole car in frame" },
+  {
+    src: "/images/gallery/builds/supra-before-1.jpg",
+    alt: "Silver Toyota Supra on grass at a three-quarter angle in daylight",
+  },
+  { src: "/images/gallery/builds/mustang-before-1.jpg", alt: "Grey Ford Mustang side-on by a mountain road in daylight" },
 ];
 
 export default function PhotoTips() {
@@ -28,9 +31,9 @@ export default function PhotoTips() {
         ))}
       </ul>
       <div className="mt-3 flex gap-2">
-        {examples.map((src) => (
+        {examples.map(({ src, alt }) => (
           <div key={src} className="relative aspect-[4/3] flex-1 overflow-hidden border border-border">
-            <Image src={src} alt="Example of a good car photo" fill sizes="120px" className="object-cover" />
+            <Image src={src} alt={`Good example: ${alt}`} fill sizes="120px" className="object-cover" />
           </div>
         ))}
       </div>

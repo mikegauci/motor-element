@@ -15,7 +15,7 @@ export function AboutHero({ content }: { content: ContentData<"about"> }) {
       <div className="absolute inset-0">
         <Image
           src="/images/hero-img2.jpg"
-          alt=""
+          alt="Red Honda NSX with gold wheels in a dark underground car park"
           fill
           priority
           sizes="100vw"

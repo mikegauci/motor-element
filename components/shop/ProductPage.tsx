@@ -90,6 +90,7 @@ export default function ProductPage({
   product,
   options,
   galleryImages = NO_GALLERY_IMAGES,
+  galleryAlts = NO_GALLERY_IMAGES,
   children,
   renderActions,
   drop = null,
@@ -101,6 +102,7 @@ export default function ProductPage({
   reviewsHref?: string;
   options: ProductOptions | null;
   galleryImages?: string[];
+  galleryAlts?: string[];
   drop?: ProductDrop | null;
   children?: React.ReactNode;
   renderActions?: (context: ProductActionContext) => React.ReactNode;
@@ -831,7 +833,7 @@ export default function ProductPage({
                 <div className="relative aspect-square w-full overflow-hidden border border-border bg-obsidian">
                   <Image
                     src={galleryImages[galleryIndex]!}
-                    alt={`${product.name} with a custom car illustration`}
+                    alt={galleryAlts[galleryIndex] || `${product.name} with a custom car illustration`}
                     fill
                     className="object-cover"
                     sizes="(max-width: 1024px) 100vw, 50vw"
@@ -875,7 +877,7 @@ export default function ProductPage({
                     key={src}
                     type="button"
                     onClick={() => setGalleryIndex(i)}
-                    aria-label={`Show photo ${i + 1}`}
+                    aria-label={galleryAlts[i] ? `Show photo ${i + 1}: ${galleryAlts[i]}` : `Show photo ${i + 1}`}
                     aria-pressed={galleryIndex === i}
                     className={`relative h-20 w-20 shrink-0 overflow-hidden border transition ${
                       galleryIndex === i
