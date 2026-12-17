@@ -4,12 +4,11 @@ import { isReviewableOrder, orderHasReview } from './orderReview'
 import { REVIEW_PHOTO_BUCKET } from './photos'
 import { getOrderById } from '@/lib/supabase/queries/orders'
 import { grantReviewReward } from './reviewReward'
+import { reviewDateLabel } from '@/lib/content/reviewDate'
 
 export const MAX_REVIEW_PHOTO_BYTES = 4 * 1024 * 1024
 const MAX_REVIEW_BODY = 1000
 const MAX_REVIEW_NAME = 40
-
-const DATE_LABEL = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 type SubmitReviewResult =
   | { ok: true; code: MarketingCode | null }
@@ -81,12 +80,12 @@ export async function submitOrderReview(input: SubmitReviewInput): Promise<Submi
       author_name: name,
       rating,
       body,
-      date_label: DATE_LABEL.format(now),
+      date_label: reviewDateLabel(now),
+      reviewed_at: now.toISOString(),
       verified: true,
       published: false,
       incentivised: true,
       order_id: order.id,
-      position: 0,
     })
     .select('id')
     .single()
