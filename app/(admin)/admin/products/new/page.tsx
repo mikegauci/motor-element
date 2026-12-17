@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { AdminPage } from "@/components/admin/ui/AdminPage";
 import { ProductCreateForm } from "@/components/admin/products/ProductCreateForm";
 
-export const metadata = { title: "Add product — Motor Element Admin" };
+export const metadata = { title: "Add product | Motor Element Admin" };
 
 export default async function AdminNewProductPage() {
   await requireAdmin();

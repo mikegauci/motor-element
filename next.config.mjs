@@ -14,6 +14,9 @@ const shopifyRedirects = [
   ["/pages/faq", "/faq"],
   ["/pages/shipping", "/shipping"],
   ["/pages/ccpa-opt-out", "/privacy"],
+  ["/pages/about-us", "/about"],
+  ["/pages/about", "/about"],
+  ["/pages/contact", "/contact"],
   ["/pages/customers-corner", "/customers-corner"],
   ["/pages/owners-rides", BUILDS],
   ["/pages/design-your-own-apparel", TEE],
@@ -36,6 +39,7 @@ const shopifyRedirects = [
   ["/products/:slug(.*mug.*)", MUG],
   ["/products/:slug(.*(?:t-shirt|long-sleeve|tee).*)", TEE],
   ["/products/:slug+", "/products"],
+  ["/account/:path+", "/account"],
   ["/blogs/:slug*", "/"],
   ["/collections", "/products"],
 ];

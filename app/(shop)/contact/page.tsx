@@ -7,7 +7,7 @@ import { ContactForm } from "@/components/shop/contact/ContactForm";
 import { SOCIAL_LINKS, SUPPORT_EMAIL } from "@/lib/shop/siteInfo";
 
 export const metadata: Metadata = {
-  title: "Contact — Motor Element",
+  title: "Contact | Motor Element",
   description:
     "Questions about your custom car tee, an order or a design? Send Motor Element a message.",
 };

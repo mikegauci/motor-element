@@ -7,7 +7,7 @@ import { getFaqGroups } from "@/lib/content/queries";
 import { resolveTokens } from "@/lib/content/tokens";
 
 export const metadata: Metadata = {
-  title: "FAQ — Motor Element",
+  title: "FAQ | Motor Element",
   description:
     "Answers about designing your custom car tee, print quality, sizing, shipping, returns and payment at Motor Element.",
 };

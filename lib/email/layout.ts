@@ -23,7 +23,7 @@ export function emailReplyTo() {
 }
 
 export function siteUrl() {
-  const configured = process.env.SITE_URL?.trim()
+  const configured = process.env.SITE_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (configured) return configured.replace(/\/+$/, '')
   const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
   if (production) return `https://${production}`

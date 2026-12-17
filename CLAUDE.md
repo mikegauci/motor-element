@@ -69,9 +69,25 @@ The customer journey on a product page ([components/shop/customizer/ProductCusto
 
 [lib/printify/client.ts](lib/printify/client.ts) is the only place that talks to `https://api.printify.com/v1` — it injects auth headers, throws on non-2xx, and provides `shopPath()` to scope to the configured shop. All other Printify helpers (`helpers.ts`, `variants.ts`) go through `printifyFetch`.
 
+### Reviews, marketing and Etsy import
+
+- **Scheduled jobs** are in [vercel.json](vercel.json) under `schedules`: `marketing-emails` runs every 15 minutes at `/api/cron/marketing-emails`, and `supabase-heartbeat` runs daily at `/api/cron/heartbeat`. Both need `CRON_SECRET`.
+- **Marketing** lives in `lib/marketing/`: `queue.ts` builds and sends the lifecycle emails, `suppression.ts` honours unsubscribes, and `unsubscribeToken.ts` / `reviewToken.ts` sign links with `MARKETING_UNSUBSCRIBE_SECRET` (32+ chars). If that secret is missing, marketing sends pause and an error is captured under `marketing_cron`.
+- **Reviews** live in `lib/reviews/` and the `/review` page. Customers review from a signed `?t=` link (`app/api/reviews`), can attach photos (`app/api/reviews/[id]/photo`), and `reviewReward.ts` issues a promotion code as the reward.
+- **Etsy import** is in `lib/etsy/` (`reviews.ts`, `reviewPhotos.ts`, `orders.ts`) with the admin routes in `app/api/admin/etsy/*` (connect, OAuth callback, orders). An admin connects the shop and runs the import. It stays inactive until `ETSY_API_KEY` and `ETSY_SHARED_SECRET` are set.
+
 ### Images / Next image config
 
 [next.config.mjs](next.config.mjs) only whitelists three remote-image hosts: Supabase public storage, `images.printify.com`, and `images-api.printify.com`. New external image sources must be added there or `<Image>` will reject them.
+
+## Live mode
+
+- **Production** uses Stripe live keys and `PRINTIFY_DRY_RUN=false`. Paid orders create **on-hold** Printify orders that are approved by hand. **Preview and Development** use Stripe test keys and dry run. Never run a checkout against production.
+- **Stripe webhook**: `/api/webhooks/stripe`, verified with `STRIPE_WEBHOOK_SECRET`. It handles `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` and `charge.refunded`. Each Stripe account should have one endpoint per environment. A test endpoint pointed at production makes test checkouts create real Printify orders.
+- **Printify webhook**: `/api/webhooks/printify`, verified with `PRINTIFY_WEBHOOK_SECRET`.
+- **Site URL**: canonical, sitemap, robots, Open Graph and email links use `siteUrl()` in [lib/email/layout.ts](lib/email/layout.ts). It reads `SITE_URL`, then `NEXT_PUBLIC_SITE_URL`, then `VERCEL_PROJECT_PRODUCTION_URL`. Never hardcode a host such as `motorelement.vercel.app`.
+- **Domain**: motorelement.com is served by Vercel. The old Shopify URLs (`/pages/*`, `/policies/*`, `/collections/*`, `/products/*`, `/blogs/*`) are 301 redirects in [next.config.mjs](next.config.mjs), so keep them when editing routes.
+- **Go-live runbook** and the remaining steps are in [docs/pending-plan.md](docs/pending-plan.md).
 
 ## Conventions
 

@@ -39,7 +39,7 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Motor Element — Car Enthusiast Apparel & Merch",
+  title: "Motor Element | Car Enthusiast Apparel & Merch",
   description:
     "Your car. Your art. Your style. Custom car enthusiast apparel and merchandise.",
 };

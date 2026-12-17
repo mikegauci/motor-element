@@ -4,7 +4,7 @@ import { AboutEditor } from "@/components/admin/content/AboutEditor";
 import { buttonClass } from "@/components/admin/ui/classes";
 import { getAdminContent } from "@/lib/supabase/queries/content";
 
-export const metadata = { title: "About content — Admin" };
+export const metadata = { title: "About content | Admin" };
 
 export default async function AboutContentPage() {
   const { data, error } = await getAdminContent("about");

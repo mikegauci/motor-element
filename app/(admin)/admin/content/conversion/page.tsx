@@ -7,7 +7,7 @@ import { getFirstOrderSignupStats, type FirstOrderSignup } from "@/lib/supabase/
 import { getRecentOrderToasts } from "@/lib/conversion/recentOrders";
 import { FIRST_ORDER_CODE_DAYS, FIRST_ORDER_PERCENT_OFF } from "@/lib/conversion/offer";
 
-export const metadata = { title: "Conversion — Admin" };
+export const metadata = { title: "Conversion | Admin" };
 
 const PATHNAME = "/admin/content/conversion";
 
