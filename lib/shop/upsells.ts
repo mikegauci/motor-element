@@ -13,7 +13,7 @@ export const BRAND_TEE_DISCOUNT_PERCENT = 20
 export const BRAND_TEE_PRICE_CENTS = Math.round(BRAND_TEE_LIST_PRICE_CENTS * (100 - BRAND_TEE_DISCOUNT_PERCENT) / 100)
 export const BRAND_TEE_DESIGNS = ['Original', 'Retro Cursive', 'Voyager', 'Thunder']
 export const BRAND_TEE_POSITIONS = ['Front center', 'Top right']
-export const BRAND_TEE_COLORS = ['Black', 'White'] as const
+export const BRAND_TEE_COLORS = ['Black', 'White', 'Dark Heather', 'Navy'] as const
 export const BRAND_TEE_SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'] as const
 
 export function bundleUnitPrice(listPrice: number) {
@@ -40,7 +40,7 @@ export function brandTeePrintPath(color: string, {
   if (!resolved || !BRAND_TEE_DESIGNS.includes(teeDesign) || !BRAND_TEE_POSITIONS.includes(teePosition)) return null
   const design = teeDesign.toLowerCase().replaceAll(' ', '-')
   const position = teePosition === 'Top right' ? 'right' : 'center'
-  return `/brand-tee/${design}-${position}-${resolved.toLowerCase()}.png`
+  return `/brand-tee/${design}-${position}-${resolved === 'White' ? 'white' : 'black'}.png`
 }
 
 export function cartItemKey(item: TeeOptions & Pick<CartItem, 'productId' | 'size' | 'color' | 'lineKind' | 'bundleSourceRef'>) {

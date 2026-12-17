@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { loadCatalog, warmOffers } from "./upsell/previewCache";
 import { useCart } from "@/hooks/useCart";
 import Image from "next/image";
 import { ShoppingBag, Check, Eye, ArrowRight } from "lucide-react";
@@ -409,6 +410,7 @@ export default function ProductPage({
 
   async function handleAddToCart() {
     if (!selectedVariant || !selectedSizeObj) return;
+    void loadCatalog();
 
     if (isDesignerMode) {
       if (!customerPhotoDataUrl) return;
@@ -605,7 +607,14 @@ export default function ProductPage({
         const textBlob = files.text;
 
         const [printResult, thumbResult, textResult, cornerResult] = await Promise.all([
-          printBlob.then((b) => uploadDirect("print", b)),
+          printBlob.then((blob) => {
+            const upload = uploadDirect("print", blob);
+            if (!bundleSourceRef) {
+              void warmOffers(product.type, selectedColorObj?.title ?? "White", selectedSizeObj.title, blob, upload)
+                .catch(() => {}); // Preview failures must never block the item upload.
+            }
+            return upload;
+          }),
           thumbBlob
             ? thumbBlob.then((b) => uploadDirect("thumbnail", b))
             : Promise.resolve(undefined),

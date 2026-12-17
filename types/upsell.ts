@@ -15,8 +15,7 @@ export interface UpsellProduct {
 export interface BrandTeeOffer {
   productId: string;
   price: number;
-  sizes: string[];
-  colors: string[];
+  sizesByColor: Record<string, string[]>;
 }
 
 export interface UpsellCatalog {

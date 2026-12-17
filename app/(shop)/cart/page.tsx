@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { CartPreview } from "@/components/shared/CartPreview";
 import { useCart } from "@/hooks/useCart";
 import { Button } from "@/components/ui/Button";
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -80,13 +80,7 @@ export default function CartPage() {
               <div className="flex items-start gap-4 sm:contents">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-carbon sm:h-20 sm:w-20">
                   {item.thumbnailUrl ? (
-                    <Image
-                      src={item.thumbnailUrl}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                      sizes="80px"
-                    />
+                    <CartPreview src={item.thumbnailUrl} title={item.name} />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center font-sub text-xs font-bold uppercase tracking-widest text-muted">
                       {item.type}
@@ -153,7 +147,7 @@ export default function CartPage() {
                   </button>
                 </div>
 
-                <p className="font-mono text-sm text-white sm:w-20 sm:text-right">
+                <p className={`font-mono text-sm sm:w-20 sm:text-right ${item.lineKind === "brand" || isBundleApplied(item, items) ? "text-emerald-400" : "text-white"}`}>
                   {formatPrice(unitPrice(item) * item.quantity)}
                 </p>
               </div>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CartPreview } from "@/components/shared/CartPreview";
 import { X, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
@@ -114,13 +114,7 @@ export function CartDrawer() {
                 >
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-obsidian">
                     {item.thumbnailUrl ? (
-                      <Image
-                        src={item.thumbnailUrl}
-                        alt={item.name}
-                        fill
-                        className="object-cover"
-                        sizes="80px"
-                      />
+                      <CartPreview src={item.thumbnailUrl} title={item.name} />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center font-sub text-[10px] font-bold uppercase tracking-widest text-muted">
                         {item.type}
@@ -191,7 +185,7 @@ export function CartDrawer() {
                           <Plus size={12} />
                         </button>
                       </div>
-                      <p className="font-mono text-sm text-white">
+                      <p className={`font-mono text-sm ${item.lineKind === "brand" || isBundleApplied(item, items) ? "text-emerald-400" : "text-white"}`}>
                         {formatPrice(unitPrice(item) * item.quantity)}
                       </p>
                     </div>

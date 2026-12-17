@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { CartPreview } from "@/components/shared/CartPreview";
 import { useRouter } from "next/navigation";
 import { Plus, SlidersHorizontal, X } from "lucide-react";
 import { useCart, type CartItem } from "@/hooks/useCart";
-import { resolveDesignerPlaceholderUrl } from "@/components/shop/customizer/constants";
+import { getBlankMockupImage } from "@/components/shop/customizer/constants";
 import {
   BRAND_TEE_NAME,
   BUNDLE_DISCOUNT_PERCENT,
@@ -31,72 +31,32 @@ import {
 } from "./upsellArtwork";
 import { BUNDLE_PARAM, hasBundleDesign, startBundleCustomize } from "./bundleDesigns";
 
-let catalogRequest: Promise<UpsellCatalog> | null = null;
-
-function loadCatalog() {
-  if (!catalogRequest) {
-    catalogRequest = fetch("/api/upsells")
-      .then((res) => (res.ok ? res.json() : { products: [], brandTee: null }))
-      .catch(() => {
-        catalogRequest = null;
-        return { products: [], brandTee: null };
-      });
-  }
-  return catalogRequest;
-}
-
-function normalize(value: string | null | undefined) {
-  return (value ?? "").toLowerCase().replace(/[\s_-]+/g, " ").trim();
-}
-
-const COLOR_FAMILIES = [
-  ["black"],
-  ["white"],
-  ["navy"],
-  ["grey", "gray", "heather", "ash", "charcoal"],
-];
-
-function closestColor(colors: string[], wanted: string | undefined) {
-  const target = normalize(wanted);
-  const exact = colors.find((color) => normalize(color) === target);
-  if (exact) return exact;
-  const family = COLOR_FAMILIES.find((words) => words.some((word) => target.includes(word)));
-  const related = family
-    ? colors.find((color) => family.some((word) => normalize(color).includes(word)))
-    : undefined;
-  return related ?? colors.find((color) => normalize(color) === "white") ?? colors[0] ?? "";
-}
-
-function unique(values: string[]) {
-  return Array.from(new Set(values));
-}
+import {
+  bundleColor, bundlePreview, cachedPreview, closestColor, loadCatalog, unique,
+} from "./previewCache";
 
 function useObjectUrl(factory: (() => Promise<Blob>) | null, key: string) {
-  const [state, setState] = useState<{ url: string | null; blob: Blob | null }>({
-    url: null,
-    blob: null,
-  });
+  const [state, setState] = useState<{ key: string; url: string | null; blob: Blob | null; failed: boolean }>();
   const factoryRef = useRef(factory);
   factoryRef.current = factory;
   useEffect(() => {
-    const factory = factoryRef.current;
-    if (!factory) return;
+    const render = factoryRef.current;
+    if (!render) return;
     let cancelled = false;
-    let created: string | null = null;
-    setState({ url: null, blob: null });
-    factory()
-      .then((blob) => {
-        if (cancelled) return;
-        created = URL.createObjectURL(blob);
-        setState({ url: created, blob });
-      })
-      .catch((err) => console.error("[upsell] mockup failed", err));
+    let created: string | undefined;
+    cachedPreview(key, render).then((blob) => {
+      if (cancelled) return;
+      created = URL.createObjectURL(blob);
+      setState({ key, url: created, blob, failed: false });
+    }).catch(() => {
+      if (!cancelled) setState({ key, url: null, blob: null, failed: true });
+    });
     return () => {
       cancelled = true;
       if (created) URL.revokeObjectURL(created);
     };
   }, [key]);
-  return state;
+  return state?.key === key ? state : { url: null, blob: null, failed: false };
 }
 
 function OptionSelect({
@@ -122,7 +82,7 @@ function OptionSelect({
       >
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {option === "Navy" && label === "Motor Element tee color" ? "Navy Blue" : option}
           </option>
         ))}
       </select>
@@ -133,6 +93,8 @@ function OptionSelect({
 function OfferCard({
   title,
   mockupUrl,
+  blank,
+  failed,
   listPrice,
   price,
   badge,
@@ -144,6 +106,8 @@ function OfferCard({
 }: {
   title: string;
   mockupUrl: string | null;
+  blank: string | null;
+  failed: boolean;
   listPrice?: number;
   price: number;
   badge?: string;
@@ -156,28 +120,12 @@ function OfferCard({
   return (
     <div className="flex min-w-0 gap-3 border border-border bg-obsidian p-3">
       <div className="relative h-24 w-24 shrink-0 overflow-hidden bg-[#181818]">
-        {mockupUrl ? (
-          <Image
-            src={mockupUrl}
-            alt={`${title} with your design`}
-            fill
-            unoptimized
-            sizes="96px"
-            className="object-cover"
-          />
-        ) : (
-          <div className="h-full w-full animate-pulse bg-white/5" />
-        )}
-        {badge && (
-          <span className="absolute left-0 top-0 bg-ignition px-1.5 py-0.5 font-sub text-[9px] font-bold uppercase tracking-widest text-white">
-            {badge}
-          </span>
-        )}
+        <CartPreview src={mockupUrl} title={title} blank={blank} failed={failed} badge={badge} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="min-w-0">
           <h4 className="truncate font-heading text-base leading-tight text-white">{title}</h4>
-          <p className="font-mono text-sm text-white">
+          <p className="font-mono text-sm text-emerald-400">
             {listPrice != null && listPrice !== price && (
               <span className="mr-1.5 text-xs text-muted line-through">{formatCents(listPrice)}</span>
             )}
@@ -208,6 +156,7 @@ function OfferCard({
             </button>
           )}
         </div>
+        {failed && <p className="font-body text-xs text-redline">Preview unavailable. Try another option.</p>}
         {error && <p className="font-body text-xs text-redline">{error}</p>}
       </div>
     </div>
@@ -218,7 +167,7 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
   const { addItem, closeCart } = useCart();
   const router = useRouter();
   const colors = useMemo(() => unique(product.variants.map((v) => v.color)), [product]);
-  const [color, setColor] = useState(() => closestColor(colors, anchor.color));
+  const [color, setColor] = useState(() => bundleColor(product.type, colors, anchor.color));
   const sizes = useMemo(
     () => unique(product.variants.filter((v) => v.color === color).map((v) => v.size)),
     [product, color]
@@ -242,13 +191,7 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
       : 0);
 
   const mockup = useObjectUrl(
-    async () => {
-      const art = artworkSource
-        ? await trimmedArtwork(artworkSource)
-        : resolveDesignerPlaceholderUrl(color);
-      const placement = await artworkPlacement(product.type, color, activeSize, art);
-      return renderMockup(product.type, color, activeSize, art, placement);
-    },
+    () => bundlePreview(product.type, color, activeSize, artworkSource),
     [product.type, color, activeSize, artworkSource].join("|")
   );
   const [canCustomize, setCanCustomize] = useState(false);
@@ -333,6 +276,8 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
   return (
     <OfferCard
       title={product.name}
+      blank={getBlankMockupImage(product.type, color, "front", activeSize)}
+      failed={mockup.failed}
       mockupUrl={mockup.url}
       listPrice={listPrice}
       price={bundleUnitPrice(listPrice)}
@@ -350,11 +295,11 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
 
 function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartItem | null }) {
   const { addItem } = useCart();
-  const colorNames = offer.colors;
+  const colorNames = Object.keys(offer.sizesByColor);
   const [color, setColor] = useState(() => closestColor(colorNames, anchor?.color ?? "Black"));
-  const [size, setSize] = useState(() =>
-    anchor && offer.sizes.includes(anchor.size) ? anchor.size : offer.sizes.includes("L") ? "L" : offer.sizes[0]
-  );
+  const sizes = offer.sizesByColor[color];
+  const [preferredSize, setSize] = useState(anchor?.size ?? "L");
+  const size = sizes.includes(preferredSize) ? preferredSize : sizes.includes("L") ? "L" : sizes[0];
   const [teeDesign, setDesign] = useState(BRAND_TEE_DESIGNS[0]);
   const [teePosition, setPosition] = useState(BRAND_TEE_POSITIONS[0]);
   const printUrl = brandTeePrintPath(color, { teeDesign, teePosition });
@@ -363,7 +308,7 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
 
   const mockup = useObjectUrl(
     printUrl ? () => renderMockup("t-shirt", color, size, printUrl) : null,
-    [color, size, printUrl].join("|")
+    [color, printUrl].join("|")
   );
 
   async function add() {
@@ -398,6 +343,8 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
   return (
     <OfferCard
       title={BRAND_TEE_NAME}
+      blank={getBlankMockupImage("t-shirt", color, "front", size)}
+      failed={mockup.failed}
       mockupUrl={mockup.url}
       price={offer.price}
       listPrice={BRAND_TEE_LIST_PRICE_CENTS}
@@ -409,9 +356,9 @@ function BrandTeeAddon({ offer, anchor }: { offer: BrandTeeOffer; anchor: CartIt
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <OptionSelect label="Motor Element tee design" value={teeDesign} options={BRAND_TEE_DESIGNS} onChange={setDesign} />
         <OptionSelect label="Motor Element tee logo position" value={teePosition} options={BRAND_TEE_POSITIONS} onChange={setPosition} />
-        <div className="flex gap-2">
+        <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(3.5rem,1fr)] gap-1 max-[375px]:grid-cols-1">
           <OptionSelect label="Motor Element tee color" value={color} options={colorNames} onChange={setColor} />
-          <OptionSelect label="Motor Element tee size" value={size} options={offer.sizes} onChange={setSize} />
+          <OptionSelect label="Motor Element tee size" value={size} options={sizes} onChange={setSize} />
         </div>
       </div>
     </OfferCard>

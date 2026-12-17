@@ -1,3 +1,4 @@
+import { darkHeatherVariants } from "@/lib/printify/brandTee";
 import { siteUrl } from "@/lib/email/layout";
 import { getProductById } from "@/lib/supabase/queries/products";
 import { findCheckoutVariant, isPurchasable } from "@/lib/supabase/queries/catalog";
@@ -219,15 +220,21 @@ export async function priceCheckoutItems(
         allowNonPublic
       );
 
+      const heather = item.kind === "brand" && product.slug === BRAND_TEE_PRODUCT_SLUG && color === "Dark Heather";
       const { data: variant } = await findCheckoutVariant(product.id, size, color);
-      if (!variant || !isPurchasable(variant)) {
+      const useProvider = heather && !variant;
+      const selected = useProvider ? (await findCheckoutVariant(product.id, size, "Black")).data : variant;
+      if (!selected || !isPurchasable(selected)) {
         fail(`${product.name} is not available in that option`);
       }
-      if (!Number.isInteger(variant.price) || variant.price <= 0) {
+      if (!Number.isInteger(selected.price) || selected.price <= 0) {
         fail(`${product.name} has no price`);
       }
-      const printifyProductId = variant.printifyProductId;
-      const printifyVariantId = variant.printifyVariantId;
+      const printifyProductId = selected.printifyProductId;
+      const printifyVariantId = useProvider
+        ? (await darkHeatherVariants(printifyProductId)).get(size)
+        : selected.printifyVariantId;
+      if (!printifyVariantId) fail("That tee size is unavailable in Dark Heather");
       const drop = drops.get(product.id);
       if (drop && !allowNonPublic) {
         const phase = dropPhase(drop, now);
@@ -329,7 +336,7 @@ export async function priceCheckoutItems(
         customization.oppositeSide = oppositeSide;
         customization.oppositeSideFee = OPPOSITE_SIDE_PRICE_CENTS;
       }
-      const unitPrice = variant.price + (oppositeSide ? OPPOSITE_SIDE_PRICE_CENTS : 0);
+      const unitPrice = selected.price + (oppositeSide ? OPPOSITE_SIDE_PRICE_CENTS : 0);
 
       const feeInput = [
         {

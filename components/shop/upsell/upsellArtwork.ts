@@ -59,13 +59,26 @@ async function trimToContent(src: string): Promise<string> {
   return canvas.toDataURL('image/png')
 }
 
+function rememberTrim(src: string, pending: Promise<string>) {
+  if (trimmedCache.size >= 3) trimmedCache.delete(trimmedCache.keys().next().value!)
+  trimmedCache.set(src, pending)
+  pending.catch(() => trimmedCache.delete(src))
+  return pending
+}
+
 export function trimmedArtwork(src: string): Promise<string> {
-  let pending = trimmedCache.get(src)
-  if (!pending) {
-    pending = trimToContent(src)
-    pending.catch(() => trimmedCache.delete(src))
-    trimmedCache.set(src, pending)
-  }
+  return trimmedCache.get(src) ?? rememberTrim(src, trimToContent(src))
+}
+
+// Decode the local print while it uploads. Use the same trimmed artwork for
+// thumbnails and subsequent print exports without downloading it again.
+export function prepareArtwork(blob: Blob, upload: Promise<string | undefined>) {
+  const local = URL.createObjectURL(blob)
+  const pending = trimToContent(local).finally(() => URL.revokeObjectURL(local))
+  pending.catch(() => {}) // A later request can retry via the uploaded URL.
+  void upload.then((url) => {
+    if (url) rememberTrim(url, pending)
+  }).catch(() => {})
   return pending
 }
 
@@ -92,6 +105,27 @@ export async function artworkPlacement(
   return fitted ?? CENTERED
 }
 
+// The stock grey tee is Sport Grey. Shade only the fabric layer for Dark
+// Heather, retaining the white studio background and the original print colors.
+let heatherBlank: Promise<string> | undefined
+async function renderHeatherBlank(src: string) {
+  const img = await loadImageElement(src)
+  const canvas = document.createElement('canvas')
+  canvas.width = 800
+  canvas.height = Math.round(800 * img.naturalHeight / img.naturalWidth)
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    for (let channel = i; channel < i + 3; channel++) {
+      const value = pixels.data[channel]
+      pixels.data[channel] = value <= 200 ? value * 0.4 : 80 + (value - 200) * 3.2
+    }
+  }
+  ctx.putImageData(pixels, 0, 0)
+  return canvas.toDataURL()
+}
+
 export async function renderMockup(
   productType: string,
   color: string,
@@ -101,7 +135,13 @@ export async function renderMockup(
 ): Promise<Blob> {
   const blank = blankFor(productType, color, size)
   if (!blank) throw new Error(`No mockup for ${productType}`)
-  return buildMockupThumbnail(blank, artworkSrc, placement, productType, 'front', null, size)
+  const base = productType === 't-shirt' && color === 'Dark Heather'
+    ? await (heatherBlank ??= renderHeatherBlank(blank).catch((error) => {
+        heatherBlank = undefined
+        throw error
+      }))
+    : blank
+  return buildMockupThumbnail(base, artworkSrc, placement, productType, 'front', null, size, 800)
 }
 
 export function renderPrintFile(

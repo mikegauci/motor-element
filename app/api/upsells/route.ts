@@ -1,3 +1,4 @@
+import { darkHeatherVariants } from "@/lib/printify/brandTee";
 import { NextResponse } from "next/server";
 import { getActiveProducts } from "@/lib/supabase/queries/products";
 import { getDropProductIds } from "@/lib/supabase/queries/drops";
@@ -29,10 +30,14 @@ export async function GET() {
       (UPSELL_PRODUCT_TYPES as readonly string[]).includes(product.type)
   );
 
+  let teeProviderId: string | undefined;
   const withVariants = await Promise.all(
     candidates.map(async (product): Promise<UpsellProduct | null> => {
       const { data: variants } = await getStorefrontVariants(product.id);
       const purchasable = (variants ?? []).filter(isPurchasable);
+      if (product.slug === BRAND_TEE_PRODUCT_SLUG) {
+        teeProviderId = purchasable.find((v) => v.color === "Black")?.printifyProductId;
+      }
       if (purchasable.length === 0) return null;
       return {
         id: product.id,
@@ -52,26 +57,38 @@ export async function GET() {
     (product): product is UpsellProduct => product !== null
   );
   const tee = upsellProducts.find((product) => product.slug === BRAND_TEE_PRODUCT_SLUG);
-  const brandSizes = tee
-    ? BRAND_TEE_SIZES.filter((size) =>
-        BRAND_TEE_COLORS.every((color) =>
-          tee.variants.some((variant) => variant.size === size && variant.color === color)
-        )
-      )
-    : [];
+  const sizesByColor: Record<string, string[]> = {};
+  if (tee) {
+    for (const color of BRAND_TEE_COLORS) {
+      const sizes = BRAND_TEE_SIZES.filter((size) =>
+        tee.variants.some((v) => v.size === size && v.color === color)
+      );
+      if (sizes.length) sizesByColor[color] = sizes;
+    }
+    if (teeProviderId && !sizesByColor["Dark Heather"]) {
+      try {
+        const available = await darkHeatherVariants(teeProviderId);
+        const sizes = sizesByColor.Black?.filter((size) => available.has(size));
+        if (sizes?.length) sizesByColor["Dark Heather"] = sizes;
+      } catch {
+        console.warn("[upsells] Could not check Dark Heather availability");
+      }
+    }
+  }
 
   const catalog: UpsellCatalog = {
     products: upsellProducts,
     brandTee:
-      tee && brandSizes.length > 0
+      tee && Object.keys(sizesByColor).length > 0
         ? {
             productId: tee.id,
             price: BRAND_TEE_PRICE_CENTS,
-            sizes: brandSizes,
-            colors: [...BRAND_TEE_COLORS],
+            sizesByColor,
           }
         : null,
   };
 
-  return NextResponse.json(catalog);
+  return NextResponse.json(catalog, {
+    headers: { "Cache-Control": "private, max-age=300" },
+  });
 }
