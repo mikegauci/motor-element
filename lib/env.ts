@@ -24,6 +24,7 @@ const serverSchema = z.object({
   PRINTIFY_API_BASE_URL: optional,
   ETSY_API_KEY: optional,
   ETSY_SHARED_SECRET: optional,
+  ETSY_SHOP_ID: optional,
   RESEND_SIGNUP_SEGMENT_ID: optional,
   DESIGNER_EMAIL: optional,
   ADMIN_ALERT_EMAIL: optional,

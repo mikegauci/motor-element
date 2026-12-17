@@ -8,7 +8,7 @@ export default async function ReviewsContentPage() {
   const { data, error } = await getAdminReviews();
 
   return (
-    <AdminPage title="Reviews" description="Published reviews scroll on the homepage in this order.">
+    <AdminPage title="Reviews" description="Published reviews scroll on the homepage and product pages, newest first.">
       {error || !data ? <AdminError message={error ?? "Could not load reviews."} /> : <ReviewsManager reviews={data} />}
     </AdminPage>
   );
