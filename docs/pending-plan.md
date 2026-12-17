@@ -2,6 +2,30 @@
 
 Written 2026-12-14, after PRs 1–26 and the express shipping PR (#38) were merged. This plan lists everything still open. `docs/production-plan.md` stays as the record of the original roadmap.
 
+## Shopify migration decision — 2026-12-17
+
+This supersedes the original no-migration decision in the production plan.
+
+- [x] Verified the eight Shopify exports on 2026-12-17 in the private archive outside Git. All SHA-256 checks matched. ZIP integrity and CSV structure passed. Counts include 3,159 customers, 2,297 orders (5,510 rows), 2,640 transaction records, 799 product handles, two inventory rows for one tracked variant, 2,710 discount rows, 561 redirects and 289 Venture files.
+- [x] Created an AES-256 disk image outside Git on 2026-12-17. Mounted read-only and compared all ten files byte for byte. Verified the image SHA-256. The local recovery password is separate from the image.
+- [ ] Keep an off-device copy and store the recovery password separately in a password manager. The current copies share one Mac.
+- [x] Rehearsed the private history schema and CRM merge in isolated PostgreSQL 17 with a simplified empty CRM. Repeating the merge yielded 3,141 profiles, 18 customers without email, 2,297 orders and 5,510 items. The 1,399 historical email opt-ins stayed separate from active marketing consent. Confirmed rollback and removed the temporary cluster.
+- [x] Read-only Supabase comparison on 2026-12-17 found one existing CRM profile matching one Shopify email and consent flag, 3,140 additional CRM candidates, 18 Shopify profiles without email and no suppression rows. Recheck before import. Preserve existing consent and keep historical opt-ins inactive.
+- [x] Reconciled the original 80 flagged orders in the private reconciliation report. Seven email-less orders had unique phone, full name and postcode candidates with matching order counts. Two also had payment differences. Keep these links historical only. For 69 of 75 payment differences, successful net transactions matched customer-level spending after subtracting tips. Preserve both raw order totals and actual net payments. This comparison does not reconstruct individual order edits.
+- [ ] Keep the three partial payments and three orders marked refund owed out of automatic spending calculations pending review. Check any external settlements before acting. No charges or refunds were issued. Keep the two new private review files with the next encrypted backup.
+- [x] Production import completed on 2026-12-17. All three source fingerprints matched database readback. The one-use import function was removed. All three private tables have RLS enabled and neither anon nor authenticated has schema usage.
+- [ ] The schema was applied through the dashboard. Check migration history for 20261217190000 before the next database push and reconcile it with the local migration. Do not replay the load.
+
+Run `python3 scripts/shopify-history.py "/path/to/verified/archive"` for local validation. Adding `--socket /absolute/private/socket/directory --port 54837` rehearses in an empty disposable local PostgreSQL cluster with role creation privileges. It rolls back the transaction.
+
+Run `node scripts/shopify-compare.cjs "/path/to/verified/archive"` for a read-only comparison. Run `python3 scripts/shopify-reconcile.py "/path/to/verified/archive"` to repeat the reconciliation using the private Admin observations file.
+
+- [x] Imported 3,159 Shopify profiles. Linked 3,141 to CRM (3,140 new, one existing), with 18 email-less profiles retained privately. The CRM has one active opt-in.
+- [x] Verified 2,297 private historical orders and 5,510 items. All orders have items. Seven phone matches remain historical candidates only. Verified all six review reasons, balances and net payments against the archive. Live orders remained at 16 and marketing email rows at four.
+- [ ] Build admin search and lifetime spending separately. Filter on review_reason for the six manual reviews, not payment_mismatch (75 original CSV differences).
+- [ ] Show prior purchases only after verifying account ownership and testing access isolation.
+- [ ] Map relevant legacy URLs to current destinations and test the 301s. Keep transaction histories, products, inventory, discounts and Venture files for reference only.
+
 ## Current state
 
 | Area | State |
@@ -27,7 +51,7 @@ Done when: both flows work in the browser and the smoke test passes.
 ## PR B — Go-live (PR 27 from the original plan)
 
 ### Before switching
-- [ ] Export the Shopify store as an archive. List the important old URLs for 301 redirects. (Shopify redirect map is in `next.config.mjs`; extra URLs from the export still to add.)
+- [x] Archived and verified all eight Shopify exports. See the migration decision above. Redirect mapping remains pending.
 - [ ] Decide what happens to test-mode orders and on-hold Printify test orders (cancel them in Printify).
 - [ ] Supabase: turn on backups (PITR or daily) and check the restore steps.
 - [ ] Set the admin role for every staff account.
@@ -102,3 +126,9 @@ Affiliate program, creator storefronts ("Add your own store"), Owners' rides com
 4. PR C (Etsy) whenever the Etsy app is approved
 5. Poster/canvas upsell and the other open-question features
 6. Parked features
+
+## Historical order interfaces — 2026-12-17
+
+Implemented paginated Shopify history at /admin/orders/history and /account. Admin has a manual review filter for the six recorded balances. Customer history uses the verified session email and excludes phone-only candidates. Existing account order history remains visible.
+
+The restricted read_shopify_history reader was applied in production. API checks passed for pagination, six flags, email isolation and anonymous denial. TypeScript and lint passed. UI changes are local and await deployment and browser acceptance checks. Reconcile both dashboard-applied migrations with Supabase migration history before a future database push.

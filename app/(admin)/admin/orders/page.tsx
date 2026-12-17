@@ -159,6 +159,7 @@ export default async function AdminOrdersPage({
 
   return (
     <AdminPage
+      actions={<Link href="/admin/orders/history" className="text-white underline">Historical orders and manual reviews</Link>}
       title="Orders"
       description={data ? `${data.total} matching orders` : undefined}
     >

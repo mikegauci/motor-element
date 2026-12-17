@@ -1,3 +1,4 @@
+import { HistoricalOrders } from "@/components/orders/HistoricalOrders";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -21,7 +22,7 @@ function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: { historyPage?: string } }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -95,6 +96,8 @@ export default async function AccountPage() {
           </div>
         )}
       </div>
+      <h2 className="mt-12 font-heading text-2xl text-white">PREVIOUS SHOPIFY PURCHASES</h2>
+      {user.email_confirmed_at && email && <HistoricalOrders email={email} page={Math.max(1, Math.min(100000, Number.parseInt(searchParams.historyPage || "1", 10) || 1))} />}
     </div>
   );
 }

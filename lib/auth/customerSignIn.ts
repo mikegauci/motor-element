@@ -50,7 +50,19 @@ export async function sendCustomerSignInLink(email: string, next = '/account'): 
     console.error('[sign-in-link] order check failed:', ordersError)
     return 'failed'
   }
-  if (!orders || orders.length === 0) return 'no_orders'
+  if (!orders || orders.length === 0) {
+    const { data: history, error: historyError } = await requireServiceClient()
+      .rpc('read_shopify_history', {
+        email_filter: email.trim().toLowerCase(),
+        page_number: 1,
+        reviews_only: false,
+      })
+    if (historyError) {
+      console.error('[sign-in-link] historical order check failed:', historyError.code)
+      return 'failed'
+    }
+    if (!history || history.total === 0) return 'no_orders'
+  }
 
   const supabase = requireServiceClient()
   const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email })
