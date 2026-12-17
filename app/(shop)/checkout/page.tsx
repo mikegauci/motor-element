@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
@@ -191,7 +191,7 @@ export default function CheckoutPage() {
             <div className="mt-6 divide-y divide-border">
               {items.map((item) => (
                 <div
-                  key={cartItemKey(item)}
+                  key={cartLineKey(item)}
                   className="flex items-center justify-between py-4"
                 >
                   <div>

@@ -21,9 +21,10 @@ import {
   designerSourceFilesUnits,
   designerPriorityUnits,
 } from "@/lib/shop/designerAddons";
-import { UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
+import { BrandTeeEditor, UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
+import { EditTrigger, useCartEditActions } from "@/components/shared/cartEdit";
 import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
-import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartItemKey, isBundleApplied } from "@/lib/shop/upsells";
+import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 
@@ -35,6 +36,7 @@ export default function CartPage() {
   const { items, updateQuantity, removeItem, unitPrice, clear, totalItems, totalPrice } =
     useCart();
 
+  const { actionFor, editingBrand, closeBrandEditor } = useCartEditActions(true);
   const downloadFee = downloadArtworkFeeCents(items);
   const downloadLines = items.filter((item) => item.downloadArtwork).length;
   const sourceFilesFee = designerSourceFilesFeeCents(items);
@@ -73,14 +75,14 @@ export default function CartPage() {
       <div className="mt-12 grid gap-12 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           {items.map((item) => (
+            <div key={cartLineKey(item)}>
             <div
-              key={cartItemKey(item)}
               className="flex flex-col gap-4 border border-border bg-obsidian p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
             >
               <div className="flex items-start gap-4 sm:contents">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-carbon sm:h-20 sm:w-20">
                   {item.thumbnailUrl ? (
-                    <CartPreview src={item.thumbnailUrl} title={item.name} item={item} />
+                    <CartPreview src={item.thumbnailUrl} title={item.name} item={item} edit={actionFor(item)} />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center font-sub text-xs font-bold uppercase tracking-widest text-muted">
                       {item.type}
@@ -90,7 +92,9 @@ export default function CartPage() {
 
                 <div className="flex-1 min-w-0">
                   <h3 className="font-heading text-base text-white truncate sm:text-xl">
-                    {item.name}
+                    <EditTrigger action={actionFor(item)} className="truncate transition-colors hover:text-ignition">
+                      {item.name}
+                    </EditTrigger>
                   </h3>
                   <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-muted sm:text-xs">
                     {item.color && `${item.color} · `}Size: {item.size}
@@ -116,7 +120,7 @@ export default function CartPage() {
                 </div>
 
                 <button
-                  onClick={() => removeItem(cartItemKey(item))}
+                  onClick={() => removeItem(cartLineKey(item))}
                   className="shrink-0 text-muted transition-colors hover:text-redline sm:hidden"
                   aria-label="Remove item"
                 >
@@ -128,7 +132,7 @@ export default function CartPage() {
                 <div className="flex items-center gap-2 sm:gap-3">
                   <button
                     onClick={() =>
-                      updateQuantity(cartItemKey(item), item.quantity - 1)
+                      updateQuantity(cartLineKey(item), item.quantity - 1)
                     }
                     className="flex h-8 w-8 items-center justify-center border border-border text-muted transition-colors hover:text-white"
                   >
@@ -139,7 +143,7 @@ export default function CartPage() {
                   </span>
                   <button
                     onClick={() =>
-                      updateQuantity(cartItemKey(item), item.quantity + 1)
+                      updateQuantity(cartLineKey(item), item.quantity + 1)
                     }
                     className="flex h-8 w-8 items-center justify-center border border-border text-muted transition-colors hover:text-white"
                   >
@@ -147,18 +151,24 @@ export default function CartPage() {
                   </button>
                 </div>
 
-                <p className={`font-mono text-sm sm:w-20 sm:text-right ${item.lineKind === "brand" || isBundleApplied(item, items) ? "text-emerald-400" : "text-white"}`}>
+                <p className="font-mono text-sm text-emerald-400 sm:w-20 sm:text-right">
                   {formatPrice(unitPrice(item) * item.quantity)}
                 </p>
               </div>
 
               <button
-                onClick={() => removeItem(cartItemKey(item))}
+                onClick={() => removeItem(cartLineKey(item))}
                 className="hidden shrink-0 text-muted transition-colors hover:text-redline sm:block"
                 aria-label="Remove item"
               >
                 <Trash2 size={16} />
               </button>
+            </div>
+            {item.lineKind === "brand" && editingBrand === cartLineKey(item) && (
+              <div className="border border-t-0 border-border bg-obsidian p-4 sm:p-6">
+                <BrandTeeEditor item={item} onDone={closeBrandEditor} />
+              </div>
+            )}
             </div>
           ))}
           <UpsellOffers layout="page" />
@@ -172,7 +182,7 @@ export default function CartPage() {
               <span className="text-muted">
                 Items ({totalItems})
               </span>
-              <span className="text-white">
+              <span className="text-emerald-400">
                 {formatPrice(itemsSubtotal)}
               </span>
             </div>
@@ -182,7 +192,7 @@ export default function CartPage() {
                   {DOWNLOAD_ARTWORK_LABEL}
                   {downloadLines > 1 ? ` × ${downloadLines}` : ""}
                 </span>
-                <span className="text-white">
+                <span className="text-emerald-400">
                   {formatPrice(downloadLines * DOWNLOAD_ARTWORK_PRICE_CENTS)}
                 </span>
               </div>
@@ -193,7 +203,7 @@ export default function CartPage() {
                   {DESIGNER_SOURCE_FILES_LABEL}
                   {sourceFilesUnits > 1 ? ` × ${sourceFilesUnits}` : ""}
                 </span>
-                <span className="text-white">
+                <span className="text-emerald-400">
                   {formatPrice(sourceFilesFee)}
                 </span>
               </div>
@@ -204,7 +214,7 @@ export default function CartPage() {
                   {DESIGNER_ILLUSTRATION_LABEL}
                   {illustrationUnits > 1 ? ` × ${illustrationUnits}` : ""}
                 </span>
-                <span className="text-white">
+                <span className="text-emerald-400">
                   {formatPrice(illustrationFee)}
                 </span>
               </div>
@@ -215,14 +225,14 @@ export default function CartPage() {
                   {DESIGNER_PRIORITY_LABEL}
                   {priorityUnits > 1 ? ` × ${priorityUnits}` : ""}
                 </span>
-                <span className="text-white">
+                <span className="text-emerald-400">
                   {formatPrice(priorityFee)}
                 </span>
               </div>
             )}
             <div className="flex justify-between font-body text-sm">
               <span className="text-muted">Shipping</span>
-              <span className="text-white">
+              <span className="text-emerald-400">
                 From {formatPrice(STANDARD_SHIPPING_CENTS)}
               </span>
             </div>
@@ -233,7 +243,7 @@ export default function CartPage() {
           <div className="mt-6 border-t border-border pt-6">
             <div className="flex justify-between font-heading text-xl">
               <span className="text-white">TOTAL</span>
-              <span className="text-white">{formatPrice(totalPrice)}</span>
+              <span className="text-emerald-400">{formatPrice(totalPrice)}</span>
             </div>
           </div>
 

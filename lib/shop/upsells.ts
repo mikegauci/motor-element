@@ -47,6 +47,10 @@ export function cartItemKey(item: TeeOptions & Pick<CartItem, 'productId' | 'siz
   return [item.productId, item.size, item.color ?? '', item.lineKind ?? 'standard', item.lineKind === 'brand' ? brandTeeLabel(item) : item.bundleSourceRef ?? ''].join('::')
 }
 
+export function cartLineKey(item: Parameters<typeof cartItemKey>[0] & Pick<CartItem, 'lineId'>) {
+  return item.lineId ?? cartItemKey(item)
+}
+
 export function designRef(item: CartItem): string | null {
   if (item.lineKind) return null
   return item.illustrationMode === 'designer'

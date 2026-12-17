@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { loadCatalog, warmOffers } from "./upsell/previewCache";
-import { useCart } from "@/hooks/useCart";
+import { useCart, type CartItem } from "@/hooks/useCart";
 import Image from "next/image";
-import { ShoppingBag, Check, Eye, ArrowRight } from "lucide-react";
+import { ShoppingBag, Check, Eye, ArrowRight, Plus } from "lucide-react";
 import type { Product } from "@/types/product";
 import type { ProductOptions } from "@/types/productOptions";
 import type { ProductDrop } from "@/types/drop";
@@ -39,10 +39,13 @@ import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
 import { BUNDLE_DISCOUNT_PERCENT, bundleUnitPrice, designRef } from "@/lib/shop/upsells";
 import {
-  readBundleHandoff,
-  rememberBundleDesign,
-  type BundleHandoff,
-} from "./upsell/bundleDesigns";
+  EDIT_PARAM,
+  endDesignHandoff,
+  photoSignature,
+  readDesignHandoff,
+  rememberDesign,
+  type DesignHandoff,
+} from "./customizer/designHandoff";
 import {
   OPPOSITE_SIDE_PRICE_CENTS,
   designerOppositeSide,
@@ -75,6 +78,8 @@ export interface ProductActionContext {
 
 const NO_GALLERY_IMAGES: string[] = [];
 
+type CartCommitMode = "add" | "update" | "new";
+
 function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
@@ -94,7 +99,7 @@ export default function ProductPage({
   children?: React.ReactNode;
   renderActions?: (context: ProductActionContext) => React.ReactNode;
 }) {
-  const { addItem, openCart, items: cartItems } = useCart();
+  const { addItem, replaceItem, openCart, items: cartItems, hydrated: cartHydrated } = useCart();
   const {
     setTshirtBaseImage, tshirtBaseImage, artworkUrl, compositeDataUrl,
     artworkOnlyDataUrl, textOnlyDataUrl, cornersOnlyDataUrl,
@@ -108,6 +113,7 @@ export default function ProductPage({
     designerCornerImageUrl, designerCornerImageLabel,
     setArtworkSide, setTextPlacement, setSelectedSizeTitle,
     customersCornerOptIn, carGenerating, carGenerationId,
+    setDownloadArtworkEnabled, setCustomersCornerOptIn,
   } = useCustomizer();
   const data = options;
   const isStudio = !!renderActions;
@@ -126,7 +132,7 @@ export default function ProductPage({
         : (options.sizes[2] ?? options.sizes[0]);
     return preferred.id;
   });
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState<"added" | "updated" | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [downloadExportError, setDownloadExportError] = useState<string | null>(null);
@@ -206,14 +212,36 @@ export default function ProductPage({
         : savedDesignPhase === "invalid"
           ? "We couldn't find that saved design. Start a new design below."
           : null;
-  const [bundleHandoff, setBundleHandoff] = useState<BundleHandoff | null>(null);
+  const [designHandoff, setDesignHandoff] = useState<DesignHandoff | null>(null);
   useEffect(() => {
     if (isStudio) return;
-    const handoff = readBundleHandoff(product.slug);
+    const handoff = readDesignHandoff(product.slug);
     if (!handoff) return;
-    setBundleHandoff(handoff);
+    setDesignHandoff(handoff);
     selectOptionsByTitle([handoff.color, handoff.size]);
   }, [isStudio, product.slug, selectOptionsByTitle]);
+  const bundleHandoff = designHandoff?.mode === "bundle" ? designHandoff : null;
+  const editLine =
+    designHandoff?.mode === "edit" && cartHydrated
+      ? (cartItems.find(
+          (item) => item.lineId === designHandoff.id && item.productId === product.id && item.lineKind !== "brand"
+        ) ?? null)
+      : null;
+  const editLineId = editLine?.lineId ?? null;
+  const editRestored = useRef<string | null>(null);
+  useEffect(() => {
+    if (!editLine || editRestored.current === editLine.lineId) return;
+    editRestored.current = editLine.lineId ?? null;
+    setDownloadArtworkEnabled(!!editLine.downloadArtwork);
+    setCustomersCornerOptIn(!!editLine.customersCornerOptIn);
+  }, [editLine, setDownloadArtworkEnabled, setCustomersCornerOptIn]);
+  const finishEdit = useCallback(() => {
+    endDesignHandoff();
+    setDesignHandoff(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete(EDIT_PARAM);
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
   const displayPrice = selectedVariant?.price ?? product.basePrice;
   const hasGeneratedImage = Boolean(artworkUrl);
   const generationRunning = generationStatus === "running";
@@ -251,7 +279,15 @@ export default function ProductPage({
         ? otherSide(artworkSide)
         : null;
   const oppositeSideCents = oppositeSide ? OPPOSITE_SIDE_PRICE_CENTS : 0;
-  const bundleSourceRef = bundleHandoff && !isDesignerMode ? bundleHandoff.ref : null;
+  const samePhoto =
+    !!designHandoff && photoSignature(customerPhotoDataUrl) === designHandoff.photoSignature;
+  const bundleSourceRef = editLine
+    ? editLine.lineKind === "bundle" && (!isDesignerMode || samePhoto)
+      ? (editLine.bundleSourceRef ?? null)
+      : null
+    : bundleHandoff && !isDesignerMode
+      ? bundleHandoff.ref
+      : null;
   const bundleApplies =
     !!bundleSourceRef &&
     cartItems.some((item) => item.type !== product.type && designRef(item) === bundleSourceRef);
@@ -408,7 +444,21 @@ export default function ProductPage({
     };
   }
 
-  async function handleAddToCart() {
+  function commitItem(item: Omit<CartItem, "quantity">, mode: CartCommitMode) {
+    const replaced =
+      mode === "update" &&
+      !!editLine?.lineId &&
+      replaceItem(editLine.lineId, item, {
+        repointBundlesFrom: samePhoto ? designRef(editLine) : null,
+      });
+    if (!replaced) addItem(item, mode === "new" ? { newLine: true } : undefined);
+    if (editLine) finishEdit();
+    setAdded(replaced ? "updated" : "added");
+    openCart();
+    setTimeout(() => setAdded(null), 2000);
+  }
+
+  async function handleAddToCart(mode: CartCommitMode = "add") {
     if (!selectedVariant || !selectedSizeObj) return;
     void loadCatalog();
 
@@ -420,13 +470,14 @@ export default function ProductPage({
       try {
         let persistedThumbnailUrl: string | undefined;
 
-        const photoRes = await fetch(customerPhotoDataUrl);
-        const photoBlob = await photoRes.blob();
-        const persistedPhotoUrl = await uploadPng(
-          photoBlob,
-          "customer_photo",
-          "customer-photo.jpg",
-        );
+        const persistedPhotoUrl =
+          editLine?.customerPhotoUrl && samePhoto
+            ? editLine.customerPhotoUrl
+            : await uploadPng(
+                await (await fetch(customerPhotoDataUrl)).blob(),
+                "customer_photo",
+                "customer-photo.jpg",
+              );
 
         if (!persistedPhotoUrl) {
           setDownloadExportError(
@@ -526,7 +577,7 @@ export default function ProductPage({
           }
         }
 
-        addItem({
+        commitItem({
           productId: product.id,
           name: product.name,
           type: product.type,
@@ -535,6 +586,7 @@ export default function ProductPage({
           price: displayPrice,
           artworkSide,
           illustrationMode: "designer",
+          ...(bundleSourceRef ? { lineKind: "bundle" as const, bundleSourceRef } : {}),
           customerPhotoUrl: persistedPhotoUrl,
           ...(customerNotes.trim()
             ? { customerNotes: customerNotes.trim() }
@@ -570,10 +622,8 @@ export default function ProductPage({
           ...(persistedThumbnailUrl
             ? { thumbnailUrl: persistedThumbnailUrl }
             : {}),
-        });
-        setAdded(true);
-        openCart();
-        setTimeout(() => setAdded(false), 2000);
+        }, mode);
+        rememberDesign(persistedPhotoUrl);
       } catch (err) {
         console.error("Failed to add designer item:", err);
         setDownloadExportError(
@@ -664,7 +714,7 @@ export default function ProductPage({
       );
     }
 
-    addItem({
+    commitItem({
       productId: product.id,
       name: product.name,
       type: product.type,
@@ -688,11 +738,8 @@ export default function ProductPage({
       ...(customersCornerOptIn ? { customersCornerOptIn: true, ...cornerAssets } : {}),
       ...(carGenerationId ? { generatedCarImageId: carGenerationId } : {}),
       ...(bundleSourceRef ? { lineKind: "bundle" as const, bundleSourceRef } : {}),
-    });
-    if (persistedArtworkUrl && !bundleSourceRef) rememberBundleDesign(persistedArtworkUrl);
-    setAdded(true);
-    openCart();
-    setTimeout(() => setAdded(false), 2000);
+    }, mode);
+    if (persistedArtworkUrl) rememberDesign(persistedArtworkUrl);
   }
 
   const availableSizeIds = new Set(
@@ -701,13 +748,13 @@ export default function ProductPage({
       .map((v) => v.sizeId) ?? []
   );
 
-  function handlePrimaryAction() {
+  function handlePrimaryAction(mode: CartCommitMode = editLineId ? "update" : "add") {
     if (uploading || dropBlocked) return;
     if (steps.missingTarget) {
       scrollToStep(steps.missingTarget);
       return;
     }
-    if (canFinalizeCart) void handleAddToCart();
+    if (canFinalizeCart) void handleAddToCart(mode);
   }
 
   function openSizeGuide(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -720,9 +767,11 @@ export default function ProductPage({
 
   const ctaLabel = uploading
     ? "Saving your design…"
-    : added
-      ? "Added to cart"
-      : (steps.missingLabel ?? `Add to cart — ${ctaPrice}`);
+    : added === "updated"
+      ? "Cart item updated"
+      : added
+        ? "Added to cart"
+        : (steps.missingLabel ?? `${editLineId ? "Update cart item" : "Add to cart"} — ${ctaPrice}`);
   const ctaReady = !steps.missingLabel && canFinalizeCart;
   const optionsSummary = [selectedColorObj?.title, selectedSizeObj?.title]
     .filter(Boolean)
@@ -1091,7 +1140,12 @@ export default function ProductPage({
             </div>
           ) : (
             <>
-              {bundleSourceRef && (
+              {editLine && (
+                <p role="status" className="mt-6 border border-border bg-obsidian px-4 py-3 text-sm text-muted">
+                  You&apos;re editing an item in your cart. Update it to replace that item, or add this as a new item. Leave without saving and your cart stays as it was.
+                </p>
+              )}
+              {bundleSourceRef && !editLine && (
                 <p role="status" className="mt-6 border border-border bg-obsidian px-4 py-3 text-sm text-muted">
                   {bundleApplies
                     ? `Your design is loaded. Change anything you like: it stays ${BUNDLE_DISCOUNT_PERCENT}% off while the original is in your cart.`
@@ -1125,7 +1179,7 @@ export default function ProductPage({
             <div ref={ctaRef} className="border-t border-border pt-6">
               <button
                 type="button"
-                onClick={handlePrimaryAction}
+                onClick={() => handlePrimaryAction()}
                 disabled={uploading || dropBlocked}
                 aria-describedby={steps.missingLabel ? "cta-hint" : undefined}
                 className={`flex w-full items-center justify-center gap-2 px-6 py-4 font-sub text-sm font-bold uppercase tracking-widest text-white transition-colors ${dropBlocked ? "disabled:cursor-not-allowed disabled:opacity-60" : "disabled:cursor-wait"} ${
@@ -1137,6 +1191,17 @@ export default function ProductPage({
                 {added ? <Check size={18} /> : ctaReady || uploading ? <ShoppingBag size={18} /> : <ArrowRight size={18} />}
                 {dropBlockedLabel ?? ctaLabel}
               </button>
+              {editLineId && ctaReady && (
+                <button
+                  type="button"
+                  onClick={() => handlePrimaryAction("new")}
+                  disabled={uploading || dropBlocked}
+                  className="mt-2 flex w-full items-center justify-center gap-2 border border-border px-6 py-3 font-sub text-xs font-bold uppercase tracking-widest text-white transition-colors hover:border-white disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Plus size={16} />
+                  Add as new item
+                </button>
+              )}
               {steps.missingLabel && (
                 <p id="cta-hint" className="mt-2 text-center font-body text-xs text-muted">
                   Step {Math.min(steps.current, READY_STEP - 1) + 1} of {READY_STEP} · {PRODUCT_STEPS[Math.min(steps.current, READY_STEP - 1)].label}
@@ -1171,11 +1236,21 @@ export default function ProductPage({
                 : dropStatus.phase === "sold_out"
                   ? "Sold out"
                   : "Ended"
-              : uploading ? "Saving…" : added ? "Added" : steps.missingLabel ? "Continue" : "Add to cart"
+              : uploading
+                ? "Saving…"
+                : added === "updated"
+                  ? "Updated"
+                  : added
+                    ? "Added"
+                    : steps.missingLabel
+                      ? "Continue"
+                      : editLineId
+                        ? "Update item"
+                        : "Add to cart"
           }
           ready={ctaReady}
           busy={uploading || dropBlocked}
-          onAction={handlePrimaryAction}
+          onAction={() => handlePrimaryAction()}
         />
       )}
 

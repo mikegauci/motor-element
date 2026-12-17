@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 export type CartLineKind = "bundle" | "brand";
 
 export interface CartItem {
+  lineId?: string;
   productId: string;
   name: string;
   type: string;
@@ -43,7 +44,8 @@ export interface CartItem {
 interface CartContextValue {
   items: CartItem[];
   hydrated: boolean;
-  addItem: (item: Omit<CartItem, "quantity">) => void;
+  addItem: (item: Omit<CartItem, "quantity">, options?: { newLine?: boolean }) => void;
+  replaceItem: (lineId: string, item: Omit<CartItem, "quantity">, options?: { repointBundlesFrom?: string | null }) => boolean;
   removeItem: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
   unitPrice: (item: CartItem) => number;
