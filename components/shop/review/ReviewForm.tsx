@@ -266,6 +266,7 @@ export function ReviewForm({
             />
           </label>
         )}
+        <p className="mt-2 text-xs text-muted">Photos may be shown with your review on our site.</p>
       </div>
 
       {error && (
