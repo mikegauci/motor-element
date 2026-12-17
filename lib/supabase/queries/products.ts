@@ -308,3 +308,20 @@ export async function getProductsByIds(
 
   return { data: data.map(toProduct), error: null };
 }
+
+export async function getStorefrontProductsByIds(
+  ids: string[]
+): Promise<QueryResult<Product[]>> {
+  if (ids.length === 0) return { data: [], error: null };
+  const supabase = requireServiceClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .in("id", ids);
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+
+  return { data: data.map(toStorefrontProduct), error: null };
+}

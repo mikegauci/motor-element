@@ -1,7 +1,7 @@
 import { storefrontSlug } from '@/lib/shop/productSlugs'
 import { requireServiceClient } from '@/lib/supabase/storage'
 import { getOrderById } from '@/lib/supabase/queries/orders'
-import { getProductsByIds } from '@/lib/supabase/queries/products'
+import { getStorefrontProductsByIds } from '@/lib/supabase/queries/products'
 import { sanitizeBriefImageUrl } from '@/lib/email/safeImageUrl'
 import { siteUrl } from '@/lib/email/layout'
 import { BRAND_TEE_NAME } from '@/lib/shop/upsells'
@@ -220,7 +220,7 @@ async function checkoutRecoveryEmail(row: MarketingRow, code: MarketingCode | nu
   if (await paidWebOrderSince(row.email, order.createdAt)) return { stop: 'purchased' as const }
 
   const items = order.items ?? []
-  const { data: products } = await getProductsByIds(
+  const { data: products } = await getStorefrontProductsByIds(
     Array.from(new Set(items.map((item) => item.productId)))
   )
   const productNames = new Map((products ?? []).map((product) => [product.id, product.name]))
@@ -261,7 +261,7 @@ async function loadSavedDesign(id: string) {
 
 async function productNameFor(productId: string | null) {
   if (!productId) return 'custom'
-  const { data } = await getProductsByIds([productId])
+  const { data } = await getStorefrontProductsByIds([productId])
   return data?.[0]?.name ?? 'custom'
 }
 
