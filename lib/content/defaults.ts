@@ -85,34 +85,33 @@ const ctaBanner: ContentData<"cta_banner"> = {
 };
 
 const about: ContentData<"about"> = {
-  heroBrand: "MOTOR ELEMENT",
-  heroLine1: "JDM CULTURE.",
-  heroLine2: "UNDERGROUND SOUL.",
+  heroLine1: "EVERY CULTURE.",
+  heroLine2: "YOUR ARTWORK.",
   heroBody:
-    "Founded in 2018. Custom car apparel for people who actually drive — built by an enthusiast, for the street.",
+    "Founded in 2018. Custom car apparel for people who actually drive, from American muscle and JDM to off-road rigs and Euro builds.",
   originEyebrow: "ORIGIN · EST. 2018",
   originTitle: "BUILT FROM THE DRIVER'S SEAT",
   originBody: [
     'Motor Element started in 2018 from a simple frustration: most "car merch" never featured your actual car. Stock silhouettes. Generic logos. Nothing that felt like the build you spent nights wrenching on.',
-    "Our founder is a car enthusiast first — someone who lives the culture, not a print shop chasing trends. The goal was apparel that puts your ride front and center: JDM-inspired, street-ready, and personal enough to wear with pride.",
-    "Years later, that idea still drives everything we make. Upload your car, shape the art, and take your build with you — on a tee, a hoodie, or whatever you choose to rep.",
+    "Our founder is a car enthusiast first, someone who lives the culture, not a print shop chasing trends. The goal was apparel that puts your ride front and center, whether it's muscle, JDM, off-road or anything in between, and personal enough to wear with pride.",
+    "Years later, that idea still drives everything we make. Upload your car, shape the art, and take your build with you on a tee, a hoodie, or whatever you choose to rep.",
   ].join("\n\n"),
   craftEyebrow: "THE CRAFT",
-  craftTitle: "AI SPEED. HUMAN HAND.",
+  craftTitle: "INSTANT ART. HUMAN HAND.",
   craftSubtitle:
-    "Two ways to get art that actually looks like your car — generate instantly, or work with our designers.",
+    "Two ways to get art that actually looks like your car: generate instantly, or work with our designers.",
   craftPaths: [
     {
       icon: "sparkles",
-      title: "AI GENERATION",
+      title: "INSTANT RESULTS",
       description:
-        "Upload a photo of your ride and get artistic renders in seconds. Refine backgrounds, colors, and layout until it feels right — then lock it in for print.",
+        "Upload a photo of your ride and get artistic renders in seconds. Refine backgrounds, colors, and layout until it feels right, then lock it in for print.",
     },
     {
       icon: "pen-tool",
       title: "IN-HOUSE DESIGNERS",
       description:
-        "Want a hand-finished look? Our in-house designers take your brief and craft a custom illustration of your car — built with the same street-level taste as the brand.",
+        "Want a hand-finished look? Our in-house designers take your brief and craft a custom illustration of your car, built with the same street-level taste as the brand.",
     },
   ],
   valuesEyebrow: "THE STANDARD",
@@ -121,7 +120,7 @@ const about: ContentData<"about"> = {
     "Quality you can feel, shipping you can trust, and a guarantee that backs every order.",
   values: [
     { icon: "award", title: "Premium DTG Print", description: "Heavyweight cotton apparel with sharp, lasting prints." },
-    { icon: "globe", title: "Printed On Demand", description: "Made when you order — less waste, worldwide reach." },
+    { icon: "globe", title: "Printed On Demand", description: "Made when you order, so less waste and worldwide reach." },
     { icon: "truck", title: "Fast Turnaround", description: "Produced in days, then shipped to your door." },
     { icon: "shield-check", title: "Satisfaction Guarantee", description: "Defects get a free reprint or a full refund." },
   ],
