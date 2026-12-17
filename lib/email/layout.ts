@@ -35,7 +35,11 @@ export function formatPrice(cents: number) {
 }
 
 export function paragraph(text: string) {
-  return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${TEXT};">${escapeHtml(text)}</p>`
+  return htmlParagraph(escapeHtml(text))
+}
+
+export function htmlParagraph(html: string) {
+  return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${TEXT};">${html}</p>`
 }
 
 export function mutedParagraph(text: string) {
@@ -55,7 +59,11 @@ export function footerLink(label: string, href: string) {
 }
 
 export function button(label: string, href: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="background:${BRAND_RED};border-radius:6px;"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;letter-spacing:0.02em;">${escapeHtml(label)}</a></td></tr></table>`
+  const safeHref = escapeHtml(href)
+  const safeLabel = escapeHtml(label)
+  const outlook = `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeHref}" style="height:48px;v-text-anchor:middle;width:536px;" arcsize="13%" stroke="f" fillcolor="${BRAND_RED}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></v:roundrect><![endif]-->`
+  const webLink = `<!--[if !mso]><!--><a href="${safeHref}" style="display:block;padding:14px 22px;border-radius:6px;font-family:${FONT};font-size:15px;font-weight:600;line-height:20px;color:#FFFFFF;text-align:center;text-decoration:none;letter-spacing:0.02em;">${safeLabel}</a><!--<![endif]-->`
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:8px 0 24px;"><tr><td align="center" bgcolor="${BRAND_RED}" style="background:${BRAND_RED};border-radius:6px;">${outlook}${webLink}</td></tr></table>`
 }
 
 export function link(label: string, href: string) {
@@ -105,7 +113,7 @@ export function renderLayout({
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#FFFFFF;border-radius:8px;overflow:hidden;font-family:${FONT};">
 <tr><td style="background:${BRAND_BLACK};padding:22px 32px;border-bottom:3px solid ${BRAND_RED};">
-<a href="${escapeHtml(siteUrl())}" style="font-size:18px;font-weight:800;letter-spacing:0.22em;color:#FFFFFF;text-decoration:none;">MOTOR <span style="color:${BRAND_RED};">ELEMENT</span></a>
+<a href="${escapeHtml(siteUrl())}" style="display:block;width:190px;text-decoration:none;"><img src="${escapeHtml(`${siteUrl()}/motor-element.png`)}" alt="Motor Element" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:800;" /></a>
 </td></tr>
 <tr><td style="padding:32px;">
 ${eyebrow ? `<p style="margin:0 0 8px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:${BRAND_RED};font-weight:700;">${escapeHtml(eyebrow)}</p>` : ''}

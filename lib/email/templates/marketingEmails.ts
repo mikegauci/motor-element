@@ -2,6 +2,7 @@ import {
   button,
   escapeHtml,
   footerLink,
+  htmlParagraph,
   image,
   mutedParagraph,
   paragraph,
@@ -97,9 +98,22 @@ function codeText(code: MarketingCode) {
   return `${code.percentOff}% off with code ${code.code} (single use, valid until ${DATE_FORMAT.format(code.expiresAt)}).`
 }
 
-function itemLabel(item: RecoveryItem) {
+function itemParts(item: RecoveryItem) {
   const meta = [item.size, item.color].filter(Boolean).join(' · ')
-  return `${item.quantity > 1 ? `${item.quantity} × ` : ''}${item.name}${meta ? ` (${meta})` : ''}`
+  return {
+    quantity: item.quantity > 1 ? `${item.quantity} × ` : '',
+    meta: meta ? ` (${meta})` : '',
+  }
+}
+
+function itemLabel(item: RecoveryItem) {
+  const { quantity, meta } = itemParts(item)
+  return `${quantity}${item.name}${meta}`
+}
+
+function itemLabelHtml(item: RecoveryItem) {
+  const { quantity, meta } = itemParts(item)
+  return `${escapeHtml(quantity)}<strong>${escapeHtml(item.name)}</strong>${escapeHtml(meta)}`
 }
 
 function itemsHtml(items: RecoveryItem[]) {
@@ -107,25 +121,37 @@ function itemsHtml(items: RecoveryItem[]) {
   return [
     withImage?.thumbnailUrl ? image(withImage.thumbnailUrl, withImage.name) : '',
     `<ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.6;color:#1A1A1A;">${items
-      .map((item) => `<li>${escapeHtml(itemLabel(item))}</li>`)
+      .map((item) => `<li>${itemLabelHtml(item)}</li>`)
       .join('')}</ul>`,
   ].join('')
+}
+
+function singleProductName(items: RecoveryItem[]) {
+  const names = Array.from(new Set(items.map((item) => item.name)))
+  return names.length === 1 ? names[0] : null
 }
 
 export function renderCheckoutRecoveryEmail(data: CheckoutRecoveryData): RenderedEmail {
   const reason = "You're getting this because you started a checkout on motorelement.com."
   const first = data.step === 1
+  const productName = singleProductName(data.items)
+  const designName = productName ? `${productName} design` : 'custom design'
   const heading = first ? 'Your custom design is waiting' : 'Still thinking it over?'
   const subject = first
-    ? 'You left your custom design behind'
+    ? `You left your ${designName} behind`
     : data.code
-      ? `${data.code.percentOff}% off your custom design`
-      : 'Your custom design is still waiting'
-  const intro = first
-    ? "You didn't quite finish checking out. Your design is saved, so you can pick up right where you left off."
-    : "Your design is still saved and ready to print. Finish your order whenever you're ready."
+      ? `${data.code.percentOff}% off your ${designName}`
+      : `Your ${designName} is still waiting`
+  const introParts = first
+    ? ["You didn't quite finish checking out. Your ", ' is saved, so you can pick up right where you left off.']
+    : ['Your ', " is still saved and ready to print. Finish your order whenever you're ready."]
+  const introName = productName ? `${productName} design` : 'design'
+  const intro = introParts.join(introName)
+  const introHtml = introParts
+    .map((part) => escapeHtml(part))
+    .join(productName ? `<strong>${escapeHtml(productName)}</strong> design` : 'design')
   const bodyHtml = [
-    paragraph(intro),
+    htmlParagraph(introHtml),
     itemsHtml(data.items),
     data.code ? codeHtml(data.code) : '',
     button('Complete your order', data.recoveryUrl),
@@ -135,10 +161,10 @@ export function renderCheckoutRecoveryEmail(data: CheckoutRecoveryData): Rendere
     subject,
     html: renderLayout({
       preheader: first
-        ? 'Your custom design is saved. Finish your order in one click.'
+        ? `Your ${designName} is saved. Finish your order in one click.`
         : data.code
-          ? `Use ${data.code.code} for ${data.code.percentOff}% off.`
-          : 'Your custom design is saved and ready to print.',
+          ? `Use ${data.code.code} for ${data.code.percentOff}% off your ${designName}.`
+          : `Your ${designName} is saved and ready to print.`,
       eyebrow: first ? 'Your design' : 'Last reminder',
       heading,
       bodyHtml,
@@ -169,12 +195,16 @@ export function renderSavedDesignEmail(data: SavedDesignData): RenderedEmail {
     : data.code
       ? `${data.code.percentOff}% off your ${data.productName} design`
       : `Your ${data.productName} design is still saved`
-  const intro = first
-    ? `Here's the ${data.productName} you designed. Open the link to pick up where you left off: your illustration, background and text are all saved.`
-    : `Your ${data.productName} design is saved and ready to print. Open it to make final tweaks or check out.`
+  const introParts = first
+    ? [`Here's the `, ` you designed. Open the link to pick up where you left off: your illustration, background and text are all saved.`]
+    : ['Your ', ' design is saved and ready to print. Open it to make final tweaks or check out.']
+  const intro = introParts.join(data.productName)
+  const introHtml = introParts
+    .map((part) => escapeHtml(part))
+    .join(`<strong>${escapeHtml(data.productName)}</strong>`)
   const expires = DATE_FORMAT.format(data.linkExpiresAt)
   const bodyHtml = [
-    paragraph(intro),
+    htmlParagraph(introHtml),
     data.mockupUrl ? image(data.mockupUrl, `Your ${data.productName} design`) : '',
     data.code ? codeHtml(data.code) : '',
     button(first ? 'Open my design' : 'Finish my design', data.designUrl),
@@ -184,10 +214,10 @@ export function renderSavedDesignEmail(data: SavedDesignData): RenderedEmail {
     subject,
     html: renderLayout({
       preheader: first
-        ? 'Your saved design, ready when you are.'
+        ? `Your ${data.productName} design, ready when you are.`
         : data.code
-          ? `Use ${data.code.code} for ${data.code.percentOff}% off.`
-          : 'Your saved design is ready when you are.',
+          ? `Use ${data.code.code} for ${data.code.percentOff}% off your ${data.productName}.`
+          : `Your ${data.productName} design is ready when you are.`,
       eyebrow: first ? 'Saved design' : 'Reminder',
       heading,
       bodyHtml,
