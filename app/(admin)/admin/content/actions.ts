@@ -14,6 +14,7 @@ import {
 import { FAQ_TAG, REVIEWS_TAG, contentTag } from "@/lib/content/tags";
 import { siteContentPathFromUrl } from "@/lib/content/images";
 import { EtsyApiError } from "@/lib/etsy/public";
+import { attachEtsyReviewPhotos } from "@/lib/etsy/reviewPhotos";
 import { ETSY_REVIEW_AUTHOR, fetchEtsyBuyerNames, fetchImportableEtsyReviews } from "@/lib/etsy/reviews";
 import { captureServerError } from "@/lib/observability/server";
 import {
@@ -200,14 +201,23 @@ export const importEtsyReviewsAction = adminAction(z.object({}), async () => {
     if (error || imported === null) throw new Error(error ?? "Could not save Etsy reviews");
     const { data: named, error: nameError } = await nameDefaultEtsyReviews(names, ETSY_REVIEW_AUTHOR);
     if (nameError || named === null) throw new Error(nameError ?? "Could not save Etsy names");
+    const photos = await attachEtsyReviewPhotos(importable);
+    if (photos.failed > 0) {
+      await captureServerError(new Error("Etsy review photo import failed"), "etsy_reviews", {
+        code: "photo_failed",
+        failed: photos.failed,
+      });
+    }
     revalidateReviews();
     const skipped = fetched - imported;
     const parts = [`Imported ${plural(imported, "new review")} (${skipped} skipped)`];
     if (named > 0) parts.push(`Added names to ${plural(named, "earlier review")}`);
+    if (photos.attached > 0) parts.push(`Added ${plural(photos.attached, "photo")}`);
+    if (photos.failed > 0) parts.push(`${plural(photos.failed, "photo")} could not be copied`);
     if (!connected) parts.push("Connect Etsy in the Studio to add buyer names");
     else if (failed > 0) parts.push(`${plural(failed, "name")} could not be loaded`);
     const summary = `${parts.join(". ")}.`;
-    return ok({ imported, skipped, named, summary }, summary);
+    return ok({ imported, skipped, named, photos: photos.attached, summary }, summary);
   } catch (error) {
     await captureServerError(error, "etsy_reviews", {
       code: error instanceof EtsyApiError ? error.code : "save_failed",

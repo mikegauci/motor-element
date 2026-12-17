@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import { Star } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -28,12 +29,32 @@ function ReviewCard({ review, compact = false }: { review: PublicReview; compact
       <p className={`flex-1 text-sm leading-relaxed text-white/80 ${compact ? "line-clamp-5" : ""}`}>
         &ldquo;{review.body}&rdquo;
       </p>
-      <div className="flex items-center justify-between border-t border-border pt-4">
-        <div>
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="flex min-w-0 items-center gap-3">
+          {review.photoUrl && (
+            <a
+              href={review.photoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0"
+              aria-label={`Open photo from ${review.authorName}`}
+            >
+              <Image
+                src={review.photoUrl}
+                alt={`Photo from ${review.authorName}`}
+                width={40}
+                height={40}
+                sizes="40px"
+                className="h-10 w-10 border border-border object-cover"
+              />
+            </a>
+          )}
+          <div className="min-w-0">
           <p className="font-sub text-sm font-bold uppercase tracking-widest text-white">
             {review.authorName}
           </p>
           {review.dateLabel && <p className="text-xs text-muted">{review.dateLabel}</p>}
+          </div>
         </div>
         {review.verified && <Badge variant="muted">Verified</Badge>}
       </div>

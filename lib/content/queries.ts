@@ -26,6 +26,7 @@ export interface PublicReview {
   dateLabel: string;
   verified: boolean;
   incentivised?: boolean;
+  photoUrl?: string | null;
 }
 
 async function fetchContentRow(key: ContentKey) {
@@ -110,10 +111,14 @@ export async function getHomeFaqs() {
   return (await getFaqRows()).home;
 }
 
+function reviewPhotoPath(reviewId: string): string {
+  return `/api/reviews/${reviewId}/photo`;
+}
+
 async function fetchReviews(): Promise<PublicReview[]> {
   const { data, error } = await createPublicClient()
     .from("reviews")
-    .select("id, author_name, rating, body, date_label, verified, incentivised")
+    .select("id, author_name, rating, body, date_label, verified, incentivised, photo_path")
     .eq("published", true)
     .order("reviewed_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
@@ -126,6 +131,7 @@ async function fetchReviews(): Promise<PublicReview[]> {
     dateLabel: row.date_label,
     verified: row.verified,
     incentivised: row.incentivised,
+    photoUrl: row.photo_path ? reviewPhotoPath(row.id) : null,
   }));
 }
 

@@ -8,6 +8,7 @@ interface EtsyShopReview {
   transaction_id: number | null;
   rating: number;
   review: string | null;
+  image_url_fullxfull: string | null;
   created_timestamp: number;
 }
 
@@ -22,6 +23,7 @@ export interface ImportableReview {
   body: string;
   reviewedAt: string;
   dateLabel: string;
+  imageUrl: string | null;
 }
 
 const PAGE_SIZE = 100;
@@ -57,6 +59,7 @@ function toImportable(review: EtsyShopReview): ImportableReview | null {
     body: body.length > MAX_BODY_LENGTH ? `${body.slice(0, MAX_BODY_LENGTH - 1).trimEnd()}…` : body,
     reviewedAt: reviewedAt.toISOString(),
     dateLabel: reviewDateLabel(reviewedAt),
+    imageUrl: review.image_url_fullxfull || null,
   };
 }
 

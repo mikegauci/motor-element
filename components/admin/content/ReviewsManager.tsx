@@ -67,7 +67,7 @@ function rewardLabel(review: AdminReview) {
 }
 
 function ReviewSource({ review }: { review: AdminReview }) {
-  if (!review.orderId) return null;
+  if (!review.orderId && !review.photoUrl) return null;
   return (
     <div className="mt-2 flex flex-wrap items-start gap-3">
       {review.photoUrl && (
@@ -82,16 +82,18 @@ function ReviewSource({ review }: { review: AdminReview }) {
           />
         </a>
       )}
-      <div className="flex flex-col gap-0.5 font-body text-xs text-muted">
-        <span>
-          Source: review request, order{" "}
-          <Link href={`/admin/orders/${review.orderId}`} className="text-white underline underline-offset-2">
-            #{review.orderId.slice(0, 8).toUpperCase()}
-          </Link>
-        </span>
-        <span>{rewardLabel(review)}</span>
-        {review.incentivised && <span>Shows &ldquo;Received a discount code for reviewing&rdquo; when published</span>}
-      </div>
+      {review.orderId && (
+        <div className="flex flex-col gap-0.5 font-body text-xs text-muted">
+          <span>
+            Source: review request, order{" "}
+            <Link href={`/admin/orders/${review.orderId}`} className="text-white underline underline-offset-2">
+              #{review.orderId.slice(0, 8).toUpperCase()}
+            </Link>
+          </span>
+          <span>{rewardLabel(review)}</span>
+          {review.incentivised && <span>Shows &ldquo;Received a discount code for reviewing&rdquo; when published</span>}
+        </div>
+      )}
     </div>
   );
 }
