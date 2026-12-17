@@ -7,9 +7,23 @@ const productSlugs = createRequire(import.meta.url)("./lib/shop/productSlugs.jso
 const TEE = "/product/custom-car-t-shirt";
 const HOODIE = "/product/custom-car-hoodie";
 const MUG = "/product/custom-car-mug";
+const POSTER = "/product/custom-car-poster";
+const CANVAS = "/product/custom-car-canvas-print";
 const BUILDS = "/#builds";
 
+// Route old product URLs to current categories without recreating Shopify products.
+// Match both Shopify URL forms directly to avoid an extra redirect hop.
+const legacyProductRedirects = ["/products", "/collections/:collection/products"].flatMap((base) => [
+  [`${base}/:slug(.*hoodie.*)`, HOODIE],
+  [`${base}/:slug(.*mug.*)`, MUG],
+  [`${base}/:slug(.*canvas.*)`, CANVAS],
+  [`${base}/:slug(.*poster.*)`, POSTER],
+  [`${base}/:slug(.*(?:t-shirt|long-sleeve|tee).*)`, TEE],
+  [`${base}/:slug+`, "/products"],
+]);
+
 const shopifyRedirects = [
+  ...legacyProductRedirects,
   ["/pages/contact-us", "/contact"],
   ["/pages/faq", "/faq"],
   ["/pages/shipping", "/shipping"],
@@ -20,7 +34,17 @@ const shopifyRedirects = [
   ["/pages/customers-corner", "/customers-corner"],
   ["/pages/owners-rides", BUILDS],
   ["/pages/design-your-own-apparel", TEE],
-  ["/pages/design-your-own-artwork", TEE],
+  ["/pages/design-your-own-artwork", "/products"],
+  ["/pages/custom-art", "/products"],
+  ["/pages/custom-apparel", TEE],
+  ["/pages/custom-car-apparel", TEE],
+  ["/pages/custom-car-appare;", TEE],
+  ["/pages/privacy-policy", "/privacy"],
+  ["/pages/sponsorship", "/contact"],
+  ["/pages/sponsorships", "/contact"],
+  ["/pages/affiliation", "/contact"],
+  ["/pages/profile-edit", "/account"],
+  ["/pages", "/products"],
   ["/pages/:slug+", "/products"],
   ["/policies/refund-policy", "/returns"],
   ["/policies/shipping-policy", "/shipping"],
@@ -33,12 +57,18 @@ const shopifyRedirects = [
   ["/collections/long-sleeves", TEE],
   ["/collections/hoodies", HOODIE],
   ["/collections/custom-mugs", MUG],
-  ["/collections/:collection/products/:slug", "/products/:slug"],
+  ["/collections/mugs", MUG],
+  ["/collections/:slug(.*canvas.*)", CANVAS],
+  ["/collections/:slug(.*poster.*)", POSTER],
+  ["/collections/customers-corner", "/customers-corner"],
+  ["/collections/customers-collection", "/customers-corner"],
+  ["/collections/sponsorships", "/contact"],
   ["/collections/:slug+", "/products"],
-  ["/products/:slug(.*hoodie.*)", HOODIE],
-  ["/products/:slug(.*mug.*)", MUG],
-  ["/products/:slug(.*(?:t-shirt|long-sleeve|tee).*)", TEE],
-  ["/products/:slug+", "/products"],
+  ["/custom-car-art", "/products"],
+  ["/owners-rides", BUILDS],
+  ["/sponsorship", "/contact"],
+  ["/sponsirship", "/contact"],
+  ["/motorelement.goaffpro.com/login", "/contact"],
   ["/account/:path+", "/account"],
   ["/blogs/:slug*", "/"],
   ["/collections", "/products"],

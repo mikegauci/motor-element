@@ -23,7 +23,7 @@ Run `node scripts/shopify-compare.cjs "/path/to/verified/archive"` for a read-on
 - [x] Imported 3,159 Shopify profiles. Linked 3,141 to CRM (3,140 new, one existing), with 18 email-less profiles retained privately. The CRM has one active opt-in.
 - [x] Verified 2,297 private historical orders and 5,510 items. All orders have items. Seven phone matches remain historical candidates only. Verified all six review reasons, balances and net payments against the archive. Live orders remained at 16 and marketing email rows at four.
 - [ ] Build admin search and lifetime spending separately. Filter on review_reason for the six manual reviews, not payment_mismatch (75 original CSV differences).
-- [ ] Show prior purchases only after verifying account ownership and testing access isolation.
+- [x] Verified customer history against the signed-in verified email. Browser checks excluded another email and phone-only candidates. Temporary test records were removed.
 - [ ] Map relevant legacy URLs to current destinations and test the 301s. Keep transaction histories, products, inventory, discounts and Venture files for reference only.
 
 ## Current state
@@ -131,4 +131,16 @@ Affiliate program, creator storefronts ("Add your own store"), Owners' rides com
 
 Implemented paginated Shopify history at /admin/orders/history and /account. Admin has a manual review filter for the six recorded balances. Customer history uses the verified session email and excludes phone-only candidates. Existing account order history remains visible.
 
-The restricted read_shopify_history reader was applied in production. API checks passed for pagination, six flags, email isolation and anonymous denial. TypeScript and lint passed. UI changes are local and await deployment and browser acceptance checks. Reconcile both dashboard-applied migrations with Supabase migration history before a future database push.
+The restricted read_shopify_history reader was applied in production. API checks passed for pagination, six flags, email isolation and anonymous denial. TypeScript, lint and the production build passed. Commit 33f41ef deployed to motorelement.vercel.app. Verified admin pagination, expanded details for all six review flags and the signed-in account section. The user-owned emails had no imported purchases, so populated customer history was tested with temporary labelled records. The browser showed only the matching email purchase and excluded another email, phone-only candidates and admin review notes. Test records were removed. Final counts were 3,159 profiles, 2,297 historical orders, 5,510 items, six reviews, 16 live orders and four marketing email rows. Historical-only sign-in eligibility passed mocked flow tests. A real sign-in email to a historical customer was not sent.
+
+Reconcile both dashboard-applied migrations with Supabase migration history before a future database push.
+
+## Shopify redirect verification — 2026-12-17
+
+The redirect configuration covers 561 exported redirects, 799 archived product handles and 154 current page and collection sitemap URLs. The combined audit contains 1,604 distinct paths. Of these, 1,595 redirect directly to current destinations, three are existing pages and six are obsolete platform endpoints excluded from storefront redirects.
+
+Canvas and poster URLs lead to the current canvas and poster products. Nested collection product URLs redirect directly without an intermediate product URL. Ambiguous apparel, discontinued merchandise, brand collections and custom-art pages lead to the current catalog. Sponsorship and affiliation links lead to Contact. Customer's Corner URLs preserve the current gallery. Legacy external hosts are not restored.
+
+No products were imported or created. The product count before release was six. The production build and both URL regression tests passed. Live HTTP verification follows deployment.
+
+Repeat the local coverage check with `node scripts/check-shopify-redirects.cjs "/path/to/archive"`. Supply a deployment URL as the second argument for live redirect and destination checks. An optional third argument accepts public sitemap URLs in a JSON array and excludes external image hosts. Shopify's blog sitemap returned 404 during this check.
