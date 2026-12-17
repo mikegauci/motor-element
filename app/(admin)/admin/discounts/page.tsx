@@ -93,7 +93,7 @@ export default async function AdminDiscountsPage({
     console.error("[admin discounts] list failed", caught);
     error = stripeErrorMessage(caught) ?? "Could not load discount codes from Stripe.";
   }
-  const testMode = !(process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_");
+  const testMode = !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "");
 
   return (
     <AdminPage

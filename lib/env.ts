@@ -9,7 +9,7 @@ const serverSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: filled,
   SUPABASE_SERVICE_ROLE_KEY: filled,
-  STRIPE_SECRET_KEY: filled.regex(/^(sk|rk)_(test|live)_/, "must start with sk_test_ or sk_live_"),
+  STRIPE_SECRET_KEY: filled.regex(/^(sk|rk)_(test|live)_/, "must be a standard or restricted Stripe test or live key"),
   STRIPE_WEBHOOK_SECRET: filled,
   FAL_API_KEY: filled,
   PRINTIFY_API_KEY: filled,
@@ -69,7 +69,7 @@ function problems(source: NodeJS.ProcessEnv): string[] {
   }
   const found = Array.from(byName.values());
 
-  const liveStripe = env.STRIPE_SECRET_KEY?.trim().startsWith("sk_live_");
+  const liveStripe = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY?.trim() ?? "");
   if (liveStripe && source.VERCEL_ENV !== "production") {
     found.push("STRIPE_SECRET_KEY is a live key outside Vercel production");
   }

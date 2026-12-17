@@ -55,6 +55,6 @@ export async function createOrderRefund({
 }
 
 export function stripeDashboardUrl(paymentIntentId: string): string {
-  const testMode = !process.env.STRIPE_SECRET_KEY?.startsWith("sk_live");
+  const testMode = !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "");
   return `https://dashboard.stripe.com/${testMode ? "test/" : ""}payments/${paymentIntentId}`;
 }
