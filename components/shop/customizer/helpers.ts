@@ -735,8 +735,7 @@ function withPrintExportMultiplier(
 }
 
 /**
- * Renders a small mockup thumbnail (garment + artwork overlay) for use in
- * the cart / order summary. Returns a JPEG blob at 400px.
+ * Render the cart preview at twice the maximum dialog width for high-DPI screens.
  */
 export async function buildMockupThumbnail(
   baseSrc: string,
@@ -746,7 +745,7 @@ export async function buildMockupThumbnail(
   side: 'front' | 'back' = 'front',
   cornersSrc?: string | null,
   sizeTitle?: string | null,
-  size = 400,
+  size = 1600,
 ): Promise<Blob> {
   const { getMockupPrintZone } = await import('./constants')
   const { letterbox, printZoneRect, drawArtworkClipped } = await import('./canvas')
@@ -762,6 +761,7 @@ export async function buildMockupThumbnail(
   canvas.width = size
   canvas.height = size
   const ctx = canvas.getContext('2d', { alpha: false })!
+  ctx.imageSmoothingQuality = 'high'
   ctx.fillStyle = '#181818'
   ctx.fillRect(0, 0, size, size)
 
@@ -778,7 +778,7 @@ export async function buildMockupThumbnail(
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not create thumbnail'))),
       'image/jpeg',
-      0.85
+      0.93
     )
   })
 }

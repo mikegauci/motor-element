@@ -1,10 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CartItem } from "@/hooks/useCart";
+import { getBlankMockupImage } from "@/components/shop/customizer/constants";
+import { buildMockupThumbnail } from "@/components/shop/customizer/helpers";
 import { LoaderCircle, X, ZoomIn } from "lucide-react";
 
-export function CartPreview({ src, title, blank, failed, badge }: {
+export function CartPreview({ src, title, blank, failed, badge, item }: {
+  item?: CartItem;
   src: string | null;
   title: string;
   blank?: string | null;
@@ -13,6 +17,32 @@ export function CartPreview({ src, title, blank, failed, badge }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const image = src || blank;
+  const thumbnail = useRef<HTMLImageElement>(null);
+  const [upgrade, setUpgrade] = useState(false);
+  const [large, setLarge] = useState<string>();
+
+  // Older carts store a 400px JPEG. Rebuild it on demand from the full
+  // print file, which already includes the shopper's placement and text.
+  useEffect(() => {
+    if (!upgrade || !item?.artworkUrl || item.lineKind || item.illustrationMode === "designer") return;
+    const side = item.artworkSide ?? "front";
+    const base = getBlankMockupImage(item.type, item.color, side, item.size);
+    if (!base) return;
+    let active = true;
+    let url: string | undefined;
+    buildMockupThumbnail(base, item.artworkUrl, { xPct: 0.5, yPct: 0.5, scale: 1 }, item.type, side, null, item.size)
+      .then((blob) => {
+        if (!active) return;
+        url = URL.createObjectURL(blob);
+        setLarge(url);
+      })
+      .catch(() => { /* Keep the saved preview if the print file is unavailable. */ });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+      setLarge(undefined);
+    };
+  }, [upgrade, item, src]);
   return (
     <>
       <button
@@ -20,9 +50,12 @@ export function CartPreview({ src, title, blank, failed, badge }: {
         aria-label={`Enlarge ${title} preview`}
         className="group relative block h-full w-full cursor-zoom-in disabled:cursor-default"
         disabled={!src}
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          dialog.current?.showModal();
+          if (item && (thumbnail.current?.naturalWidth ?? 0) <= 400) setUpgrade(true);
+        }}
       >
-        {image && <Image src={image} alt={title} fill unoptimized sizes="96px" className="object-cover" />}
+        {image && <Image ref={thumbnail} src={image} alt={title} fill unoptimized sizes="96px" className="object-cover" />}
         {badge && (
           <span className="absolute left-0 top-0 bg-ignition px-1.5 py-0.5 font-sub text-[9px] font-bold uppercase tracking-widest text-white">
             {badge}
@@ -46,7 +79,7 @@ export function CartPreview({ src, title, blank, failed, badge }: {
           </button>
         </div>
         <div className="relative aspect-square">
-          {src && <Image src={src} alt={title} fill unoptimized className="object-contain" />}
+          {src && <Image src={large ?? src} alt={title} fill unoptimized className="object-contain" />}
         </div>
       </dialog>
     </>

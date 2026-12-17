@@ -114,7 +114,7 @@ export function CartDrawer() {
                 >
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-obsidian">
                     {item.thumbnailUrl ? (
-                      <CartPreview src={item.thumbnailUrl} title={item.name} />
+                      <CartPreview src={item.thumbnailUrl} title={item.name} item={item} />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center font-sub text-[10px] font-bold uppercase tracking-widest text-muted">
                         {item.type}

@@ -57,8 +57,10 @@ export function cachedPreview(key: string, render: () => Promise<Blob>) {
   return pending;
 }
 
+const bundleDefaults: Record<string, string> = { hoodie: "Dark Heather", mug: "White", poster: "Black" };
+
 export function bundleColor(type: string, colors: string[], color: string) {
-  return closestColor(colors, type === "mug" || type === "poster" ? "White" : color);
+  return closestColor(colors, bundleDefaults[type] ?? color);
 }
 
 export async function bundlePreview(type: string, color: string, size: string, source: string | Promise<string> | null) {

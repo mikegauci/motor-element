@@ -425,9 +425,9 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
             {bundleProducts.length > 0 ? "COMPLETE THE SET" : "MOTOR ELEMENT TEE"}
           </h3>
           <p className="font-body text-xs text-muted">
-            {bundleProducts.length > 0
-              ? `Save ${BUNDLE_DISCOUNT_PERCENT}% on gear with your design.${showBrandTee ? ` Save ${BRAND_TEE_DISCOUNT_PERCENT}% on the Motor Element Tee.` : ""}`
-              : `Save ${BRAND_TEE_DISCOUNT_PERCENT}% on the Motor Element Tee.`}
+            {showBrandTee && `Save ${BRAND_TEE_DISCOUNT_PERCENT}% on the Motor Element Tee.`}
+            {showBrandTee && bundleProducts.length > 0 && " "}
+            {bundleProducts.length > 0 && `Save ${BUNDLE_DISCOUNT_PERCENT}% on gear with your design.`}
           </p>
         </div>
         <button
@@ -440,13 +440,13 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
         </button>
       </div>
       <div className={grid}>
+        {showBrandTee && catalog.brandTee && (
+          <BrandTeeAddon offer={catalog.brandTee} anchor={anchor} />
+        )}
         {anchor &&
           bundleProducts.map((product) => (
             <BundleOffer key={`${product.id}-${anchorRef}`} product={product} anchor={anchor} />
           ))}
-        {showBrandTee && catalog.brandTee && (
-          <BrandTeeAddon offer={catalog.brandTee} anchor={anchor} />
-        )}
       </div>
     </section>
   );

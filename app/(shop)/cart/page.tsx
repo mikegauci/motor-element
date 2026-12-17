@@ -80,7 +80,7 @@ export default function CartPage() {
               <div className="flex items-start gap-4 sm:contents">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-carbon sm:h-20 sm:w-20">
                   {item.thumbnailUrl ? (
-                    <CartPreview src={item.thumbnailUrl} title={item.name} />
+                    <CartPreview src={item.thumbnailUrl} title={item.name} item={item} />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center font-sub text-xs font-bold uppercase tracking-widest text-muted">
                       {item.type}
