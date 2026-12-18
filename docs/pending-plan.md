@@ -24,13 +24,13 @@ Run `node scripts/shopify-compare.cjs "/path/to/verified/archive"` for a read-on
 - [x] Verified 2,297 private historical orders and 5,510 items. All orders have items. Seven phone matches remain historical candidates only. Verified all six review reasons, balances and net payments against the archive. Live orders remained at 16 and marketing email rows at four.
 - [ ] Build admin search and lifetime spending separately. Filter on review_reason for the six manual reviews, not payment_mismatch (75 original CSV differences).
 - [x] Verified customer history against the signed-in verified email. Browser checks excluded another email and phone-only candidates. Temporary test records were removed.
-- [ ] Map relevant legacy URLs to current destinations and test the 301s. Keep transaction histories, products, inventory, discounts and Venture files for reference only.
+- [x] Verified and deployed the legacy URL redirect rules. All 1,595 live redirect checks and 12 destination page checks passed. The six-product catalog fingerprint was unchanged. Keep transaction histories, products, inventory, discounts and Venture files for reference only.
 
 ## Current state
 
 | Area | State |
 |---|---|
-| Stripe | Test keys. The test webhook points at motorelement.vercel.app. |
+| Stripe | Live restricted key on Vercel Production. The live webhook is active on motorelement.vercel.app. Test delivery to production is disabled. |
 | Printify | `PRINTIFY_DRY_RUN=false` on Vercel Production since 2026-12-13. Paid orders create **on-hold** Printify orders that you approve by hand. Preview and Development are still dry run. |
 | Shipping | $5.99 standard worldwide. $12.99 express (3–6 business days), US only, t-shirt-only carts. |
 | Domain | Site is on motorelement.vercel.app. motorelement.com still points at Shopify. |
@@ -51,10 +51,11 @@ Done when: both flows work in the browser and the smoke test passes.
 ## PR B — Go-live (PR 27 from the original plan)
 
 ### Before switching
-- [x] Archived and verified all eight Shopify exports. See the migration decision above. Redirect mapping remains pending.
-- [ ] Decide what happens to test-mode orders and on-hold Printify test orders (cancel them in Printify).
-- [ ] Supabase: turn on backups (PITR or daily) and check the restore steps.
-- [ ] Set the admin role for every staff account.
+- [x] Archived and verified all eight Shopify exports and verified legacy redirects.
+- [x] Checked web test orders on 2026-12-17. Seven expired and one was cancelled. None had a Printify order ID. The other eight orders were Etsy orders. Keep the records for audit.
+- [x] Leave the 99 older Printify orders on hold untouched per owner instruction. Their origin remains unverified.
+- [x] Weekly encrypted database and Storage backups run Sundays at 03:17 UTC with 56-day retention. Verified both downloads, restored Shopify history locally and verified 205 files against the snapshot on 2026-12-17. Full project recovery rehearsal remains open.
+- [x] Verified the only existing Auth account has confirmed email and the admin role on 2026-12-17.
 - [x] knip / lint cleanup. knip reports no issues. Its `types/supabase.ts` ignore covers the generated `Tables` helpers.
 - [x] Update `CLAUDE.md`.
 - [x] Canonical, sitemap, robots and OG URLs use `siteUrl()` (`SITE_URL`, then `NEXT_PUBLIC_SITE_URL`).
@@ -62,9 +63,10 @@ Done when: both flows work in the browser and the smoke test passes.
 - [x] 301 redirects for the old Shopify URL patterns in `next.config.mjs`.
 
 ### Switch
-- [ ] Stripe **live** keys on Vercel Production. Create the live webhook endpoint and set its `STRIPE_WEBHOOK_SECRET`.
-- [ ] Remove or repoint the Stripe **test** webhook, so test checkouts stop creating Printify orders.
-- [ ] Printify webhooks pointing at `/api/webhooks/printify` (set `PRINTIFY_WEBHOOK_SECRET`).
+- [x] Deployed live restricted Stripe credentials and webhook secret to Production on 2026-12-17. Verified the production alias, successful live promotion code read and rejection of invalid signatures. Motor Element Production is active for five events. Disabled the three Splitit endpoints.
+- [x] Disabled the Stripe test webhook targeting production. Keep Preview and Development on test keys.
+- [ ] Verify the first genuine order in Stripe, webhook deliveries, admin and Printify. No live charge or refund was made during setup.
+- [ ] Six Printify webhook registrations confirmed on motorelement.vercel.app/api/webhooks/printify. Verify signed delivery and update the host at cutover.
 - [x] Resend: motorelement.com sending domain verified (`EMAIL_FROM` should be `orders@motorelement.com`).
 - [ ] Set `CRON_SECRET` and `MARKETING_UNSUBSCRIBE_SECRET` everywhere they are missing (they are missing from the local `.env`).
 - [ ] Point motorelement.com at Vercel. Set `SITE_URL` / `NEXT_PUBLIC_SITE_URL` to `https://motorelement.com`.
@@ -75,14 +77,14 @@ Done when: both flows work in the browser and the smoke test passes.
 ### Go-live runbook
 
 1. Before the switch: archives taken, backups on, staff roles set, test orders cancelled in Printify.
-2. Stripe: create the live webhook at `https://motorelement.com/api/webhooks/stripe` with the events listed in `CLAUDE.md` (Live mode). Set live `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` on Vercel **Production only**. Delete the test webhook that points at production. Preview and Development keep test keys.
+2. Keep the existing live Stripe destination on motorelement.vercel.app until DNS and TLS are verified. If moving it, edit the existing URL to use the canonical host and verify direct delivery without redirects. Avoid a duplicate destination.
 3. Printify: point the webhook at `/api/webhooks/printify` and set `PRINTIFY_WEBHOOK_SECRET`.
 4. Secrets: set `CRON_SECRET` and `MARKETING_UNSUBSCRIBE_SECRET` (32+ chars) wherever missing.
 5. Domain: add `motorelement.com` and `www.motorelement.com` to the Vercel project. Change DNS at the registrar to the records Vercel shows. Set `SITE_URL` and `NEXT_PUBLIC_SITE_URL` to `https://motorelement.com` on Production, then redeploy.
 6. Check: `curl -I https://motorelement.com` (certificate and 200), `curl -I https://motorelement.com/pages/contact-us` (301 to `/contact`), and `curl -I https://motorelement.com/products/<old-handle>` (301).
 7. Watch: PostHog errors and Vercel runtime logs for the first days.
 
-Rollback: point DNS back to Shopify and remove the domain from Vercel. Set the Stripe test webhook back only if you need it again.
+For domain rollback, preserve Stripe delivery to the working Vercel endpoint for outstanding live payments before routing storefront traffic back to Shopify.
 
 ---
 
@@ -97,7 +99,7 @@ Rollback: point DNS back to Shopify and remove the domain from Vercel. Set the S
 ## Watch items (no code needed now)
 
 - **Printify express is not confirmed for the shop.** Our tee (blueprint 6, Monster Digital) supports express to the US in the catalog, but the shop quote only returned standard. When the first express order comes in, check that the Printify order is on express. If Printify rejects it, the order is created as standard and you get an admin alert to switch it by hand.
-- **Until go-live, every Stripe test checkout on the live site creates an on-hold Printify order.** Cancel those in Printify. `npm run test:smoke` does the same, because the Stripe test webhook also fires to production.
+- Production checkout is live. Keep automated payment tests in an isolated test environment.
 
 ---
 
@@ -141,6 +143,6 @@ The redirect configuration covers 561 exported redirects, 799 archived product h
 
 Canvas and poster URLs lead to the current canvas and poster products. Nested collection product URLs redirect directly without an intermediate product URL. Ambiguous apparel, discontinued merchandise, brand collections and custom-art pages lead to the current catalog. Sponsorship and affiliation links lead to Contact. Customer's Corner URLs preserve the current gallery. Legacy external hosts are not restored.
 
-No products were imported or created. The product count before release was six. The production build and both URL regression tests passed. Live HTTP verification follows deployment.
+No products were imported or created. Commit 26adde1 deployed to motorelement.vercel.app. All 1,595 live 301 checks preserved campaign parameters, destinations and section anchors. All 12 public destination pages returned 200. Browser checks confirmed poster, canvas, privacy, Contact and catalog destinations. The product count remained six and its fingerprint matched the pre-release catalog. The production build and both URL regression tests passed. Repeat representative checks on motorelement.com after the DNS switch.
 
 Repeat the local coverage check with `node scripts/check-shopify-redirects.cjs "/path/to/archive"`. Supply a deployment URL as the second argument for live redirect and destination checks. An optional third argument accepts public sitemap URLs in a JSON array and excludes external image hosts. Shopify's blog sitemap returned 404 during this check.
