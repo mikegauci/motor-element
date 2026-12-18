@@ -21,7 +21,8 @@ export async function persistArtworkPngBuffer({
   if (!supabase || !buffer?.length) return null
 
   const ct = String(contentType || 'image/png').split(';')[0].trim() || 'image/png'
-  const path = datedPath('exports', `${randomUUID()}.png`)
+  const folder = metadata.kind === 'customer_photo' ? 'customer-photos' : 'designer-references'
+  const path = datedPath(folder, `${randomUUID()}.png`)
 
   return uploadWithDbInsert(supabase, {
     bucket: 'artwork',

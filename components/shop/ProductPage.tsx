@@ -384,12 +384,16 @@ export default function ProductPage({
   );
 
   const uploadDirect = useCallback(
-    async (kind: "print" | "thumbnail" | "download" | "corner-photo", blob: Blob) => {
+    async (
+      kind: "print" | "text" | "thumbnail" | "download" | "corner-photo" | "corner-mockup",
+      blob: Blob,
+      designId?: string,
+    ) => {
       try {
-        const isJpeg = kind === "thumbnail" || kind === "corner-photo";
+        const isJpeg = kind === "thumbnail" || kind === "corner-photo" || kind === "corner-mockup";
         const target = await directUpload(
           "/api/uploads",
-          { kind },
+          designId ? { kind, designId } : { kind },
           blob,
           isJpeg ? "image/jpeg" : "image/png",
         );
@@ -456,7 +460,7 @@ export default function ProductPage({
             .catch(() => undefined)
         : Promise.resolve(undefined),
       mockupBlob
-        ? mockupBlob.then((blob) => uploadDirect("thumbnail", blob)).catch(() => undefined)
+        ? mockupBlob.then((blob) => uploadDirect("corner-mockup", blob)).catch(() => undefined)
         : Promise.resolve(undefined),
     ]);
     return {
@@ -482,6 +486,7 @@ export default function ProductPage({
   async function handleAddToCart(mode: CartCommitMode = "add") {
     if (!selectedVariant || !selectedSizeObj) return;
     void loadCatalog();
+    const designId = crypto.randomUUID();
 
     if (isDesignerMode) {
       if (!customerPhotoDataUrl) return;
@@ -518,7 +523,7 @@ export default function ProductPage({
               null,
               selectedSizeObj.title,
             );
-            persistedThumbnailUrl = await uploadDirect("thumbnail", thumbBlob);
+            persistedThumbnailUrl = await uploadDirect("thumbnail", thumbBlob, designId);
           } catch (err) {
             console.error("Failed to build designer thumbnail:", err);
           }
@@ -679,7 +684,7 @@ export default function ProductPage({
 
         const [printResult, thumbResult, textResult, cornerResult] = await Promise.all([
           printBlob.then((blob) => {
-            const upload = uploadDirect("print", blob);
+            const upload = uploadDirect("print", blob, designId);
             if (!bundleSourceRef) {
               void warmOffers(product.type, selectedColorObj?.title ?? "White", selectedSizeObj.title, blob, upload)
                 .catch(() => {}); // Preview failures must never block the item upload.
@@ -687,10 +692,10 @@ export default function ProductPage({
             return upload;
           }),
           thumbBlob
-            ? thumbBlob.then((b) => uploadDirect("thumbnail", b))
+            ? thumbBlob.then((b) => uploadDirect("thumbnail", b, designId))
             : Promise.resolve(undefined),
           textBlob
-            ? textBlob.then((b) => uploadDirect("print", b))
+            ? textBlob.then((b) => uploadDirect("text", b, designId))
             : Promise.resolve(undefined),
           uploadCornerAssets(),
         ]);

@@ -50,7 +50,8 @@ function replaceStrings(value: unknown, map: Map<string, string | null>): unknow
 
 async function uploadBlob(kind: 'design-asset' | 'thumbnail', blob: Blob) {
   const contentType = kind === 'thumbnail' ? 'image/jpeg' : blob.type || 'image/png'
-  const target = await directUpload('/api/uploads', { kind }, blob, contentType)
+  const body = kind === 'thumbnail' ? { kind, designId: crypto.randomUUID() } : { kind }
+  const target = await directUpload('/api/uploads', body, blob, contentType)
   return target.publicUrl
 }
 

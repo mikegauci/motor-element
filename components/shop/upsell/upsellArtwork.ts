@@ -153,10 +153,10 @@ export function renderPrintFile(
   return buildPrintAreaPng(artworkSrc, placement, productType, 'front', null, null, size)
 }
 
-export async function uploadAsset(kind: 'print' | 'thumbnail', blob: Blob): Promise<string> {
+export async function uploadAsset(kind: 'print' | 'thumbnail', blob: Blob, designId: string): Promise<string> {
   const target = await directUpload(
     '/api/uploads',
-    { kind },
+    { kind, designId },
     blob,
     kind === 'thumbnail' ? 'image/jpeg' : 'image/png',
   )

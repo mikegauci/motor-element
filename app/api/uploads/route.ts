@@ -1,11 +1,19 @@
 import { NextResponse } from 'next/server'
-import { createSignedUpload, isSignedUploadKind } from '@/lib/downloads/privateDownloads'
+import { createSignedUpload, isSignedUploadKind, parseDesignId } from '@/lib/downloads/privateDownloads'
 import { enforceRateLimits, ipRule, isSameOriginRequest } from '@/lib/api/rateLimit'
 import { readJsonBody } from '@/lib/api/imageInput'
 
 export const runtime = 'nodejs'
 
-const PUBLIC_UPLOAD_KINDS = ['print', 'thumbnail', 'download', 'corner-photo', 'design-asset'] as const
+const PUBLIC_UPLOAD_KINDS = [
+  'print',
+  'text',
+  'thumbnail',
+  'download',
+  'corner-photo',
+  'corner-mockup',
+  'design-asset',
+] as const
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
@@ -17,7 +25,7 @@ export async function POST(request: Request) {
   ])
   if (limited) return limited
 
-  const parsed = await readJsonBody<{ kind?: unknown }>(request, 1024)
+  const parsed = await readJsonBody<{ kind?: unknown; designId?: unknown }>(request, 1024)
   if (parsed.response) return parsed.response
   const kind = parsed.data?.kind
   if (!isSignedUploadKind(kind, PUBLIC_UPLOAD_KINDS)) {
@@ -25,7 +33,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { bucket, path, token, ref, publicUrl } = await createSignedUpload(kind)
+    const { bucket, path, token, ref, publicUrl } = await createSignedUpload(kind, parseDesignId(parsed.data?.designId))
     return NextResponse.json({ bucket, path, token, ref, publicUrl })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err)
