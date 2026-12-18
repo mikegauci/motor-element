@@ -85,16 +85,6 @@ function GenerationTile({ generation }: { generation: Generation }) {
           </span>
         )}
       </a>
-      {generation.cutoutUrl && (
-        <a
-          href={generation.imageUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="border-t border-border px-3 py-1.5 font-sub text-[10px] font-bold uppercase tracking-widest text-muted hover:text-white"
-        >
-          View white original
-        </a>
-      )}
       {generation.originalUrl && (
         <a
           href={generation.originalUrl}
@@ -276,7 +266,7 @@ export default async function AdminGenerationsPage({
           ? kind === "artwork"
             ? view === "designs"
               ? `${data.total} designs. Each groups its mockup, print file and text file. Legacy files from before the split are grouped by order where possible.`
-              : `${data.total} other files: customer photos, designer references, saved-design assets and backgrounds.`
+              : `${data.total} other files: customer photos, designer references and saved-design assets.`
             : `${data.total} ${KIND_LABELS[kind].toLowerCase()}. Order links cover orders placed after PR 15. Est. fal cost on this page: ${formatCost(pageCost)}.`
           : undefined
       }

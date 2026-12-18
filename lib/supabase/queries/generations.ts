@@ -57,13 +57,19 @@ function modelFrom(metadata: unknown): string | null {
   return typeof endpoint === "string" ? endpoint : null;
 }
 
+function cutoutPath(row: GenerationRow): string | null {
+  if (row.cutout_storage_path) return row.cutout_storage_path;
+  const fromMetadata = (row.metadata as { cutout_storage_path?: unknown } | null)?.cutout_storage_path;
+  return typeof fromMetadata === "string" ? fromMetadata : null;
+}
+
 function toGeneration(kind: GenerationKind, row: GenerationRow): Generation {
   return {
     id: row.id,
     kind,
     imageUrl: buildPublicUrl(GENERATION_BUCKETS[kind].bucket, row.storage_path),
-    cutoutUrl: row.cutout_storage_path
-      ? buildPublicUrl(GENERATION_BUCKETS[kind].bucket, row.cutout_storage_path)
+    cutoutUrl: cutoutPath(row)
+      ? buildPublicUrl(GENERATION_BUCKETS[kind].bucket, cutoutPath(row)!)
       : null,
     originalUrl: null,
     costUsd: null,

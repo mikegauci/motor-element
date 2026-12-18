@@ -863,10 +863,17 @@ export async function buildPrintAreaPng(
   cornersSrc?: string | null,
   sizeTitle?: string | null,
 ): Promise<Blob> {
-  const { getPrintAreaSize } = await import('./constants')
+  const { getPrintAreaSize, MUG_FACE_ASPECT } = await import('./constants')
   const { getArtworkRect } = await import('./placement')
   const { width: paW, height: paH } = getPrintAreaSize(productType, side, sizeTitle)
-  const printAreaRect = { x: 0, y: 0, w: paW, h: paH }
+  const isMug = productType === 'mug'
+  const faceW = paW * getPrintExportMultiplier(productType, side, printMultiplierOverrides)
+  const faceH = faceW / MUG_FACE_ASPECT
+  const printAreaRect = isMug
+    ? { x: (paW - faceW) / 2, y: (paH - faceH) / 2, w: faceW, h: faceH }
+    : { x: 0, y: 0, w: paW, h: paH }
+  const placeFor = (p: Placement) =>
+    isMug ? p : withPrintExportMultiplier(p, productType, side, printMultiplierOverrides)
 
   const [img, cornersImg] = await Promise.all([
     loadImageElement(artworkSrc),
@@ -878,13 +885,14 @@ export async function buildPrintAreaPng(
   canvas.height = paH
   const ctx = canvas.getContext('2d', { alpha: true })!
   ctx.clearRect(0, 0, paW, paH)
+  if (isMug) {
+    ctx.beginPath()
+    ctx.rect(printAreaRect.x, printAreaRect.y, printAreaRect.w, printAreaRect.h)
+    ctx.clip()
+  }
 
   const aspect = img.naturalWidth / img.naturalHeight
-  const art = getArtworkRect(
-    printAreaRect,
-    aspect,
-    withPrintExportMultiplier(placement, productType, side, printMultiplierOverrides),
-  )
+  const art = getArtworkRect(printAreaRect, aspect, placeFor(placement))
   ctx.drawImage(img, art.x, art.y, art.w, art.h)
 
   if (cornersImg) {
@@ -892,12 +900,7 @@ export async function buildPrintAreaPng(
     const cornersRect = getArtworkRect(
       printAreaRect,
       cornersAspect,
-      withPrintExportMultiplier(
-        { xPct: 0.5, yPct: 0.5, scale: 1 },
-        productType,
-        side,
-        printMultiplierOverrides,
-      ),
+      placeFor({ xPct: 0.5, yPct: 0.5, scale: 1 }),
     )
     ctx.drawImage(cornersImg, cornersRect.x, cornersRect.y, cornersRect.w, cornersRect.h)
   }

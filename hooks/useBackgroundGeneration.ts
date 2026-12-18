@@ -71,12 +71,12 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
     } catch (_) { return resultUrl }
   }
 
-  async function persistToSupabase(dataUrl: string, label: string): Promise<string> {
+  async function persistToSupabase(dataUrl: string, label: string, requestId: string): Promise<string> {
     try {
       const res = await fetch('/api/save-background', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageDataUrl: dataUrl, label }),
+        body: JSON.stringify({ imageDataUrl: dataUrl, label, requestId }),
       })
       if (res.ok) {
         const data = await res.json()
@@ -86,10 +86,10 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
     return dataUrl
   }
 
-  async function finalizeCustomBackgroundResult(rawUrl: string, originalValue: string) {
+  async function finalizeCustomBackgroundResult(rawUrl: string, originalValue: string, requestId: string) {
     const cleaned = await removeBackgroundForCustomBackground(rawUrl)
     const label = (originalValue || '').slice(0, 30) || 'Custom'
-    const resultUrl = await persistToSupabase(cleaned, label)
+    const resultUrl = await persistToSupabase(cleaned, label, requestId)
     const thumb = await generateCustomThumb(cleaned)
     const newId = `${CUSTOM_BACKGROUND_PREFIX}${Date.now()}`
     setSavedCustomBackgrounds((prev) => [...prev, { id: newId, resultUrl, thumbUrl: thumb, label, value: originalValue || '' }])
@@ -100,11 +100,11 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
     if (deps.customBackgroundFileRef.current) deps.customBackgroundFileRef.current.value = ''
   }
 
-  async function finalizeBackgroundTweakResult(rawUrl: string, combinedValue: string, baseLabel: string, tweakText: string) {
+  async function finalizeBackgroundTweakResult(rawUrl: string, combinedValue: string, baseLabel: string, tweakText: string, requestId: string) {
     const cleaned = await removeBackgroundForCustomBackground(rawUrl)
     const short = (tweakText || '').trim().slice(0, 24)
     const label = `${baseLabel || 'Custom'} · ${short}`
-    const resultUrl = await persistToSupabase(cleaned, label)
+    const resultUrl = await persistToSupabase(cleaned, label, requestId)
     const thumb = await generateCustomThumb(cleaned)
     const newId = `${CUSTOM_BACKGROUND_PREFIX}${Date.now()}`
     setSavedCustomBackgrounds((prev) => [...prev, { id: newId, resultUrl, thumbUrl: thumb, label, value: combinedValue || '' }])
@@ -120,9 +120,9 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
       const rawUrl = await job.poll(pending.requestId, pending.endpointId, runId)
       if (!job.isRunActive(runId)) return
       if (pending.kind === 'tweak') {
-        await finalizeBackgroundTweakResult(rawUrl, pending.combinedValue || '', pending.baseLabel || 'Custom', pending.tweakText || '')
+        await finalizeBackgroundTweakResult(rawUrl, pending.combinedValue || '', pending.baseLabel || 'Custom', pending.tweakText || '', pending.requestId)
       } else {
-        await finalizeCustomBackgroundResult(rawUrl, pending.originalValue || '')
+        await finalizeCustomBackgroundResult(rawUrl, pending.originalValue || '', pending.requestId)
       }
       clearPending(PENDING_BACKGROUND_KEY)
     } catch (err: unknown) {
@@ -155,7 +155,7 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
       writePending(PENDING_BACKGROUND_KEY, { kind: 'custom', requestId: data.requestId, endpointId: data.endpointId, originalValue })
       const rawUrl = await job.poll(data.requestId, data.endpointId, runId)
       if (!job.isRunActive(runId)) return
-      await finalizeCustomBackgroundResult(rawUrl, originalValue)
+      await finalizeCustomBackgroundResult(rawUrl, originalValue, data.requestId)
       clearPending(PENDING_BACKGROUND_KEY)
     } catch (err: unknown) {
       if (job.isRunActive(runId)) {
@@ -187,7 +187,7 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
       })
       const rawUrl = await job.poll(data.requestId, data.endpointId, runId)
       if (!job.isRunActive(runId)) return
-      await finalizeBackgroundTweakResult(rawUrl, tweakText, selectedCustomBg.label, tweakText)
+      await finalizeBackgroundTweakResult(rawUrl, tweakText, selectedCustomBg.label, tweakText, data.requestId)
       clearPending(PENDING_BACKGROUND_KEY)
     } catch (err: unknown) {
       if (job.isRunActive(runId)) {

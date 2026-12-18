@@ -7,6 +7,8 @@ export const ARTWORK_VIEWS = ["designs", "other"] as const;
 export type ArtworkView = (typeof ARTWORK_VIEWS)[number];
 
 const MAX_DEPTH = 3;
+const LEGACY_BACKGROUNDS_FOLDER = "backgrounds";
+
 const DESIGN_FOLDERS: Record<string, ArtworkRole> = {
   prints: "print",
   text: "text",
@@ -224,7 +226,10 @@ export async function listOtherArtworkFiles(
 ): Promise<QueryResult<ListResult<ArtworkFile>>> {
   try {
     const files = (await loadFiles()).filter(
-      (file) => !DESIGN_FOLDERS[file.folder] && file.folder !== LEGACY_FOLDER
+      (file) =>
+        !DESIGN_FOLDERS[file.folder] &&
+        file.folder !== LEGACY_FOLDER &&
+        file.folder !== LEGACY_BACKGROUNDS_FOLDER
     );
     return {
       data: { rows: files.slice(params.from, params.to + 1), total: files.length },
