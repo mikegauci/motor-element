@@ -78,6 +78,9 @@ const shopifyRedirects = [
 const baseConfig = {
   experimental: {
     instrumentationHook: true,
+    outputFileTracingExcludes: {
+      "*": [".next/server/**/*.map"],
+    },
   },
   async redirects() {
     const renamed = Object.entries(productSlugs).map(([from, to]) => [
