@@ -46,7 +46,7 @@ export function useCarGeneration(deps: CarGenerationDeps) {
     let finalUrl = url
     let isTransparent = false
     try {
-      finalUrl = await removeWhiteBackground(url)
+      finalUrl = await removeWhiteBackground(url, generationId)
       isTransparent = true
     } catch (bgErr) {
       console.warn('Auto background removal failed, keeping original:', bgErr)

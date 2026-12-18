@@ -27,6 +27,7 @@ export interface Generation {
   id: string;
   kind: GenerationKind;
   imageUrl: string;
+  cutoutUrl: string | null;
   originalUrl: string | null;
   costUsd: number | null;
   bytes: number;
@@ -45,6 +46,7 @@ type GenerationRow = {
   metadata: unknown;
   tags?: unknown;
   original_storage_path?: string | null;
+  cutout_storage_path?: string | null;
   created_at: string;
   order_items?: { id: string; order_id: string; orders: { status: string } | null }[];
 };
@@ -60,6 +62,9 @@ function toGeneration(kind: GenerationKind, row: GenerationRow): Generation {
     id: row.id,
     kind,
     imageUrl: buildPublicUrl(GENERATION_BUCKETS[kind].bucket, row.storage_path),
+    cutoutUrl: row.cutout_storage_path
+      ? buildPublicUrl(GENERATION_BUCKETS[kind].bucket, row.cutout_storage_path)
+      : null,
     originalUrl: null,
     costUsd: null,
     bytes: row.bytes,
@@ -137,7 +142,7 @@ export async function listGenerations(
       : "order_items(id, order_id, orders(status))";
   let query = supabase
     .from("generated_car_images")
-    .select(`id, storage_path, bytes, metadata, tags, original_storage_path, created_at, ${embed}`, { count: "exact" });
+    .select(`id, storage_path, bytes, metadata, tags, original_storage_path, cutout_storage_path, created_at, ${embed}`, { count: "exact" });
   if (ordered === "no") query = query.is("order_items", null);
 
   const { data, error, count } = await query
