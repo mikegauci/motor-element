@@ -74,8 +74,19 @@ const shopifyRedirects = [
   ["/collections", "/products"],
 ];
 
+const posthogIngestHost = (process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").replace(/\/$/, "");
+const posthogAssetsHost = posthogIngestHost.replace(/^https:\/\/(\w+)\.i\./, "https://$1-assets.i.");
+
 /** @type {import('next').NextConfig} */
 const baseConfig = {
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/m-relay/static/:path*", destination: `${posthogAssetsHost}/static/:path*` },
+      { source: "/m-relay/array/:path*", destination: `${posthogAssetsHost}/array/:path*` },
+      { source: "/m-relay/:path*", destination: `${posthogIngestHost}/:path*` },
+    ];
+  },
   experimental: {
     instrumentationHook: true,
     outputFileTracingExcludes: {

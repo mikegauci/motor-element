@@ -145,6 +145,11 @@ async function buildOrderEmailData(
   }
 }
 
+export async function renderOrderEmailPreview(order: Order, type: OrderEmailType) {
+  const refundAmount = type === 'order_refunded' ? order.amountRefunded : null
+  return renderOrderEmail(type, await buildOrderEmailData(order, { refundAmount }))
+}
+
 export async function sendOrderEmail(
   orderId: string,
   type: OrderEmailType,
