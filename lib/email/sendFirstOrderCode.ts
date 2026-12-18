@@ -24,7 +24,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
 
 const SIGNUP_REASON = "You're getting this because you asked for a first-order code on motorelement.com."
 
-function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: string; expiresAt: Date }) {
+export function renderFirstOrderEmail({ to, code, expiresAt }: { to: string; code: string; expiresAt: Date }) {
   const unsubscribeUrl = hasUnsubscribeSecret() ? unsubscribePageUrl(to) : null
   const expires = DATE_FORMAT.format(expiresAt)
   const url = savedCodeUrl(code)
