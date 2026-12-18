@@ -60,13 +60,13 @@ function GenerationTile({ generation }: { generation: Generation }) {
   return (
     <li className="flex flex-col border border-border bg-obsidian">
       <a
-        href={generation.imageUrl}
+        href={generation.cutoutUrl ?? generation.imageUrl}
         target="_blank"
         rel="noreferrer"
         className="relative block aspect-square bg-[repeating-conic-gradient(#1f1f1f_0%_25%,#161616_0%_50%)] bg-[length:16px_16px]"
       >
         <Image
-          src={generation.imageUrl}
+          src={generation.cutoutUrl ?? generation.imageUrl}
           alt={`Generated ${generation.kind} ${generation.id.slice(0, 8)}`}
           fill
           sizes="(min-width: 1280px) 220px, (min-width: 640px) 30vw, 45vw"
@@ -85,6 +85,16 @@ function GenerationTile({ generation }: { generation: Generation }) {
           </span>
         )}
       </a>
+      {generation.cutoutUrl && (
+        <a
+          href={generation.imageUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="border-t border-border px-3 py-1.5 font-sub text-[10px] font-bold uppercase tracking-widest text-muted hover:text-white"
+        >
+          View white original
+        </a>
+      )}
       {generation.originalUrl && (
         <a
           href={generation.originalUrl}

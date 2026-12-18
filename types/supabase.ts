@@ -327,6 +327,7 @@ export type Database = {
           bytes: number
           content_type: string
           created_at: string
+          cutout_storage_path: string | null
           id: string
           metadata: Json
           original_storage_path: string | null
@@ -338,6 +339,7 @@ export type Database = {
           bytes?: number
           content_type?: string
           created_at?: string
+          cutout_storage_path?: string | null
           id?: string
           metadata?: Json
           original_storage_path?: string | null
@@ -349,6 +351,7 @@ export type Database = {
           bytes?: number
           content_type?: string
           created_at?: string
+          cutout_storage_path?: string | null
           id?: string
           metadata?: Json
           original_storage_path?: string | null
