@@ -4,6 +4,9 @@ import posthog from "posthog-js";
 import { REDACTED, scrubPath, scrubUrl, scrubValue } from "./scrub";
 
 const DEFAULT_HOST = "https://us.i.posthog.com";
+export const POSTHOG_RELAY_PATH = "/m-relay";
+
+export type ConsentState = "accepted" | "rejected" | null;
 const INTERNAL_BROWSER_KEY = "me_internal";
 
 let started = false;
@@ -19,14 +22,20 @@ export function pageUrl(url: string): string {
   }
 }
 
-export function startPostHog(consented: boolean): boolean {
+function uiHost() {
+  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST;
+  return host.replace(".i.posthog.com", ".posthog.com");
+}
+
+export function startPostHog(consent: ConsentState): boolean {
   if (started) return true;
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
   if (!key || typeof window === "undefined") return false;
 
   posthog.init(key, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST,
-    persistence: consented ? "localStorage+cookie" : "memory",
+    api_host: POSTHOG_RELAY_PATH,
+    ui_host: uiHost(),
+    persistence: consent === "accepted" ? "localStorage+cookie" : "memory",
     person_profiles: "identified_only",
     autocapture: false,
     capture_pageview: false,
@@ -38,7 +47,7 @@ export function startPostHog(consented: boolean): boolean {
     disable_product_tours: true,
     disable_conversations: true,
     capture_exceptions: true,
-    disable_session_recording: !consented,
+    disable_session_recording: consent === "rejected",
     mask_all_text: true,
     mask_all_element_attributes: true,
     session_recording: {
@@ -59,9 +68,9 @@ export function startPostHog(consented: boolean): boolean {
   return true;
 }
 
-export function applyPostHogConsent(consented: boolean) {
+export function applyPostHogConsent(consent: ConsentState) {
   if (!started) return;
-  if (consented) {
+  if (consent === "accepted") {
     posthog.set_config({ persistence: "localStorage+cookie", disable_session_recording: false });
     posthog.startSessionRecording();
     return;

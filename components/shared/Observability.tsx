@@ -34,14 +34,14 @@ export function Observability() {
 
   useEffect(() => {
     if (!isTrackedPath(pathname)) return;
-    const initial = readConsent() === "accepted";
-    setConsented(initial);
+    const initial = readConsent();
+    setConsented(initial === "accepted");
     startPostHog(initial);
 
     const onChange = (event: Event) => {
-      const accepted = (event as CustomEvent<string>).detail === "accepted";
-      setConsented(accepted);
-      applyPostHogConsent(accepted);
+      const choice = (event as CustomEvent<string>).detail === "accepted" ? "accepted" : "rejected";
+      setConsented(choice === "accepted");
+      applyPostHogConsent(choice);
     };
     window.addEventListener(CONSENT_CHANGE_EVENT, onChange);
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange);
