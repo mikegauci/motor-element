@@ -1,3 +1,4 @@
+import "./admin.css";
 import { requireAdmin } from "@/lib/auth/admin";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminToaster } from "@/components/admin/ui/AdminToaster";
@@ -13,8 +14,7 @@ export default async function AdminLayout({
 
   return (
     <>
-      <AdminNav email={user.email} />
-      {children}
+      <AdminNav email={user.email}>{children}</AdminNav>
       <AdminToaster />
     </>
   );

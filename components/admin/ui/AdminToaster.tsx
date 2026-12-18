@@ -10,7 +10,7 @@ export function AdminToaster() {
       toastOptions={{
         classNames: {
           toast:
-            "!rounded-none !border !border-border !bg-obsidian !font-body !text-white",
+            "!rounded-lg !border !border-border !bg-obsidian !font-body !text-white",
           description: "!text-muted",
           success: "[&_[data-icon]]:!text-green-400",
           error: "[&_[data-icon]]:!text-redline",

@@ -13,7 +13,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="border-t border-border pt-8">
+    <section className="min-w-0 border border-border bg-obsidian p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-heading text-2xl uppercase text-white">{title}</h2>
@@ -30,7 +30,7 @@ export function Section({
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="border border-border p-4">
+    <div className="border border-border bg-obsidian p-4">
       <p className={`mb-3 ${labelClass}`}>{title}</p>
       <div className="flex flex-col gap-1.5 font-body text-sm text-white">{children}</div>
     </div>

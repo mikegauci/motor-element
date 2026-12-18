@@ -54,6 +54,7 @@ export function RevenueChart({ series }: { series: DashboardMetrics["series"] })
           return (
             <g key={point.date}>
               <rect
+                rx={Math.min(3, barWidth / 3)}
                 x={x}
                 y={HEIGHT - PAD_BOTTOM - height}
                 width={barWidth}
@@ -73,8 +74,8 @@ export function RevenueChart({ series }: { series: DashboardMetrics["series"] })
           index % labelEvery === 0 ? (
             <span
               key={point.date}
-              className="absolute -translate-x-1/2 whitespace-nowrap font-mono text-[11px] text-muted"
-              style={{ left: `${((index + 0.5) / points.length) * 100}%` }}
+              className="absolute -translate-x-1/2 whitespace-nowrap font-mono text-[10px] sm:text-[11px] text-muted"
+              style={{ left: `clamp(22px, ${((index + 0.5) / points.length) * 100}%, calc(100% - 22px))` }}
             >
               {shortDate(point.date)}
             </span>

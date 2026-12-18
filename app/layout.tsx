@@ -1,3 +1,4 @@
+import { StorefrontOnly } from "@/components/shared/StorefrontOnly";
 import type { Metadata } from "next";
 import { Barlow_Condensed, Inter, Space_Mono } from "next/font/google";
 import { Header } from "@/components/shared/Header";
@@ -85,14 +86,18 @@ export default function RootLayout({
           >
             Skip to content
           </a>
-          <AnnouncementBar />
-          <SavedCodeBanner />
-          <Header />
+          <StorefrontOnly>
+            <AnnouncementBar />
+            <SavedCodeBanner />
+            <Header />
+          </StorefrontOnly>
           <main id="main-content">{children}</main>
-          <Footer />
-          <CartDrawer />
-          <CookieConsent />
-          <ConversionWidgets />
+          <StorefrontOnly>
+            <Footer />
+            <CartDrawer />
+            <CookieConsent />
+            <ConversionWidgets />
+          </StorefrontOnly>
           <Observability />
           <GoogleAnalytics />
         </CartProvider>

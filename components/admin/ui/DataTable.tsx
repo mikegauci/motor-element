@@ -42,7 +42,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="-mx-4 overflow-x-auto sm:mx-0">
+    <div className="me-table overflow-x-auto border border-border bg-obsidian">
       <table className="w-full min-w-[640px] text-left">
         <thead>
           <tr className="border-b border-border">

@@ -90,7 +90,7 @@ export const ORDER_ATTENTION_FILTER = "attention";
 
 export const ORDER_ITEM_FILTERS = ["designer", "ai"] as const;
 
-const ATTENTION_CONDITION =
+export const ATTENTION_CONDITION =
   "status.in.(awaiting_artwork,fulfillment_failed),and(status.eq.paid,printify_order_id.is.null)";
 
 type OrderDateRange = { from?: string; to?: string };

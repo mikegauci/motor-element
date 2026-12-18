@@ -5,6 +5,7 @@ import type { SearchParams } from "@/lib/admin/list";
 import {
   getDashboardMetrics,
   parseMetricsRange,
+  previousRange,
   type DashboardMetrics,
 } from "@/lib/supabase/queries/metrics";
 import { FAL_PRICE_USD, GENERATION_KIND_LABELS } from "@/lib/generation/jobs";
@@ -12,7 +13,7 @@ import type { OrderStatus } from "@/types/order";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { Section } from "@/components/admin/ui/Detail";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
-import { labelClass } from "@/components/admin/ui/classes";
+import { buttonClass, labelClass } from "@/components/admin/ui/classes";
 import {
   ORDER_STATUSES,
   ORDER_STATUS_TONES,
@@ -25,15 +26,29 @@ import { RevenueChart } from "@/components/admin/dashboard/RevenueChart";
 
 export const dynamic = "force-dynamic";
 
+function comparison(current: number, previous?: number) {
+  if (previous == null || previous === 0) return null;
+  const change = ((current - previous) / Math.abs(previous)) * 100;
+  return (
+    <p className="mt-2 text-xs text-muted">
+      <span className={change > 0 ? "text-emerald-400" : change < 0 ? "text-rose-400" : ""}>
+        {change > 0 ? "+" : ""}{change.toFixed(1)}%
+      </span> vs previous period
+    </p>
+  );
+}
+
 function Stat({
   label,
   value,
   note,
+  trend,
   href,
   tone = "default",
 }: {
   label: string;
   value: string;
+  trend?: ReactNode;
   note?: ReactNode;
   href?: string;
   tone?: "default" | "danger";
@@ -42,12 +57,13 @@ function Stat({
     <div className="h-full border border-border bg-obsidian p-4 sm:p-5">
       <p className={labelClass}>{label}</p>
       <p
-        className={`mt-2 font-heading text-3xl sm:text-4xl ${
+        className={`me-stat mt-2 font-heading ${
           tone === "danger" ? "text-redline" : "text-white"
         }`}
       >
         {value}
       </p>
+      {trend}
       {note && <p className="mt-1 font-body text-xs text-muted">{note}</p>}
     </div>
   );
@@ -127,13 +143,24 @@ export default async function AdminDashboardPage({
 }) {
   await requireAdmin();
   const range = parseMetricsRange(searchParams);
-  const { data: metrics, error } = await getDashboardMetrics(range);
+  const prior = previousRange(range);
+  const [{ data: metrics, error }, previous] = await Promise.all([
+    getDashboardMetrics(range),
+    prior ? getDashboardMetrics(prior) : null,
+  ]);
+  const baseline = metrics?.truncated || previous?.data?.truncated ? null : previous?.data;
   const statusEntries = ORDER_STATUSES.map(
     (status) => [status, metrics?.statusCounts[status] ?? 0] as [OrderStatus, number]
   ).filter(([, count]) => count > 0);
 
   return (
-    <AdminPage title="Dashboard" description={`${range.label} · amounts in USD`}>
+    <AdminPage title="Dashboard" description={`${range.label} · amounts in USD`} actions={
+      <>
+        <Link className={buttonClass.secondary} href="/admin/orders?status=attention">Needs attention</Link>
+        <Link className={buttonClass.secondary} href="/admin/studio">Open Studio</Link>
+        <Link className={buttonClass.primary} href="/admin/products/new">+ Add product</Link>
+      </>
+    }>
       <RangePicker
         active={range.preset}
         from={range.preset === "custom" ? range.from : null}
@@ -147,14 +174,15 @@ export default async function AdminDashboardPage({
       )}
 
       {metrics && (
-        <div className="mt-8 flex flex-col gap-10">
+        <div className="mt-8 flex flex-col gap-5">
           {metrics.truncated && (
             <AdminError message="This range has more rows than the dashboard reads at once. Pick a shorter range for exact totals." />
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Stat
               label="Gross revenue"
+              trend={comparison(metrics.grossRevenue, baseline?.grossRevenue)}
               value={formatCents(metrics.grossRevenue)}
               note={
                 metrics.discounts > 0
@@ -164,17 +192,20 @@ export default async function AdminDashboardPage({
             />
             <Stat
               label="Net revenue"
+              trend={comparison(metrics.netRevenue, baseline?.netRevenue)}
               value={formatCents(metrics.netRevenue)}
               note={`${formatCents(metrics.refunded)} refunded · before Stripe fees`}
             />
             <Stat
               label="Paid orders"
+              trend={comparison(metrics.paidOrders, baseline?.paidOrders)}
               value={String(metrics.paidOrders)}
               note={`AOV ${formatCents(metrics.averageOrderValue)}`}
               href={ordersHref(range, { channel: "web" })}
             />
             <Stat
               label="Est. margin"
+              trend={comparison(metrics.estimatedMargin, baseline?.estimatedMargin)}
               value={formatCents(metrics.estimatedMargin)}
               note="Net − Printify cost − AI spend"
               tone={metrics.estimatedMargin < 0 ? "danger" : "default"}
@@ -201,18 +232,33 @@ export default async function AdminDashboardPage({
             />
             <Stat
               label="Failed fulfillments"
-              value={String(metrics.failedFulfillments.length)}
+              value={String(metrics.failedCount)}
               note="Open now, any date"
               href="/admin/orders?status=fulfillment_failed"
               tone={metrics.failedFulfillments.length > 0 ? "danger" : "default"}
             />
           </div>
 
-          <Section title="Revenue">
-            <RevenueChart series={metrics.series} />
-          </Section>
+          <div className="grid gap-5 xl:grid-cols-3">
+            <div className="min-w-0 xl:col-span-2 [&>section]:h-full">
+              <Section title="Revenue">
+                <RevenueChart series={metrics.series} />
+              </Section>
+            </div>
+            <Section title="Best sellers" description="Units sold across web and Etsy">
+              {metrics.bestSellers.length === 0 && <p className="text-sm text-muted">No sales in this period.</p>}
+              {metrics.bestSellers.map((product, index) => (
+                <Link key={product.id} href={`/admin/products/${product.id}`}
+                  className="flex items-center gap-3 border-b border-border py-3 text-sm last:border-0 hover:text-redline">
+                  <span className="text-muted">{index + 1}</span>
+                  <span className="truncate">{product.name}</span>
+                  <strong className="ml-auto">{product.units}</strong>
+                </Link>
+              ))}
+            </Section>
+          </div>
 
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 [&>*]:min-w-0">
             <Section title="Orders by status" description="Every order created in this range.">
               {statusEntries.length === 0 ? (
                 <p className="font-body text-sm text-muted">No orders in this range.</p>
@@ -248,7 +294,7 @@ export default async function AdminDashboardPage({
             </Section>
           </div>
 
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 [&>*]:min-w-0">
             <Section
               title="AI generation"
               description={`${metrics.generation.completed} completed · ${metrics.generation.failed} failed or cancelled · ${metrics.generation.open} unfinished · ${metrics.generation.adminJobs} by admins. Tracking started 9 Dec 2026.`}
@@ -304,7 +350,7 @@ export default async function AdminDashboardPage({
             </Section>
           </div>
 
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 [&>*]:min-w-0">
             <Section title="Failed fulfillments" description="Orders Printify rejected. Retry them from the order page.">
               {metrics.failedFulfillments.length === 0 ? (
                 <p className="font-body text-sm text-muted">Nothing has failed.</p>

@@ -57,7 +57,7 @@ export function ListToolbar({
     dateKeys.some((key) => searchParams.get(key));
 
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="mb-4 flex flex-col gap-3 border border-border bg-obsidian p-3 sm:flex-row sm:flex-wrap sm:items-center">
       <label className="relative flex-1 sm:min-w-[240px] sm:max-w-sm">
         <span className="sr-only">{searchPlaceholder}</span>
         <Search
@@ -99,7 +99,7 @@ export function ListToolbar({
               type="date"
               value={searchParams.get(key) ?? ""}
               onChange={(event) => navigate({ [key]: event.target.value || null })}
-              className={`${inputClass} [color-scheme:dark]`}
+              className={`${inputClass} min-w-0 [color-scheme:dark]`}
             />
           </label>
         ))}

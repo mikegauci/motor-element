@@ -38,7 +38,7 @@ export function RangePicker({
   };
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div className="flex flex-wrap items-end justify-between gap-3">
       <nav aria-label="Date range" className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => {
           const current = active === preset.value;
@@ -63,24 +63,24 @@ export function RangePicker({
           applyCustom();
         }}
       >
-        <label className="flex flex-col gap-1">
+        <label className="flex min-w-0 flex-col gap-1">
           <span className={labelClass}>From</span>
           <input
             type="date"
             value={customFrom}
             max={customTo || undefined}
             onChange={(event) => setCustomFrom(event.target.value)}
-            className={`${inputClass} h-8 w-40`}
+            className={`${inputClass} h-9 sm:w-40`}
           />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex min-w-0 flex-col gap-1">
           <span className={labelClass}>To</span>
           <input
             type="date"
             value={customTo}
             min={customFrom || undefined}
             onChange={(event) => setCustomTo(event.target.value)}
-            className={`${inputClass} h-8 w-40`}
+            className={`${inputClass} h-9 sm:w-40`}
           />
         </label>
         <button

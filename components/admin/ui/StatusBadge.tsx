@@ -19,7 +19,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap px-2 py-1 font-sub text-xs font-bold uppercase tracking-widest ${TONES[tone]}`}
+      className={`inline-block rounded-full whitespace-nowrap px-2.5 py-1 font-sub text-xs font-bold uppercase tracking-widest ${TONES[tone]}`}
     >
       {children}
     </span>

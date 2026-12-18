@@ -29,7 +29,7 @@ export default async function AdminStudioPage({
   return (
     <div className="min-h-screen bg-void">
       <div className="mx-auto max-w-7xl px-6 pt-10">
-        <h1 className="font-heading text-display text-white">STUDIO</h1>
+        <h1 className="font-heading text-display text-white">Studio</h1>
         <p className="mt-2 font-body text-sm text-muted">
           Create illustrations, export print files and enter manual Etsy orders. No quotas, no Stripe.
         </p>

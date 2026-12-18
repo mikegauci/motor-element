@@ -26,6 +26,7 @@ interface ChannelMetrics {
 
 export interface DashboardMetrics {
   truncated: boolean;
+  bestSellers: Array<{ id: string; name: string; units: number }>;
   grossRevenue: number;
   refunded: number;
   netRevenue: number;
@@ -48,6 +49,7 @@ export interface DashboardMetrics {
     byKind: Array<{ kind: GenerationKind; jobs: number; spend: number }>;
   };
   discountCodes: Array<{ code: string; orders: number; amount: number }>;
+  failedCount: number;
   failedFulfillments: Array<{
     id: string;
     createdAt: string;
@@ -120,6 +122,19 @@ export function parseMetricsRange(
   };
 }
 
+export function previousRange(range: MetricsRange): MetricsRange | null {
+  if (!range.from) return null;
+  const start = Date.parse(range.from);
+  const end = Date.parse((range.to ?? utcDay(new Date())).slice(0, 10));
+  if (!Number.isFinite(start + end) || end < start) return null;
+  return {
+    preset: "custom",
+    label: "Previous period",
+    from: new Date(start - (end - start + DAY_MS)).toISOString(),
+    to: new Date(start - 1).toISOString(),
+  };
+}
+
 function buildSeries(
   rows: Array<{ day: string; revenue: number }>,
   range: MetricsRange
@@ -162,7 +177,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
   let ordersQuery = supabase
     .from("orders")
     .select(
-      "id, total, status, channel, created_at, paid_at, customer_email, amount_refunded, amount_discount, discount_code, printify_order_id, order_items(quantity, unit_cost)"
+      "id, total, status, channel, created_at, paid_at, customer_email, amount_refunded, amount_discount, discount_code, printify_order_id, order_items(product_id, quantity, unit_cost, products(name))"
     )
     .order("created_at", { ascending: false })
     .limit(ROW_LIMIT);
@@ -185,7 +200,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
     jobsQuery,
     supabase
       .from("orders")
-      .select("id, created_at, customer_email, total, amount_discount, channel")
+      .select("id, created_at, customer_email, total, amount_discount, channel", { count: "exact" })
       .eq("status", "fulfillment_failed")
       .order("created_at", { ascending: false })
       .limit(20),
@@ -203,6 +218,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
     etsy: { orders: 0, revenue: 0, printifyCost: 0 },
   };
   const discountCodes = new Map<string, { orders: number; amount: number }>();
+  const sales = new Map<string, DashboardMetrics["bestSellers"][number]>();
   const revenueRows: Array<{ day: string; revenue: number }> = [];
   let grossRevenue = 0;
   let refunded = 0;
@@ -215,6 +231,17 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
     const status = order.status as OrderStatus;
     statusCounts[status] = (statusCounts[status] ?? 0) + 1;
     if (!order.paid_at) continue;
+
+    if (!COST_STATUSES_EXCLUDED.includes(status) && status !== "refunded") {
+      for (const item of order.order_items ?? []) {
+        const details = Array.isArray(item.products) ? item.products[0] : item.products;
+        const product = sales.get(item.product_id) ?? {
+          id: item.product_id, name: details?.name ?? "Unknown product", units: 0,
+        };
+        product.units += item.quantity;
+        sales.set(item.product_id, product);
+      }
+    }
 
     const channel = order.channel === "etsy" ? channels.etsy : channels.web;
     channel.orders += 1;
@@ -270,6 +297,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
 
   return {
     data: {
+      bestSellers: Array.from(sales.values()).sort((a, b) => b.units - a.units).slice(0, 5),
       truncated: orders.length >= ROW_LIMIT || jobs.length >= ROW_LIMIT,
       grossRevenue,
       refunded,
@@ -299,6 +327,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
       discountCodes: Array.from(discountCodes, ([code, entry]) => ({ code, ...entry })).sort(
         (a, b) => b.amount - a.amount
       ),
+      failedCount: failedRes.count ?? failedRes.data?.length ?? 0,
       failedFulfillments: (failedRes.data ?? []).map((order) => ({
         id: order.id,
         createdAt: order.created_at,

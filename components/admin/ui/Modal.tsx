@@ -22,7 +22,10 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -37,7 +40,7 @@ export function Modal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md whitespace-normal border border-border bg-obsidian p-0 text-left font-body text-white backdrop:bg-black/70"
+      className="m-auto w-[calc(100%-2rem)] max-w-md whitespace-normal border border-border bg-obsidian p-0 shadow-2xl text-left font-body text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm"
     >
       {open && (
         <div className="p-6">
