@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isSameOriginRequest } from '@/lib/api/rateLimit'
 import { isAdminUser } from '@/lib/auth/roles'
-import { isSignInLinkType, safeAccountPath } from '@/lib/auth/customerSignIn'
+import { isSignInLinkType, safeReturnPath } from '@/lib/auth/customerSignIn'
 import { createClient } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null)
   const tokenHash = form?.get('token_hash')
   const type = form?.get('type')
-  const next = safeAccountPath(form?.get('next'))
+  const next = safeReturnPath(form?.get('next'))
 
   if (typeof tokenHash !== 'string' || !/^[A-Za-z0-9_-]{20,200}$/.test(tokenHash) || !isSignInLinkType(type)) {
     return redirectTo(request, '/login?link=invalid')

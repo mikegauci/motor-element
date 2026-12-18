@@ -51,6 +51,7 @@ import { rankPresetIds, textDefaultsFor } from '@/lib/shop/recommendations'
 import { isFrontOnlyProduct, isWallArt } from '@/lib/shop/wallArt'
 import { fitPlacementToContent } from './wallArtFit'
 import { useCarGeneration } from '@/hooks/useCarGeneration'
+import GenerationGate, { GenerationAllowance } from './GenerationGate'
 import { useBackgroundGeneration } from '@/hooks/useBackgroundGeneration'
 import { useCompositeCanvas } from '@/hooks/useCompositeCanvas'
 import { useMockupGestureController } from '@/hooks/useMockupGestureController'
@@ -967,6 +968,7 @@ export default function ProductCustomizer() {
             customersCornerOptIn={customersCornerOptIn}
             onCustomersCornerOptInChange={setCustomersCornerOptIn}
           />
+          {!isDesignerMode && <GenerationAllowance />}
           {showResults && (
             <div className="mt-5">
               {carGen.revisions.length > 1 && (
@@ -1332,6 +1334,7 @@ export default function ProductCustomizer() {
         onClose={() => setShowPreviewModal(false)}
       />
       <GestureGuide />
+      <GenerationGate />
 
       <input ref={cornerImageFileRef} type="file" accept="image/*" aria-label="Upload a corner logo image" style={{ display: 'none' }} onChange={handleCornerImageFile} disabled={backgroundControlsLocked} />
 

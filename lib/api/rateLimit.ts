@@ -1,6 +1,6 @@
 import { getServiceClient } from '@/lib/supabase/storage'
 
-type RateLimitRule = {
+export type RateLimitRule = {
   key: string
   limit: number
   windowSec: number
@@ -10,6 +10,7 @@ type RateLimitRule = {
 
 type RateLimitResult = {
   ok: boolean
+  hits: number
   retryAfterSec: number
 }
 
@@ -22,16 +23,17 @@ function memoryHit(key: string, limit: number, windowSec: number): RateLimitResu
   const existing = memoryBuckets.get(key)
   if (!existing || existing.resetAt <= now) {
     memoryBuckets.set(key, { count: 1, resetAt: now + windowSec * 1000 })
-    return { ok: true, retryAfterSec: windowSec }
+    return { ok: true, hits: 1, retryAfterSec: windowSec }
   }
   existing.count += 1
   return {
     ok: existing.count <= limit,
+    hits: existing.count,
     retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
   }
 }
 
-async function hit(rule: RateLimitRule): Promise<RateLimitResult> {
+export async function recordRateLimitHit(rule: RateLimitRule): Promise<RateLimitResult> {
   const supabase = getServiceClient()
   if (supabase) {
     const { data, error } = await supabase.rpc('rate_limit_hit', {
@@ -43,6 +45,7 @@ async function hit(rule: RateLimitRule): Promise<RateLimitResult> {
     if (!error && row) {
       return {
         ok: Boolean(row.allowed),
+        hits: Number(row.hits) || 0,
         retryAfterSec: Number(row.retry_after_seconds) || rule.windowSec,
       }
     }
@@ -52,11 +55,13 @@ async function hit(rule: RateLimitRule): Promise<RateLimitResult> {
 }
 
 export async function enforceRateLimits(rules: RateLimitRule[]): Promise<Response | null> {
-  const results = await Promise.all(rules.map(hit))
+  const results = await Promise.all(rules.map(recordRateLimitHit))
   const blockedIndex = results.findIndex((r) => !r.ok)
   if (blockedIndex === -1) return null
-  const rule = rules[blockedIndex]
-  const retryAfterSec = results[blockedIndex].retryAfterSec
+  return rateLimitedResponse(rules[blockedIndex], results[blockedIndex].retryAfterSec)
+}
+
+function rateLimitedResponse(rule: RateLimitRule, retryAfterSec: number): Response {
   return Response.json(
     {
       error: rule.message ?? 'Too many requests. Please wait a moment and try again.',
@@ -65,6 +70,24 @@ export async function enforceRateLimits(rules: RateLimitRule[]): Promise<Respons
     },
     { status: 429, headers: { 'Retry-After': String(retryAfterSec) } },
   )
+}
+
+export async function peekRateLimit(key: string): Promise<number> {
+  const supabase = getServiceClient()
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('rate_limits')
+      .select('count, expires_at')
+      .eq('key', key)
+      .maybeSingle()
+    if (!error) {
+      if (!data || new Date(data.expires_at).getTime() <= Date.now()) return 0
+      return Number(data.count) || 0
+    }
+  }
+  const bucket = memoryBuckets.get(key)
+  if (!bucket || bucket.resetAt <= Date.now()) return 0
+  return bucket.count
 }
 
 function clientIp(request: Request): string {

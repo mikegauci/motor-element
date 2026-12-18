@@ -6,6 +6,7 @@ import { PENDING_GENERATION_KEY } from '@/components/shop/customizer/constants'
 import { removeWhiteBackground, joinNotes, flattenToWhite } from '@/components/shop/customizer/helpers'
 import { useCustomizer } from '@/components/shop/customizer/CustomizerContext'
 import { trackEvent } from '@/lib/analytics/ga'
+import { reportGenerationSubmit } from '@/lib/generation/quotaEvents'
 import { useGenerationJob, writePending, clearPending, type GenerationResult } from './useGenerationJob'
 
 interface CarGenerationDeps {
@@ -123,6 +124,7 @@ export function useCarGeneration(deps: CarGenerationDeps) {
       })
       if (res.status === 413) { setStatus('error:Image too large — try a smaller photo or lower resolution'); return }
       const data = await res.json()
+      reportGenerationSubmit(res.status, data)
       if (!data.requestId || !data.endpointId) throw new Error(data.error || 'Failed to start generation')
       job.setActiveRequest({ requestId: data.requestId, endpointId: data.endpointId })
       writePending(PENDING_GENERATION_KEY, {

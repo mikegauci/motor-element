@@ -4,6 +4,7 @@ import { useState, type RefObject } from 'react'
 import type { SavedCustomBackground } from '@/components/shop/customizer/types'
 import { PENDING_BACKGROUND_KEY, CUSTOM_BACKGROUND_PREFIX } from '@/components/shop/customizer/constants'
 import { loadImageElement, getBackgroundArtworkBounds } from '@/components/shop/customizer/helpers'
+import { reportGenerationSubmit } from '@/lib/generation/quotaEvents'
 import { useGenerationJob, writePending, clearPending } from './useGenerationJob'
 
 interface BackgroundGenerationDeps {
@@ -150,6 +151,7 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
       if (res.status === 413) { setCustomBackgroundError('Image too large — try a smaller photo or lower resolution'); return }
       const originalValue = deps.customBackgroundValue.trim()
       const data = await res.json()
+      reportGenerationSubmit(res.status, data)
       if (!res.ok || !data.requestId || !data.endpointId) { setCustomBackgroundError(data.error || 'Background generation failed'); return }
       job.setActiveRequest({ requestId: data.requestId, endpointId: data.endpointId })
       writePending(PENDING_BACKGROUND_KEY, { kind: 'custom', requestId: data.requestId, endpointId: data.endpointId, originalValue })
@@ -179,6 +181,7 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
         body: JSON.stringify({ action: 'submit', mode: 'background', backgroundValue: tweakText, backgroundTweakImageUrl: selectedCustomBg.resultUrl }),
       })
       const data = await res.json()
+      reportGenerationSubmit(res.status, data)
       if (!res.ok || !data.requestId || !data.endpointId) { setCustomBackgroundError(data.error || 'Background tweak failed'); return }
       job.setActiveRequest({ requestId: data.requestId, endpointId: data.endpointId })
       writePending(PENDING_BACKGROUND_KEY, {
