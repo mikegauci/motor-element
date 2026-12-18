@@ -6,6 +6,7 @@ export const runtime = 'nodejs'
 
 const MAX_BYTES = 10 * 1024 * 1024
 const MAX_LABEL_LENGTH = 200
+const REQUEST_ID_PATTERN = /^[0-9a-f-]{36}$/i
 
 export async function POST(request: Request) {
   const limited = await enforceRateLimits([
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
   if (limited) return limited
 
   try {
-    const parsed = await readJsonBody<{ imageDataUrl?: string; label?: string }>(
+    const parsed = await readJsonBody<{ imageDataUrl?: string; label?: string; requestId?: string }>(
       request,
       Math.ceil((MAX_BYTES * 4) / 3) + 64 * 1024,
     )
@@ -31,6 +32,10 @@ export async function POST(request: Request) {
     const result = await persistCustomBackgroundPng({
       buffer: check.buffer,
       label: typeof body.label === 'string' ? body.label.slice(0, MAX_LABEL_LENGTH) : undefined,
+      requestId:
+        typeof body.requestId === 'string' && REQUEST_ID_PATTERN.test(body.requestId)
+          ? body.requestId
+          : undefined,
     })
 
     if (!result) {

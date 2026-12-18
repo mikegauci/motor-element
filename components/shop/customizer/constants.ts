@@ -116,6 +116,13 @@ const MUG_SIZE_MOCKUP_ZONES: Record<string, { xPct: number; yPct: number; widthP
   '15oz': { xPct: 0.29, yPct: 0.32, widthPct: 0.34 },
 }
 
+const MUG_PRINT_AREAS: Record<string, SideSize> = {
+  '11oz': { width: 2475, height: 1155 },
+  '15oz': { width: 2475, height: 1275 },
+}
+
+export const MUG_FACE_ASPECT = 2475 / 3000
+
 function normalizeMugSizeKey(sizeTitle?: string | null): string | null {
   if (sizeTitle == null || !String(sizeTitle).trim()) return null
   const key = String(sizeTitle).toLowerCase().replace(/\s+/g, '')
@@ -270,7 +277,7 @@ const PRODUCT_PROFILES: Record<string, ProductProfile> = {
       front: MUG_SIZE_MOCKUP_ZONES['11oz'],
     },
     printArea: {
-      front: { width: 2475, height: 3000 },
+      front: MUG_PRINT_AREAS['11oz'],
     },
     printExportMultiplier: { front: 0.35 },
   },
@@ -306,6 +313,7 @@ export function getPrintAreaSize(
   sizeTitle?: string | null,
 ): SideSize {
   if (isWallArt(productType)) return wallArtPrintSize(productType, sizeTitle)
+  if (productType === 'mug') return MUG_PRINT_AREAS[normalizeMugSizeKey(sizeTitle) ?? '11oz']
   const profile = getProductProfile(productType)
   return profile.printArea[side] ?? profile.printArea.front
 }
@@ -324,7 +332,7 @@ export function getMockupPrintZone(
     z = MUG_SIZE_MOCKUP_ZONES[sizeKey] ?? z
   }
   const pa = profile.printArea[resolvedSide] ?? profile.printArea.front
-  const printAspect = pa.width / pa.height
+  const printAspect = productType === 'mug' ? MUG_FACE_ASPECT : pa.width / pa.height
   return {
     xPct: z.xPct,
     yPct: z.yPct,
