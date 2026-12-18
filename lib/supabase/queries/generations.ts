@@ -28,6 +28,7 @@ export interface Generation {
   kind: GenerationKind;
   imageUrl: string;
   originalUrl: string | null;
+  costUsd: number | null;
   bytes: number;
   model: string | null;
   tags: CarTags | null;
@@ -60,6 +61,7 @@ function toGeneration(kind: GenerationKind, row: GenerationRow): Generation {
     kind,
     imageUrl: buildPublicUrl(GENERATION_BUCKETS[kind].bucket, row.storage_path),
     originalUrl: null,
+    costUsd: null,
     bytes: row.bytes,
     model: modelFrom(row.metadata),
     tags: parseCarTags(row.tags),
@@ -88,6 +90,26 @@ async function attachOriginalUrls(rows: GenerationRow[], generations: Generation
   });
 }
 
+function requestIdFrom(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== "object") return null;
+  const id = (metadata as Record<string, unknown>).fal_request_id;
+  return typeof id === "string" ? id : null;
+}
+
+async function attachCosts(rows: GenerationRow[], generations: Generation[]) {
+  const ids = rows.map((row) => requestIdFrom(row.metadata)).filter((id): id is string => !!id);
+  if (ids.length === 0) return;
+  const { data } = await requireServiceClient()
+    .from("generation_jobs")
+    .select("fal_request_id, est_cost_usd")
+    .in("fal_request_id", ids);
+  const byRequest = new Map((data ?? []).map((job) => [job.fal_request_id, Number(job.est_cost_usd)]));
+  rows.forEach((row, index) => {
+    const id = requestIdFrom(row.metadata);
+    generations[index].costUsd = id ? (byRequest.get(id) ?? null) : null;
+  });
+}
+
 export async function listGenerations(
   kind: GenerationKind,
   params: ListParams<"ordered">
@@ -104,10 +126,9 @@ export async function listGenerations(
       .order("id")
       .range(params.from, params.to);
     if (error) return { data: null, error: error.message };
-    return {
-      data: { rows: data.map((row) => toGeneration(kind, row)), total: count ?? 0 },
-      error: null,
-    };
+    const generations = data.map((row) => toGeneration(kind, row));
+    await attachCosts(data, generations);
+    return { data: { rows: generations, total: count ?? 0 }, error: null };
   }
 
   const embed =
@@ -127,6 +148,7 @@ export async function listGenerations(
   const rows = data as unknown as GenerationRow[];
   const generations = rows.map((row) => toGeneration(kind, row));
   await attachOriginalUrls(rows, generations);
+  await attachCosts(rows, generations);
   return { data: { rows: generations, total: count ?? 0 }, error: null };
 }
 
