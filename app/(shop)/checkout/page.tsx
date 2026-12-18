@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
@@ -9,6 +9,7 @@ import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { Button } from "@/components/ui/Button";
+import { dollars, trackEvent } from "@/lib/analytics/ga";
 import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
 import {
   DOWNLOAD_ARTWORK_LABEL,
@@ -116,6 +117,23 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [shippingChoice, setShippingChoice] = useState<ShippingMethod>("standard");
+  const trackedCheckout = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated || items.length === 0 || trackedCheckout.current) return;
+    trackedCheckout.current = true;
+    trackEvent("begin_checkout", {
+      currency: "USD",
+      value: dollars(totalPrice),
+      items: items.map((item) => ({
+        item_id: item.productId,
+        item_name: item.name,
+        item_variant: [item.color, item.size].filter(Boolean).join(" / "),
+        price: dollars(item.price),
+        quantity: item.quantity,
+      })),
+    });
+  }, [hydrated, items, totalPrice]);
 
   const downloadFee = downloadArtworkFeeCents(items);
   const downloadLines = items.filter((item) => item.downloadArtwork).length;

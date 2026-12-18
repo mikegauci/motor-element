@@ -5,6 +5,7 @@ import { CartContext, type CartItem } from "@/hooks/useCart";
 import { downloadArtworkFeeCents } from "@/lib/shop/downloadArtwork";
 import { designerAddonsFeeCents } from "@/lib/shop/designerAddons";
 import { cartItemKey, cartLineKey, designRef, effectiveUnitPrice } from "@/lib/shop/upsells";
+import { dollars, trackEvent } from "@/lib/analytics/ga";
 import { editableRef, forgetDesignsExcept } from "@/components/shop/customizer/designHandoff";
 
 const STORAGE_KEY = "motorelement-cart";
@@ -63,6 +64,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const closeCart = useCallback(() => setIsOpen(false), []);
 
   const addItem = useCallback((item: Omit<CartItem, "quantity">, options?: { newLine?: boolean }) => {
+    trackEvent("add_to_cart", {
+      currency: "USD",
+      value: dollars(item.price),
+      items: [
+        {
+          item_id: item.productId,
+          item_name: item.name,
+          item_variant: [item.color, item.size].filter(Boolean).join(" / "),
+          price: dollars(item.price),
+          quantity: 1,
+        },
+      ],
+    });
     setItems((prev) => {
       const key = cartItemKey(item);
       const idx = options?.newLine ? -1 : prev.findIndex((i) => cartItemKey(i) === key);

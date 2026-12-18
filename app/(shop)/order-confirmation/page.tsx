@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Button } from "@/components/ui/Button";
+import { AnalyticsEvent } from "@/components/shared/AnalyticsEvent";
 import { ClearCartOnMount } from "@/components/shop/ClearCartOnMount";
 import { ClearSavedCodeOnMount } from "@/components/shop/ClearSavedCodeOnMount";
 import { SAVED_CODE_COOKIE, normalizeSavedCode } from "@/lib/conversion/savedCode";
@@ -107,6 +108,24 @@ export default async function OrderConfirmationPage({
   return (
     <div className="mx-auto max-w-2xl px-6 py-24">
       {isPaid && <ClearCartOnMount />}
+      {isPaid && !isRefunded && (
+        <AnalyticsEvent
+          name="purchase"
+          onceKey={`purchase:${order.id}`}
+          params={{
+            transaction_id: order.id,
+            currency: "USD",
+            value: (order.total - order.amountDiscount) / 100,
+            shipping: order.amountShipping / 100,
+            items: items.map((item) => ({
+              item_id: item.productId,
+              item_name: names.get(item.productId) ?? item.productId,
+              price: item.price / 100,
+              quantity: item.quantity,
+            })),
+          }}
+        />
+      )}
       {usedSavedCode && <ClearSavedCodeOnMount />}
       <div className="text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ignition/20 text-3xl">

@@ -8,6 +8,7 @@ import { CartDrawer } from "@/components/shared/CartDrawer";
 import { CookieConsent } from "@/components/shared/CookieConsent";
 import { ConversionWidgets } from "@/components/shared/ConversionWidgets";
 import { Observability } from "@/components/shared/Observability";
+import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
 import { CartProvider } from "@/components/providers/CartProvider";
 import "./globals.css";
 
@@ -65,6 +66,7 @@ export default function RootLayout({
           <CookieConsent />
           <ConversionWidgets />
           <Observability />
+          <GoogleAnalytics />
         </CartProvider>
       </body>
     </html>
