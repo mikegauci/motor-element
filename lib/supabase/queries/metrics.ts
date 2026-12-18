@@ -52,6 +52,7 @@ export interface DashboardMetrics {
   failedCount: number;
   failedFulfillments: Array<{
     id: string;
+    orderNumber: number | null;
     createdAt: string;
     customerEmail: string | null;
     total: number;
@@ -59,6 +60,7 @@ export interface DashboardMetrics {
   }>;
   recentOrders: Array<{
     id: string;
+    orderNumber: number | null;
     total: number;
     status: OrderStatus;
     channel: string;
@@ -177,7 +179,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
   let ordersQuery = supabase
     .from("orders")
     .select(
-      "id, total, status, channel, created_at, paid_at, customer_email, amount_refunded, amount_discount, discount_code, printify_order_id, order_items(product_id, quantity, unit_cost, products(name))"
+      "id, order_number, total, status, channel, created_at, paid_at, customer_email, amount_refunded, amount_discount, discount_code, printify_order_id, order_items(product_id, quantity, unit_cost, products(name))"
     )
     .order("created_at", { ascending: false })
     .limit(ROW_LIMIT);
@@ -200,7 +202,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
     jobsQuery,
     supabase
       .from("orders")
-      .select("id, created_at, customer_email, total, amount_discount, channel", { count: "exact" })
+      .select("id, order_number, created_at, customer_email, total, amount_discount, channel", { count: "exact" })
       .eq("status", "fulfillment_failed")
       .order("created_at", { ascending: false })
       .limit(20),
@@ -330,6 +332,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
       failedCount: failedRes.count ?? failedRes.data?.length ?? 0,
       failedFulfillments: (failedRes.data ?? []).map((order) => ({
         id: order.id,
+        orderNumber: order.order_number,
         createdAt: order.created_at,
         customerEmail: order.customer_email,
         total: order.total - order.amount_discount,
@@ -337,6 +340,7 @@ export async function getDashboardMetrics(range: MetricsRange): Promise<{
       })),
       recentOrders: orders.slice(0, 5).map((order) => ({
         id: order.id,
+        orderNumber: order.order_number,
         total: order.total - order.amount_discount,
         status: order.status as OrderStatus,
         channel: order.channel,

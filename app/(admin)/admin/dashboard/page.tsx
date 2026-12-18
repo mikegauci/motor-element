@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderRef } from "@/lib/orders/orderRef";
 import type { ReactNode } from "react";
 import { requireAdmin } from "@/lib/auth/admin";
 import type { SearchParams } from "@/lib/admin/list";
@@ -365,7 +366,7 @@ export default async function AdminDashboardPage({
                           href={`/admin/orders/${order.id}`}
                           className="font-mono text-ignition hover:underline"
                         >
-                          #{order.id.slice(0, 8)}
+                          {orderRef(order)}
                         </Link>
                       </td>
                       <td className={`${cellClass} break-all text-muted`}>
@@ -406,7 +407,7 @@ export default async function AdminDashboardPage({
                           href={`/admin/orders/${order.id}`}
                           className="font-mono text-white hover:text-ignition"
                         >
-                          #{order.id.slice(0, 8)}
+                          {orderRef(order)}
                         </Link>
                         <span className="ml-2 font-sub text-xs uppercase tracking-widest text-muted">
                           {order.channel}

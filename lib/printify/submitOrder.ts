@@ -1,4 +1,5 @@
 import { getFulfillmentPrintAreas } from "@/lib/supabase/queries/catalog";
+import { orderRef } from "@/lib/orders/orderRef";
 import type { Order, OrderItem, OrderShippingAddress } from "@/types/order";
 import {
   PRINTIFY_SHIPPING_METHOD,
@@ -17,6 +18,7 @@ import { buildWallArtPrintAreas } from "./wallArtPrintAreas";
 
 type PrintifyOrderPayload = {
   externalId: string;
+  label: string;
   lineItems: PrintifyLineItem[];
   address: PrintifyAddress;
   shippingMethod: number;
@@ -125,6 +127,7 @@ async function buildPrintifyOrderPayload(
 
   return {
     externalId: order.id,
+    label: orderRef(order),
     lineItems: await Promise.all(
       items.map((item) =>
         wallArtProductIds.has(item.productId) ? toWallArtLineItem(item) : toPrintifyLineItem(item)

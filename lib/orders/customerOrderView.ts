@@ -53,15 +53,17 @@ const STATUS_COPY: Partial<Record<OrderStatus, { label: string; message: string 
   refunded: { label: 'Refunded', message: 'This order has been refunded.' },
 }
 
-function formatOrderNumber(orderId: string) {
-  return orderId.slice(0, 8).toUpperCase()
-}
 
 export function parseOrderNumber(input: unknown): string | null {
   if (typeof input !== 'string') return null
   const cleaned = input.trim().replace(/^#/, '').replace(/\s+/g, '').toLowerCase()
+  if (/^\d{1,7}$/.test(cleaned)) return cleaned
   const match = /^([0-9a-f]{8})(?:-[0-9a-f-]*)?$/.exec(cleaned)
   return match ? match[1] : null
+}
+
+export function matchesOrderNumber(order: { id: string; orderNumber: number | null }, parsed: string): boolean {
+  return /^\d{1,7}$/.test(parsed) ? String(order.orderNumber) === parsed : order.id.startsWith(parsed)
 }
 
 function safeHttpsUrl(value: string | null | undefined) {
@@ -97,7 +99,7 @@ function toView(order: Order, names: Map<string, string>): CustomerOrderView {
   const isPaid = PAID_ORDER_STATUSES.includes(order.status)
   const copy = STATUS_COPY[order.status] ?? { label: order.status, message: '' }
   return {
-    number: formatOrderNumber(order.id),
+    number: order.orderNumber ? String(order.orderNumber) : order.id.slice(0, 8).toUpperCase(),
     status: order.status,
     statusLabel: copy.label,
     statusMessage: copy.message,

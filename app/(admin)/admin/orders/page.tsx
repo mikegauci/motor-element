@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderRef } from "@/lib/orders/orderRef";
 import { requireAdmin } from "@/lib/auth/admin";
 import { parseListParams, type SearchParams } from "@/lib/admin/list";
 import {
@@ -44,7 +45,7 @@ const columns: Column<Order>[] = [
         href={`${PATHNAME}/${order.id}`}
         className="font-mono underline decoration-border underline-offset-4 hover:text-ignition"
       >
-        {order.id.slice(0, 8)}
+        {orderRef(order)}
         {order.channel !== "web" && (
           <span className="ml-2 font-sub text-xs font-bold uppercase tracking-widest text-ignition">
             {order.channel}

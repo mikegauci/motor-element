@@ -65,7 +65,7 @@ export function CustomerOrderDetails({ order }: { order: CustomerOrderView }) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-sm text-white">Order {order.number}</p>
+          <p className="font-mono text-sm text-white">Order #{order.number}</p>
           <p className="mt-1 font-body text-xs text-muted">
             Placed {formatDate(order.placedAt)}
             {order.shippedAt ? ` · Shipped ${formatDate(order.shippedAt)}` : ""}

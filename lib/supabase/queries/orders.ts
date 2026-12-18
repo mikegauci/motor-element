@@ -29,6 +29,7 @@ function toOrder(row: OrderRow): Order {
     status: row.status as OrderStatus,
     channel: row.channel as OrderChannel,
     externalOrderId: row.external_order_id,
+    orderNumber: row.order_number,
     stripePaymentId: row.stripe_payment_id ?? "",
     stripeSessionId: row.stripe_session_id,
     printifyOrderId: row.printify_order_id ?? "",
@@ -129,9 +130,12 @@ export async function listOrders(
   if (dateRange.from) query = query.gte("created_at", `${dateRange.from}T00:00:00Z`);
   if (dateRange.to) query = query.lt("created_at", nextDay(dateRange.to));
 
+  const orderNumberQuery = /^#?(\d{1,9})$/.exec(params.q?.trim() ?? "");
   const search = params.q
     ? isUuid(params.q)
       ? `id.eq.${params.q}`
+      : orderNumberQuery
+      ? `order_number.eq.${orderNumberQuery[1]},external_order_id.eq.${orderNumberQuery[1]}`
       : orIlike(
           ["customer_email", "external_order_id", "shipping_address->>name", "printify_order_id"],
           params.q

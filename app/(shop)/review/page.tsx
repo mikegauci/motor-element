@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { orderRef } from "@/lib/orders/orderRef";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -58,11 +59,11 @@ export default async function ReviewPage({ searchParams }: { searchParams: { t?:
   }
 
   const productLabel = reviewProductLabel(loaded.productNames);
-  const orderNumber = loaded.order.id.slice(0, 8).toUpperCase();
+  const orderNumber = orderRef(loaded.order);
 
   return (
     <div className="mx-auto max-w-xl px-6 py-16 md:py-24">
-      <p className="font-sub text-xs font-bold uppercase tracking-widest text-ignition">Order #{orderNumber}</p>
+      <p className="font-sub text-xs font-bold uppercase tracking-widest text-ignition">Order {orderNumber}</p>
       <h1 className="mt-2 font-heading text-display text-white">
         {productLabel ? `HOW'S YOUR ${productLabel.toUpperCase()}?` : "HOW DID YOUR ORDER TURN OUT?"}
       </h1>

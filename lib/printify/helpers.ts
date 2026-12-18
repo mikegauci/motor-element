@@ -87,12 +87,14 @@ export const PRINTIFY_SHIPPING_METHOD = {
 
 export async function createPrintifyOrder({
   externalId,
+  label,
   lineItems,
   address,
   sendShippingNotification = false,
   shippingMethod = PRINTIFY_SHIPPING_METHOD.standard,
 }: {
   externalId: string;
+  label?: string;
   lineItems: PrintifyLineItem[];
   address: PrintifyAddress;
   sendShippingNotification?: boolean;
@@ -102,6 +104,7 @@ export async function createPrintifyOrder({
     method: "POST",
     body: JSON.stringify({
       external_id: externalId,
+      ...(label && { label }),
       line_items: lineItems,
       shipping_method: shippingMethod,
       is_printify_express: shippingMethod === PRINTIFY_SHIPPING_METHOD.express,

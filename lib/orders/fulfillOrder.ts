@@ -55,6 +55,7 @@ async function sendDesignerBriefs(
     const briefs = await Promise.all(designerItems.map(toDesignerBrief));
     const data = await sendDesignerBrief(briefs, {
       orderId: order.id,
+      orderNumber: order.orderNumber,
       customerEmail: order.customerEmail,
     });
     await addOrderEvent({
