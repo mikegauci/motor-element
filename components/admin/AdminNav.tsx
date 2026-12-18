@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   type LucideIcon, Bell, ChevronDown, ChevronRight, ExternalLink, Files, GalleryHorizontalEnd,
   LayoutDashboard, LineChart, Mail, Menu, MessagesSquare, Package, PanelLeft, Search,
-  ShoppingBag, Sparkles, Tags, Users, WandSparkles, X,
+  Shield, ShoppingBag, Sparkles, Tags, Users, WandSparkles, X,
 } from "lucide-react";
 import { SignOutButton } from "@/components/shop/orders/SignOutButton";
 import { contentLinks } from "./content/links";
@@ -17,6 +17,7 @@ type Item = Destination & { icon: LucideIcon; links?: Destination[] };
 const groups: { title: string; items: Item[] }[] = [
   { title: "Overview", items: [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "Security", href: "/admin/security", icon: Shield },
     { label: "Analytics", href: "/admin/analytics", icon: LineChart },
   ] },
   { title: "Commerce", items: [

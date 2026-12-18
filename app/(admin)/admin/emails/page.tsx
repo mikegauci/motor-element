@@ -22,7 +22,8 @@ export const dynamic = "force-dynamic";
 
 const PATHNAME = "/admin/emails";
 
-export default async function AdminEmailsPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function AdminEmailsPage({ searchParams: pendingSearchParams }: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const params = parseListParams<EmailFilter>(searchParams, {
     sortable: EMAIL_SORTABLE,

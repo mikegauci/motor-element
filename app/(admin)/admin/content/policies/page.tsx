@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { getAdminContentUpdatedAt } from "@/lib/supabase/queries/content";
@@ -13,6 +14,7 @@ const POLICY_LABELS = {
 } as const;
 
 export default async function PoliciesPage() {
+  await requireAdmin();
   const { data, error } = await getAdminContentUpdatedAt();
 
   return (

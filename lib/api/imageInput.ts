@@ -1,3 +1,4 @@
+import { artworkObject } from "@/lib/downloads/artwork";
 const UPLOAD_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
 
 type ImageMime = (typeof UPLOAD_IMAGE_MIME_TYPES)[number]
@@ -129,6 +130,7 @@ export function isTrustedImageUrl(value: unknown): value is string {
     const url = new URL(value)
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return false
     const host = url.hostname.toLowerCase()
+    if (artworkObject(value)) return true
     if (host === supabaseHost()) return true
     if (TRUSTED_IMAGE_HOSTS.includes(host)) return true
     return TRUSTED_IMAGE_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))

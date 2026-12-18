@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     return response;
   };
 
-  const [state, verifier] = (cookies().get(ETSY_OAUTH_COOKIE)?.value ?? "").split(".");
+  const [state, verifier] = ((await cookies()).get(ETSY_OAUTH_COOKIE)?.value ?? "").split(".");
   const code = url.searchParams.get("code");
   if (!state || !verifier || !code || url.searchParams.get("state") !== state) {
     return done("error");

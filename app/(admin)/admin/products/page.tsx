@@ -92,10 +92,11 @@ const buildColumns = (dropIds: Set<string>): Column<Product>[] => [
 ];
 
 export default async function AdminProductsPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const params = parseListParams(searchParams, {
     sortable: PRODUCT_SORTABLE,

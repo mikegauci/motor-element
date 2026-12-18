@@ -1,3 +1,4 @@
+import { artworkObject } from "@/lib/downloads/artwork";
 import { darkHeatherVariants } from "@/lib/printify/brandTee";
 import { siteUrl } from "@/lib/email/layout";
 import { getProductById } from "@/lib/supabase/queries/products";
@@ -103,6 +104,7 @@ function storagePublicPrefix(): string | null {
 
 function isOwnStorageUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
+  if (artworkObject(value)) return true;
   const prefix = storagePublicPrefix();
   if (!prefix || !value.startsWith(prefix)) return false;
   try {

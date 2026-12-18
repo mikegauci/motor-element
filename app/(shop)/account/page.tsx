@@ -22,13 +22,14 @@ function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-export default async function AccountPage({ searchParams }: { searchParams: { historyPage?: string } }) {
+export default async function AccountPage({ searchParams: pendingSearchParams }: { searchParams: Promise<{ historyPage?: string }> }) {
+  const searchParams = await pendingSearchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user?.email_confirmed_at || !user.email) {
     redirect("/login?next=/account");
   }
 

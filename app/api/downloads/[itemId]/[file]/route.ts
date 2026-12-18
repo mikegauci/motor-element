@@ -25,8 +25,9 @@ function unavailable(status: number, message: string) {
 
 export async function GET(
   request: Request,
-  { params }: { params: { itemId: string; file: string } }
+  { params: pendingParams }: { params: Promise<{ itemId: string; file: string }> }
 ) {
+  const params = await pendingParams;
   const sessionId = new URL(request.url).searchParams.get('session_id') ?? ''
   const kind = params.file as DownloadFileKind
   if (

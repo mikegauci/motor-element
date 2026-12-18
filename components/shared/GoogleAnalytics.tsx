@@ -39,7 +39,7 @@ export function GoogleAnalytics() {
   }, []);
 
   useEffect(() => {
-    if (!GA_MEASUREMENT_ID || !pathname || pathname.startsWith("/admin") || isInternalBrowser()) return;
+    if (!GA_MEASUREMENT_ID || !pathname || pathname.startsWith("/admin") || pathname.startsWith("/auth/") || isInternalBrowser()) return;
     window.gtag?.("event", "page_view", {
       page_location: `${window.location.origin}${pathname}`,
       page_path: pathname,
@@ -47,7 +47,7 @@ export function GoogleAnalytics() {
     });
   }, [pathname]);
 
-  if (!GA_MEASUREMENT_ID) return null;
+  if (!GA_MEASUREMENT_ID || pathname.startsWith("/auth/") || pathname.startsWith("/admin")) return null;
 
   return (
     <>

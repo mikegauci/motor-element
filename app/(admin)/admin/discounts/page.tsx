@@ -79,10 +79,11 @@ const columns: Column<Discount>[] = [
 ];
 
 export default async function AdminDiscountsPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
 
   let discounts: Discount[] | null = null;

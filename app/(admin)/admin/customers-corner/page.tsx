@@ -107,10 +107,11 @@ async function CornerCard({ item }: { item: CornerItem }) {
 }
 
 export default async function AdminCustomersCornerPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const params = parseListParams(searchParams, {
     pageSize: 12,

@@ -27,7 +27,8 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
   );
 }
 
-export default async function ReviewPage({ searchParams }: { searchParams: { t?: string } }) {
+export default async function ReviewPage({ searchParams: pendingSearchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const searchParams = await pendingSearchParams;
   const token = verifyReviewToken(searchParams.t);
   if (!token) {
     return (

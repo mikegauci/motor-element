@@ -10,10 +10,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Studio | Motor Element Admin" };
 
 export default async function AdminStudioPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: { product?: string };
+  searchParams: Promise<{ product?: string }>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const { data, error } = await getAllProducts();
   const products = (data ?? []).filter((product) => product.active);

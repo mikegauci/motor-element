@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { FileJson, UserX } from "lucide-react";
 import { anonymiseCustomerAction } from "@/app/(admin)/admin/customers/actions";
@@ -61,7 +61,7 @@ function AnonymiseForm({
   onDone: () => void;
 }) {
   const router = useRouter();
-  const [state, formAction] = useFormState<FormState, FormData>(anonymiseCustomerAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(anonymiseCustomerAction, null);
   const onSuccess = useCallback(() => {
     onDone();
     router.refresh();
