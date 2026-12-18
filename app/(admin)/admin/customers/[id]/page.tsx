@@ -5,6 +5,8 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/admin";
 import { isUuid } from "@/lib/admin/list";
 import { getContactMessagesByEmail } from "@/lib/supabase/queries/contactMessages";
+import { getEmailLogByAddress } from "@/lib/supabase/queries/emails";
+import { EmailLogTable } from "@/components/admin/emails/EmailLogTable";
 import {
   getCustomerEvents,
   getCustomerSummary,
@@ -48,13 +50,16 @@ export default async function AdminCustomerPage({ params }: { params: { id: stri
   if (!customer) notFound();
 
   const anonymised = Boolean(customer.anonymisedAt);
-  const [orders, events, messages, tagCounts] = await Promise.all([
+  const [orders, events, messages, tagCounts, emails] = await Promise.all([
     getOrdersByCustomer(customer.id),
     getCustomerEvents(customer.id),
     anonymised
       ? Promise.resolve({ data: [], error: null })
       : getContactMessagesByEmail(customer.email),
     getCustomerTagCounts(),
+    anonymised
+      ? Promise.resolve({ data: [], error: null })
+      : getEmailLogByAddress(customer.email),
   ]);
 
   return (
@@ -193,6 +198,32 @@ export default async function AdminCustomerPage({ params }: { params: { id: stri
               </li>
             ))}
           </ul>
+        </Section>
+
+        <Section
+          title="Emails"
+          description="Automated emails to this address, newest first."
+          actions={
+            !anonymised && (
+              <Link
+                href={`/admin/emails?q=${encodeURIComponent(customer.email)}`}
+                className="font-body text-sm text-muted hover:text-ignition"
+              >
+                All emails
+              </Link>
+            )
+          }
+        >
+          {emails.error && <AdminError message={emails.error} />}
+          {emails.data && (
+            <EmailLogTable
+              rows={emails.data}
+              pathname={`/admin/customers/${customer.id}`}
+              searchParams={{}}
+              showEmail={false}
+              emptyMessage="No automated emails to this address."
+            />
+          )}
         </Section>
 
         <div className="grid gap-10 lg:grid-cols-[2fr_1fr]">
