@@ -384,10 +384,10 @@ export async function flattenToWhite(
   return c.toDataURL('image/jpeg', quality)
 }
 
-export async function removeWhiteBackground(src: string): Promise<string> {
+export async function removeWhiteBackground(src: string, generationId?: string | null): Promise<string> {
   let body: string
   if (src.startsWith('http://') || src.startsWith('https://')) {
-    body = JSON.stringify({ imageUrl: src })
+    body = JSON.stringify(generationId ? { imageUrl: src, generationId } : { imageUrl: src })
   } else if (src.startsWith('data:')) {
     body = JSON.stringify({ imageBase64: src })
   } else {
