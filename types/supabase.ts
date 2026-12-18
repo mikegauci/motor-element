@@ -329,6 +329,7 @@ export type Database = {
           created_at: string
           id: string
           metadata: Json
+          original_storage_path: string | null
           storage_path: string
           tagged_at: string | null
           tags: Json | null
@@ -339,6 +340,7 @@ export type Database = {
           created_at?: string
           id?: string
           metadata?: Json
+          original_storage_path?: string | null
           storage_path: string
           tagged_at?: string | null
           tags?: Json | null
@@ -349,6 +351,7 @@ export type Database = {
           created_at?: string
           id?: string
           metadata?: Json
+          original_storage_path?: string | null
           storage_path?: string
           tagged_at?: string | null
           tags?: Json | null

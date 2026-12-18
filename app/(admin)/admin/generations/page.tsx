@@ -53,7 +53,29 @@ function GenerationTile({ generation }: { generation: Generation }) {
           sizes="(min-width: 1280px) 220px, (min-width: 640px) 30vw, 45vw"
           className="object-contain"
         />
+        {generation.originalUrl && (
+          <span className="absolute bottom-2 left-2 block h-16 w-16 overflow-hidden border border-border bg-obsidian">
+            <Image
+              src={generation.originalUrl}
+              alt={`Original photo ${generation.id.slice(0, 8)}`}
+              fill
+              sizes="64px"
+              unoptimized
+              className="object-cover"
+            />
+          </span>
+        )}
       </a>
+      {generation.originalUrl && (
+        <a
+          href={generation.originalUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="border-t border-border px-3 py-1.5 font-sub text-[10px] font-bold uppercase tracking-widest text-muted hover:text-white"
+        >
+          View original photo
+        </a>
+      )}
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="font-mono text-[11px] text-muted">
           {new Date(generation.createdAt).toLocaleString()}
