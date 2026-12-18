@@ -9,7 +9,15 @@ import {
   type Generation,
   type GenerationKind,
 } from "@/lib/supabase/queries/generations";
-import { listArtworkFiles, type ArtworkFile } from "@/lib/supabase/queries/artworkFiles";
+import {
+  ARTWORK_VIEWS,
+  listArtworkDesigns,
+  listOtherArtworkFiles,
+  type ArtworkDesign,
+  type ArtworkFile,
+  type ArtworkRole,
+  type ArtworkView,
+} from "@/lib/supabase/queries/artworkFiles";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { Pagination } from "@/components/admin/ui/Pagination";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
@@ -124,6 +132,75 @@ function GenerationTile({ generation }: { generation: Generation }) {
   );
 }
 
+const ARTWORK_VIEW_LABELS: Record<ArtworkView, string> = {
+  designs: "Designs",
+  other: "Other files",
+};
+
+const ROLE_LABELS: Record<ArtworkRole, string> = {
+  mockup: "Mockup",
+  print: "Print file",
+  text: "Text file",
+  front: "Front print",
+  back: "Back print",
+};
+
+function DesignTile({ design }: { design: ArtworkDesign }) {
+  return (
+    <li className="flex flex-col border border-border bg-obsidian">
+      <a
+        href={design.previewUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="relative block aspect-square bg-[repeating-conic-gradient(#1f1f1f_0%_25%,#161616_0%_50%)] bg-[length:16px_16px]"
+      >
+        <Image
+          src={design.previewUrl}
+          alt={"Design " + design.key}
+          fill
+          sizes="(min-width: 1280px) 220px, (min-width: 640px) 30vw, 45vw"
+          className="object-contain"
+        />
+      </a>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <p className="font-mono text-[11px] text-muted">
+          {design.createdAt ? new Date(design.createdAt).toLocaleString() : "Unknown date"}
+          {design.legacy ? " · legacy" : ""}
+        </p>
+        <ul className="flex flex-col gap-1">
+          {design.files.map((file) => (
+            <li key={file.path}>
+              <a
+                href={file.url}
+                target="_blank"
+                rel="noreferrer"
+                title={file.path}
+                className="font-body text-xs text-white underline-offset-2 hover:underline"
+              >
+                {ROLE_LABELS[file.role]}
+              </a>
+              <span className="font-body text-xs text-muted"> · {formatBytes(file.bytes)}</span>
+            </li>
+          ))}
+        </ul>
+        {design.orders.length > 0 ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {design.orders.map((order) => (
+              <li key={order.itemId}>
+                <Link href={`/admin/orders?q=${order.orderId}`}>
+                  <StatusBadge tone="success">Order {order.orderId.slice(0, 8)}</StatusBadge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <StatusBadge>Not ordered</StatusBadge>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function ArtworkTile({ file }: { file: ArtworkFile }) {
   return (
     <li className="flex flex-col border border-border bg-obsidian">
@@ -164,13 +241,16 @@ export default async function AdminGenerationsPage({
     pageSize: 24,
     sortable: GENERATION_SORTABLE,
     defaultSort: { column: "created_at", ascending: false },
-    filters: { kind: TABS, ordered: ["yes", "no"] },
+    filters: { kind: TABS, ordered: ["yes", "no"], view: ARTWORK_VIEWS },
   });
   const kind = (params.filters.kind ?? "car") as TabKind;
-  const artwork = kind === "artwork" ? await listArtworkFiles(params) : null;
+  const view = (params.filters.view ?? "designs") as ArtworkView;
+  const designs = kind === "artwork" && view === "designs" ? await listArtworkDesigns(params) : null;
+  const otherFiles = kind === "artwork" && view === "other" ? await listOtherArtworkFiles(params) : null;
   const generations = kind === "artwork" ? null : await listGenerations(kind, params);
-  const data = artwork ? artwork.data : generations?.data ?? null;
-  const error = artwork ? artwork.error : generations?.error ?? null;
+  const result = designs ?? otherFiles ?? generations;
+  const data = result?.data ?? null;
+  const error = result?.error ?? null;
   const pageCost = generations?.data?.rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0) ?? 0;
 
   const tabClass = (active: boolean) =>
@@ -184,7 +264,9 @@ export default async function AdminGenerationsPage({
       description={
         data
           ? kind === "artwork"
-            ? `${data.total} files in the artwork bucket.`
+            ? view === "designs"
+              ? `${data.total} designs. Each groups its mockup, print file and text file. Legacy files from before the split are grouped by order where possible.`
+              : `${data.total} other files: customer photos, designer references, saved-design assets and backgrounds.`
             : `${data.total} ${KIND_LABELS[kind].toLowerCase()}. Order links cover orders placed after PR 15. Est. fal cost on this page: ${formatCost(pageCost)}.`
           : undefined
       }
@@ -200,6 +282,20 @@ export default async function AdminGenerationsPage({
             {KIND_LABELS[value]}
           </Link>
         ))}
+        {kind === "artwork" && (
+          <span className="ml-auto flex flex-wrap gap-2">
+            {ARTWORK_VIEWS.map((value) => (
+              <Link
+                key={value}
+                href={buildListHref(PATHNAME, searchParams, { view: value === "designs" ? null : value, page: null })}
+                aria-current={view === value ? "page" : undefined}
+                className={tabClass(view === value)}
+              >
+                {ARTWORK_VIEW_LABELS[value]}
+              </Link>
+            ))}
+          </span>
+        )}
         {kind === "car" && (
           <span className="ml-auto flex flex-wrap gap-2">
             {ORDERED_FILTERS.map((filter) => (
@@ -222,7 +318,9 @@ export default async function AdminGenerationsPage({
       {data && data.rows.length > 0 && (
         <>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {kind === "artwork"
+            {designs
+              ? (data.rows as ArtworkDesign[]).map((design) => <DesignTile key={design.key} design={design} />)
+              : otherFiles
               ? (data.rows as ArtworkFile[]).map((file) => <ArtworkTile key={file.path} file={file} />)
               : (data.rows as Generation[]).map((generation) => (
                   <GenerationTile key={generation.id} generation={generation} />

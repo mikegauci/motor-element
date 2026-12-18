@@ -171,10 +171,14 @@ async function uploadStudioFile(blob: Blob, filename: string): Promise<ExportedF
   return { filename: target.filename, url: target.url };
 }
 
-async function uploadPublicArtwork(kind: "print" | "thumbnail", blob: Blob): Promise<string> {
+async function uploadPublicArtwork(
+  kind: "print" | "text" | "thumbnail",
+  blob: Blob,
+  designId: string
+): Promise<string> {
   const target = await directUpload(
     STUDIO_UPLOAD_ENDPOINT,
-    { kind },
+    { kind, designId },
     blob,
     kind === "thumbnail" ? "image/jpeg" : "image/png"
   );
@@ -327,13 +331,14 @@ export default function StudioActions({
     const files = buildPrintFileBlobs(printSources);
     if (!files) return null;
     const thumbnail = buildThumbnail();
+    const designId = crypto.randomUUID();
     const [artworkUrl, textUrl, thumbnailUrl] = await Promise.all([
-      files.artwork.then((blob) => uploadPublicArtwork("print", blob)),
+      files.artwork.then((blob) => uploadPublicArtwork("print", blob, designId)),
       files.text
-        ? files.text.then((blob) => uploadPublicArtwork("print", blob))
+        ? files.text.then((blob) => uploadPublicArtwork("text", blob, designId))
         : Promise.resolve(null),
       thumbnail
-        ? thumbnail.then((blob) => uploadPublicArtwork("thumbnail", blob)).catch(() => null)
+        ? thumbnail.then((blob) => uploadPublicArtwork("thumbnail", blob, designId)).catch(() => null)
         : Promise.resolve(null),
     ]);
     const artwork: { front?: string; back?: string } = { [files.artworkSide]: artworkUrl };

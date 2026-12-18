@@ -17,13 +17,24 @@ function publicStoragePrefix(): string | null {
   return `${base.replace(/\/$/, '')}/storage/v1/object/public/`
 }
 
-type SignedUploadKind = 'export' | 'download' | 'print' | 'thumbnail' | 'corner-photo' | 'designer' | 'design-asset'
+type SignedUploadKind =
+  | 'export'
+  | 'download'
+  | 'print'
+  | 'text'
+  | 'thumbnail'
+  | 'corner-photo'
+  | 'corner-mockup'
+  | 'designer'
+  | 'design-asset'
 
 const SIGNED_UPLOAD_TARGETS: Record<SignedUploadKind, { bucket: string; folder: string; ext: string }> = {
   export: { bucket: PRIVATE_DOWNLOADS_BUCKET, folder: 'studio', ext: 'png' },
   download: { bucket: PRIVATE_DOWNLOADS_BUCKET, folder: 'pending', ext: 'png' },
-  print: { bucket: 'artwork', folder: 'exports', ext: 'png' },
-  thumbnail: { bucket: 'artwork', folder: 'exports', ext: 'jpg' },
+  print: { bucket: 'artwork', folder: 'prints', ext: 'png' },
+  text: { bucket: 'artwork', folder: 'text', ext: 'png' },
+  thumbnail: { bucket: 'artwork', folder: 'mockups', ext: 'jpg' },
+  'corner-mockup': { bucket: 'artwork', folder: 'corner-mockups', ext: 'jpg' },
   'corner-photo': { bucket: CORNER_PHOTO_BUCKET, folder: 'corner', ext: 'jpg' },
   designer: { bucket: 'artwork', folder: 'designer', ext: 'png' },
   'design-asset': { bucket: 'artwork', folder: 'designs', ext: 'png' },
@@ -38,9 +49,15 @@ export function isSignedUploadKind(
   return typeof value === 'string' && (allowed as readonly string[]).includes(value)
 }
 
-export async function createSignedUpload(kind: SignedUploadKind) {
+const DESIGN_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+export function parseDesignId(value: unknown): string | null {
+  return typeof value === 'string' && DESIGN_ID_PATTERN.test(value) ? value : null
+}
+
+export async function createSignedUpload(kind: SignedUploadKind, designId?: string | null) {
   const target = SIGNED_UPLOAD_TARGETS[kind]
-  const path = datedPath(target.folder, `${randomUUID()}.${target.ext}`)
+  const path = datedPath(target.folder, `${designId ?? randomUUID()}.${target.ext}`)
   const { data, error } = await requireServiceClient()
     .storage.from(target.bucket)
     .createSignedUploadUrl(path)

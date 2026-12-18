@@ -3,6 +3,7 @@ import { requireAdminApi } from '@/lib/auth/admin'
 import {
   createSignedUpload,
   isSignedUploadKind,
+  parseDesignId,
   signDownload,
   studioFileObject,
 } from '@/lib/downloads/privateDownloads'
@@ -10,7 +11,7 @@ import { readJsonBody } from '@/lib/api/imageInput'
 
 export const runtime = 'nodejs'
 
-const STUDIO_UPLOAD_KINDS = ['export', 'print', 'thumbnail'] as const
+const STUDIO_UPLOAD_KINDS = ['export', 'print', 'text', 'thumbnail'] as const
 
 const FILENAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,119}\.png$/
 
@@ -29,9 +30,9 @@ export async function POST(request: Request) {
   const auth = await requireAdminApi()
   if (auth.response) return auth.response
 
-  const parsed = await readJsonBody<{ kind?: unknown; filename?: unknown }>(request, 4 * 1024)
+  const parsed = await readJsonBody<{ kind?: unknown; filename?: unknown; designId?: unknown }>(request, 4 * 1024)
   if (parsed.response) return parsed.response
-  const { kind, filename: rawFilename } = parsed.data ?? {}
+  const { kind, filename: rawFilename, designId } = parsed.data ?? {}
   if (!isSignedUploadKind(kind, STUDIO_UPLOAD_KINDS)) {
     return NextResponse.json({ error: 'Invalid upload kind' }, { status: 400 })
   }
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const upload = await createSignedUpload(kind)
+    const upload = await createSignedUpload(kind, kind === 'export' ? null : parseDesignId(designId))
     return NextResponse.json({
       ...upload,
       ...(upload.ref && filename ? { filename, url: signedLinkPath(upload.ref, filename) } : {}),

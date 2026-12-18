@@ -252,7 +252,8 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
     setBusy(true);
     setError(null);
     try {
-      const thumbnailPromise = uploadAsset("thumbnail", mockup.blob);
+      const designId = crypto.randomUUID();
+      const thumbnailPromise = uploadAsset("thumbnail", mockup.blob, designId);
       const base = {
         productId: product.id,
         name: product.name,
@@ -283,7 +284,7 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
         const art = await trimmedArtwork(artworkSource!);
         const placement = await artworkPlacement(product.type, color, activeSize, art);
         const [printUrl, thumbnailUrl] = await Promise.all([
-          renderPrintFile(product.type, activeSize, art, placement).then((blob) => uploadAsset("print", blob)),
+          renderPrintFile(product.type, activeSize, art, placement).then((blob) => uploadAsset("print", blob, designId)),
           thumbnailPromise,
         ]);
         addItem({
@@ -361,7 +362,7 @@ function BrandTeeAddon({
     setBusy(true);
     setError(null);
     try {
-      const thumbnailUrl = await uploadAsset("thumbnail", mockup.blob);
+      const thumbnailUrl = await uploadAsset("thumbnail", mockup.blob, crypto.randomUUID());
       const item = {
         productId: offer.productId,
         name: BRAND_TEE_NAME,
