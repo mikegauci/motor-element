@@ -48,7 +48,7 @@ export function CookieConsent() {
       role="dialog"
       aria-live="polite"
       aria-label="Cookie preferences"
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-obsidian/95 backdrop-blur-sm sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:border"
+      className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-obsidian/95 backdrop-blur-sm sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-w-md sm:border"
     >
       <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
         <p className="font-sub text-sm font-bold uppercase tracking-widest text-white">
