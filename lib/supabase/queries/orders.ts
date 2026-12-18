@@ -27,6 +27,7 @@ function toOrder(row: OrderRow): Order {
     id: row.id,
     offerParentId: row.offer_parent_id,
     offerStage: row.offer_stage as Order["offerStage"],
+    offerTerms: row.offer_terms as Order["offerTerms"],
     combinedShipping: row.combined_shipping,
     hasCombinedShipping: row.has_combined_shipping,
     customerId: row.customer_id,
@@ -371,6 +372,7 @@ export async function createPendingOrder(order: {
   total: number;
   channel: OrderChannel;
   offer?: { parentId: string; stage: NonNullable<Order["offerStage"]> };
+  offerTerms?: Order["offerTerms"];
   marketingOptIn?: boolean;
   shippingMethod: OrderShippingMethod;
   amountShipping: number;
@@ -385,6 +387,7 @@ export async function createPendingOrder(order: {
       channel: order.channel,
       status: "pending",
       ...(order.offer && { offer_parent_id: order.offer.parentId, offer_stage: order.offer.stage }),
+      ...(order.offerTerms && { offer_terms: order.offerTerms }),
       marketing_opt_in: order.marketingOptIn ?? false,
       shipping_method: order.shippingMethod,
       amount_shipping: order.amountShipping,

@@ -11,6 +11,9 @@ import { ConversionWidgets } from "@/components/shared/ConversionWidgets";
 import { Observability } from "@/components/shared/Observability";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
 import { CartProvider } from "@/components/providers/CartProvider";
+import { OfferSettingsProvider } from "@/components/providers/OfferSettingsProvider";
+import { getOfferSettings } from "@/lib/offers/settingsServer";
+import { cartOfferSettings } from "@/lib/offers/settings";
 import { siteUrl } from "@/lib/email/layout";
 import { DEFAULT_SHARE_IMAGE } from "@/lib/seo/metadata";
 import { SITE_NAME } from "@/lib/seo/structuredData";
@@ -68,7 +71,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -79,6 +82,7 @@ export default function RootLayout({
       className={`${barlowCondensed.variable} ${barlowCondensedSub.variable} ${inter.variable} ${spaceMono.variable}`}
     >
       <body className="bg-void text-white font-body antialiased">
+        <OfferSettingsProvider value={cartOfferSettings(await getOfferSettings())}>
         <CartProvider>
           <a
             href="#main-content"
@@ -101,6 +105,7 @@ export default function RootLayout({
           <Observability />
           <GoogleAnalytics />
         </CartProvider>
+        </OfferSettingsProvider>
       </body>
     </html>
   );

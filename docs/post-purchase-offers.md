@@ -1,10 +1,14 @@
 # Post-purchase offers
 
-Open **Admin → Dashboard → Preview offers** at `/admin/offers`. Sample artwork is local. Prices and options come from the public catalogue. Preview buttons simulate payment and the email preview has inactive links.
+Open **Admin → Offers** at `/admin/offers`. Each offer (cart bundle, branded tee, post-checkout, artwork ready) has its own on/off switch, discount, eligible products in recommendation order, and heading, description and button copy. Post-purchase offers also set expiry and free or paid standard shipping. The live preview uses unsaved changes, sample artwork and current catalogue prices; its buttons simulate payment and the email preview has inactive links. Saving writes the single row in `offer_settings` and revalidates the storefront, so no deploy is needed.
+
+Until an admin saves for the first time, the code defaults apply (15% bundle, 25% branded tee, 15% post-checkout, 20% artwork ready, 48 hours, paid shipping, automatic product order).
+
+Post-purchase terms (discount, shipping, expiry) are written to `orders.offer_terms` when they are issued: the post-checkout terms when checkout starts, the artwork terms when designer artwork is approved and submitted. Later changes and switching an offer off only affect offers issued afterwards. Orders created before this change use the original 15%/20%, 48-hour, paid-shipping terms. Cart offers have no locked terms: carts show and checkout charges the saved settings, and a switched-off cart offer charges full price.
 
 ## Before launch
 
-1. Verify migration `20261218151522_post_purchase_offers.sql` before deploying. It has been applied to the Motor Element Supabase project.
+1. Verify migrations `20261218151522_post_purchase_offers.sql` and `20261219100000_offer_settings.sql` before deploying. It has been applied to the Motor Element Supabase project.
 2. The Stripe test endpoint at `https://motorelement.vercel.app/api/webhooks/stripe` is enabled for `payment_intent.succeeded`, the four Checkout events and refunds. Verify the same subscriptions in live mode before launch.
 3. Check `SITE_URL`, Stripe keys, `STRIPE_WEBHOOK_SECRET`, Resend and `MARKETING_UNSUBSCRIBE_SECRET` in the target environment. Rotating the webhook secret invalidates outstanding offer URLs. Keep signed URLs out of logs.
 4. Run `node_modules/.bin/jiti scripts/check-post-purchase.ts`. Then test with Stripe test mode, a test database and controlled email recipients. Use Printify dry run for checkout tests. Artwork email delivery only runs after successful submission, so test that path with an isolated provider or mock.
@@ -19,6 +23,6 @@ Open **Admin → Dashboard → Preview offers** at `/admin/offers`. Sample artwo
 
 ## Pricing and reporting
 
-One add-on per stage, with a 48-hour window from payment for the 15% confirmation offer and from approval for the 20% designer offer. The customer pays standard shipping on the linked order even when fulfilment can be combined. Prices are calculated on the server and cannot stack with codes. Rounding follows the cart bundle calculation.
+One add-on per stage. The window runs from payment for the post-checkout offer and from approval for the designer offer. Unless the offer has free shipping, the customer pays standard shipping on the linked order even when fulfilment can be combined. Prices are calculated on the server and cannot stack with codes. Rounding follows the cart bundle calculation.
 
 Compare `offer_view`, `offer_selected`, `offer_dismissed` and `purchase` events by stage. Client analytics depend on consent and return visits. Use paid orders with `offer_parent_id` and `offer_stage` for reconciliation. Deduct refunds, provider production and shipping costs when evaluating profit.

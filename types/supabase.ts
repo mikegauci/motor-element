@@ -534,6 +534,27 @@ export type Database = {
           },
         ]
       }
+      offer_settings: {
+        Row: {
+          data: Json
+          id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          data: Json
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          data?: Json
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       order_events: {
         Row: {
           created_at: string
@@ -692,6 +713,7 @@ export type Database = {
           marketing_opt_in: boolean
           offer_parent_id: string | null
           offer_stage: string | null
+          offer_terms: Json | null
           combined_shipping: boolean
           has_combined_shipping: boolean
           paid_at: string | null
@@ -726,6 +748,7 @@ export type Database = {
           marketing_opt_in?: boolean
           offer_parent_id?: string | null
           offer_stage?: string | null
+          offer_terms?: Json | null
           combined_shipping?: boolean
           has_combined_shipping?: boolean
           paid_at?: string | null
@@ -760,6 +783,7 @@ export type Database = {
           marketing_opt_in?: boolean
           offer_parent_id?: string | null
           offer_stage?: string | null
+          offer_terms?: Json | null
           combined_shipping?: boolean
           has_combined_shipping?: boolean
           paid_at?: string | null

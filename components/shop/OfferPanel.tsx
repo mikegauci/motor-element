@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { trackEvent } from "@/lib/analytics/ga";
-import { discount, offerPrice, type Stage } from "@/lib/offers/rules";
+import { offerPrice, offerShipping, type OfferTerms, type Stage } from "@/lib/offers/rules";
+import { fillCopy } from "@/lib/offers/settings";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 import { formatCents } from "@/lib/shop/upsells";
 import type { UpsellProduct, UpsellVariant } from "@/types/upsell";
@@ -14,6 +15,8 @@ import { isWallArt } from "@/lib/shop/wallArt";
 type Props = {
   products: UpsellProduct[];
   stage: Stage;
+  terms: OfferTerms;
+  copy: { heading: string; description: string; buttonText: string };
   source: string;
   token?: string;
   expires: number;
@@ -39,8 +42,8 @@ function Product({
   const sizes = variants.filter((v) => v.color === color);
   const [size, setSize] = useState(offer.size);
   const variant = sizes.find((v) => v.size === size) ?? sizes[0];
-  const price = offerPrice(variant.price, offer.stage);
-  const total = price + STANDARD_SHIPPING_CENTS;
+  const price = offerPrice(variant.price, offer.terms);
+  const total = price + offerShipping(offer.terms);
   const preview = useObjectUrl(
     () =>
       renderMockup(type, color, variant.size, offer.source, {
@@ -110,7 +113,7 @@ function Product({
         >
           {offer.card
             ? "Pay " + formatCents(total) + " · •••• " + offer.card.last4
-            : "Checkout · " + formatCents(total)}
+            : offer.copy.buttonText + " · " + formatCents(total)}
         </button>
         {offer.card && (
           <button
@@ -127,7 +130,7 @@ function Product({
 }
 
 export function OfferPanel(props: Props) {
-  const { stage, products, token, card, expires } = props;
+  const { stage, products, token, card, expires, terms, copy } = props;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [hidden, setHidden] = useState(false);
@@ -183,14 +186,14 @@ export function OfferPanel(props: Props) {
   return (
     <section className="mt-10 border-t border-border pt-8 text-center">
       <h2 className="font-heading text-3xl text-white">
-        {stage === "artwork" ? "YOUR ARTWORK IS READY" : "COMPLETE THE SET"}
+        {copy.heading}
       </h2>
-      <p className="mt-2 text-sm text-white">
-        Save {discount[stage]}% on one more item with your design.
-      </p>
+      <p className="mt-2 text-sm text-white">{fillCopy(copy.description, terms)}</p>
       <p className="mt-2 text-sm text-muted">
-        Each total includes {formatCents(STANDARD_SHIPPING_CENTS)} standard shipping. Items may ship
-        separately.
+        {terms.freeShipping
+          ? "Free standard shipping."
+          : "Each total includes " + formatCents(STANDARD_SHIPPING_CENTS) + " standard shipping."}{" "}
+        Items may ship separately.
       </p>
       {card && (
         <p className="mt-2 text-sm text-white">

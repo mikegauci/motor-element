@@ -4,8 +4,9 @@ import createJiti from "jiti";
 import type { Order } from "../types/order";
 
 const load = createJiti(__filename, { alias: { "@": resolve(__dirname, "..") } });
-const { recommendations, offerSource, offerPrice }: typeof import("../lib/offers/rules") =
+const { recommendations, offerSource, offerPrice, issueTerms, termsFor }: typeof import("../lib/offers/rules") =
   load("../lib/offers/rules");
+const { DEFAULT_OFFER_SETTINGS }: typeof import("../lib/offers/settings") = load("../lib/offers/settings");
 const products = ["t-shirt", "poster", "mug", "hoodie", "canvas"].map((type) => ({
   type,
   name: type,
@@ -19,8 +20,24 @@ assert.deepEqual(picks(["t-shirt"]), ["mug", "poster"]);
 assert.deepEqual(picks(["hoodie"]), ["t-shirt", "mug"]);
 assert.deepEqual(picks(["mug", "poster"]), ["t-shirt", "hoodie"]);
 assert.deepEqual(picks(["t-shirt", "mug", "poster", "hoodie"], "NZ"), []);
-assert.equal(offerPrice(2499, "confirmation"), 2124);
-assert.equal(offerPrice(2499, "artwork"), 1999);
+assert.deepEqual(
+  recommendations(products, ["t-shirt"], "t-shirt", "US", ["t-shirt", "canvas", "hoodie", "mug"]).map((p) => p.type),
+  ["canvas", "hoodie"],
+);
+assert.deepEqual(recommendations(products, ["t-shirt"], "t-shirt", "NZ", ["canvas", "t-shirt"]), []);
+const legacy = termsFor({ offerTerms: null }, "confirmation")!;
+assert.equal(offerPrice(2499, legacy), 2124);
+assert.equal(offerPrice(2499, termsFor({ offerTerms: null }, "artwork")!), 1999);
+const settings = structuredClone(DEFAULT_OFFER_SETTINGS);
+settings.confirmation.percent = 30;
+const issued = issueTerms(null, "confirmation", settings.confirmation);
+assert.equal(issued.confirmation?.percent, 30);
+settings.confirmation.percent = 5;
+assert.equal(issueTerms(issued, "confirmation", settings.confirmation).confirmation?.percent, 30);
+settings.artwork.enabled = false;
+assert.equal(issueTerms(issued, "artwork", settings.artwork).artwork, undefined);
+assert.equal(termsFor({ offerTerms: issued }, "artwork"), null);
+assert.equal(issueTerms(null, "artwork", DEFAULT_OFFER_SETTINGS.artwork).confirmation?.percent, 15);
 const now = Date.now();
 const paidAt = new Date(now).toISOString();
 const item = {
@@ -39,6 +56,10 @@ const order = {
 } as unknown as Order;
 assert.equal(offerSource(order, "confirmation", now)?.url, "back");
 assert.equal(offerSource(order, "confirmation", now + 48 * 3600000), null);
+const shortOffer = { ...order, offerTerms: { confirmation: { percent: 10, freeShipping: true, expiryHours: 2 } } } as Order;
+assert.equal(offerSource(shortOffer, "confirmation", now + 3 * 3600000), null);
+assert.equal(offerSource(shortOffer, "confirmation", now)?.terms.freeShipping, true);
+assert.equal(offerSource({ ...order, offerTerms: {} } as Order, "confirmation", now), null);
 for (const changes of [
   { offerParentId: "parent" },
   { amountRefunded: 1 },
@@ -77,6 +98,12 @@ async function paymentChecks() {
   });
   assert.equal(checkout.customer_email, "test@example.com");
   assert.equal(checkout.allow_promotion_codes, undefined);
+  const freeShipping = await createCheckoutSession({
+    ...original,
+    offer: { email: "test@example.com", cancelUrl: "https://example.com/offers", freeShipping: true },
+  });
+  const [rate] = (freeShipping.shipping_options ?? []) as { shipping_rate_data?: { fixed_amount?: { amount: number } } }[];
+  assert.equal(rate?.shipping_rate_data?.fixed_amount?.amount, 0);
   const signedIn = await createCheckoutSession({
     ...original,
     buyer: { id: "buyer", email: "test@example.com" },

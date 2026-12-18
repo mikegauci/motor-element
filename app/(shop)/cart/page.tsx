@@ -24,7 +24,9 @@ import {
 import { BrandTeeEditor, UpsellOffers } from "@/components/shop/upsell/UpsellOffers";
 import { EditTrigger, useCartEditActions } from "@/components/shared/cartEdit";
 import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
-import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
+import { bundleLabel, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
+import { useCartOffers } from "@/components/providers/OfferSettingsProvider";
+import { effectivePercent } from "@/lib/offers/settings";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 
@@ -35,6 +37,7 @@ function formatPrice(cents: number) {
 export default function CartPage() {
   const { items, updateQuantity, removeItem, unitPrice, clear, totalItems, totalPrice } =
     useCart();
+  const offers = useCartOffers();
 
   const { actionFor, editingBrand, closeBrandEditor } = useCartEditActions(true);
   const downloadFee = downloadArtworkFeeCents(items);
@@ -105,16 +108,16 @@ export default function CartPage() {
                       : ""}
                     {item.includeSourceFiles ? " · Source files" : ""}
                     {item.downloadArtwork ? " · Download" : ""}
-                    {item.lineKind === "brand" && ` · ${brandTeeLabel(item)} · ${BRAND_TEE_DISCOUNT_PERCENT}% off`}
+                    {item.lineKind === "brand" && ` · ${brandTeeLabel(item)}${effectivePercent(offers.brandTee) ? ` · ${offers.brandTee.percent}% off` : ""}`}
                   </p>
                   {cartItemOppositeSide(item) && (
                     <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">
                       {oppositeSideLabel(cartItemOppositeSide(item)!)}
                     </p>
                   )}
-                  {isBundleApplied(item, items) && (
+                  {isBundleApplied(item, items, offers) && (
                     <p className="mt-1 font-sub text-[10px] font-bold uppercase tracking-widest text-ignition sm:text-xs">
-                      {BUNDLE_LABEL}
+                      {bundleLabel(offers.bundle.percent)}
                     </p>
                   )}
                 </div>

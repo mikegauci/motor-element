@@ -1,5 +1,6 @@
 import { activeOffer, choices, offerToken, savedCard, type ActiveOffer } from "@/lib/offers/server";
 import { getStripe } from "@/lib/stripe/client";
+import { getOfferSettings } from "@/lib/offers/settingsServer";
 import type { Order } from "@/types/order";
 import { OfferPanel } from "./OfferPanel";
 
@@ -20,7 +21,11 @@ export async function renderOffer(offer: ActiveOffer) {
       </div>
     );
   }
-  const [products, card] = await Promise.all([choices(offer), savedCard(order).catch(() => null)]);
+  const [products, card, settings] = await Promise.all([
+    choices(offer),
+    savedCard(order).catch(() => null),
+    getOfferSettings(),
+  ]);
   if (!products.length) return null;
   const token = offerToken(order.id, stage);
   const address = order.shippingAddress!;
@@ -29,6 +34,8 @@ export async function renderOffer(offer: ActiveOffer) {
       products={products}
       token={token}
       stage={stage}
+      terms={source.terms}
+      copy={settings[stage]}
       expires={source.expires}
       source={"/api/offers/artwork?token=" + token}
       size={source.item.size}

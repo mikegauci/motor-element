@@ -14,7 +14,7 @@ import {
 } from "@/lib/shop/designerAddons";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
-import { brandTeeLabel, BRAND_TEE_NAME, BUNDLE_LABEL } from "@/lib/shop/upsells";
+import { brandTeeLabel, BRAND_TEE_NAME, bundleLabel } from "@/lib/shop/upsells";
 import { oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import {
   EXPRESS_SHIPPING_COUNTRY,
@@ -50,12 +50,12 @@ const SHIPPING_DELIVERY_ESTIMATES: Record<
   },
 };
 
-function shippingOption(method: ShippingMethod): ShippingOption {
+function shippingOption(method: ShippingMethod, free = false): ShippingOption {
   return {
     shipping_rate_data: {
       type: "fixed_amount",
-      display_name: shippingLabel(method),
-      fixed_amount: { amount: shippingCents(method), currency: "usd" },
+      display_name: free ? "Free " + shippingLabel(method).toLowerCase() : shippingLabel(method),
+      fixed_amount: { amount: free ? 0 : shippingCents(method), currency: "usd" },
       delivery_estimate: SHIPPING_DELIVERY_ESTIMATES[method],
       metadata: { shippingMethod: method },
     },
@@ -95,7 +95,7 @@ function toStripeLineItems(lines: PricedLine[]): LineItem[] {
       order.customization.oppositeSide
         ? oppositeSideLabel(order.customization.oppositeSide)
         : null,
-      lineKind === "bundle" ? BUNDLE_LABEL : null,
+      lineKind === "bundle" ? bundleLabel(order.customization.bundleDiscountPercent ?? 0) : null,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -176,7 +176,7 @@ export async function createCheckoutSession({
   promotionCodeId?: string;
   analyticsId?: string | null;
   buyer?: {id:string; email:string} | null;
-  offer?: {email:string; cancelUrl:string};
+  offer?: {email:string; cancelUrl:string; freeShipping?: boolean};
 }) {
   const stripe = getStripe();
 
@@ -194,7 +194,7 @@ export async function createCheckoutSession({
         : { allow_promotion_codes: true }),
       client_reference_id: orderId,
       shipping_address_collection: { allowed_countries: shippingCountries(shippingMethod, lines) },
-      shipping_options: [shippingOption(shippingMethod)],
+      shipping_options: [shippingOption(shippingMethod, offer?.freeShipping)],
       success_url: `${origin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: offer?.cancelUrl ?? `${origin}/cart`,
       metadata: { orderId, shippingMethod, ...(analyticsId && { analyticsId }) },

@@ -1,4 +1,5 @@
 import { sendArtworkOffer } from "@/lib/offers/email";
+import { issueOfferTerms } from "@/lib/offers/server";
 import { fail, ok, type ActionResult } from "@/lib/admin/action";
 import { createSignedUpload, storedDownloadObject } from "@/lib/downloads/privateDownloads";
 import { sendOrderEmail } from "@/lib/email/sendOrderEmail";
@@ -164,6 +165,7 @@ export async function retryFulfillment(
   if (!fresh) return fail("Order not found.");
   const outcome = await fulfillOrder(fresh);
   if (outcome === "submitted" && fresh.items?.some(item => item.artworkApprovedAt)) {
+    await issueOfferTerms(fresh, "artwork").catch(() => console.error("[offers] terms not issued", fresh.id));
     await sendArtworkOffer(fresh);
   }
 
@@ -461,7 +463,10 @@ export async function approveDesignerArtwork(
   const fresh = await loadOrder(order.id);
   if (!fresh) return fail("Order not found.");
   const outcome = await fulfillOrder(fresh);
-  if (outcome === "submitted") await sendArtworkOffer(fresh);
+  if (outcome === "submitted") {
+    await issueOfferTerms(fresh, "artwork").catch(() => console.error("[offers] terms not issued", fresh.id));
+    await sendArtworkOffer(fresh);
+  }
   switch (outcome) {
     case "submitted":
       return ok(null, "Approved and sent to Printify");

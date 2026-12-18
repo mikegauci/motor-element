@@ -91,6 +91,7 @@ export interface OrderEmailRecord {
 export interface Order {
   offerParentId?: string | null;
   offerStage?: "confirmation" | "artwork" | null;
+  offerTerms?: Partial<Record<"confirmation" | "artwork", { percent: number; freeShipping: boolean; expiryHours: number }>> | null;
   combinedShipping?: boolean;
   hasCombinedShipping?: boolean;
   id: string;

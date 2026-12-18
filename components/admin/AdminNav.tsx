@@ -7,6 +7,7 @@ import {
   type LucideIcon, Bell, ChevronDown, ChevronRight, ExternalLink, Files, GalleryHorizontalEnd,
   LayoutDashboard, LineChart, Mail, Menu, MessagesSquare, Package, PanelLeft, Search,
   ShoppingBag, Sparkles, Tags, Users, WandSparkles, X,
+  BadgePercent,
 } from "lucide-react";
 import { SignOutButton } from "@/components/shop/orders/SignOutButton";
 import { contentLinks } from "./content/links";
@@ -27,6 +28,7 @@ const groups: { title: string; items: Item[] }[] = [
     { label: "Products", href: "/admin/products", icon: Package },
     { label: "Customers", href: "/admin/customers", icon: Users },
     { label: "Discounts", href: "/admin/discounts", icon: Tags },
+    { label: "Offers", href: "/admin/offers", icon: BadgePercent },
   ] },
   { title: "Creative", items: [
     { label: "Studio", href: "/admin/studio", icon: WandSparkles },

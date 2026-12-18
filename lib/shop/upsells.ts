@@ -1,23 +1,29 @@
 import type { CartItem, CartLineKind } from '@/hooks/useCart'
 import { cartItemOppositeSideFeeCents } from '@/lib/shop/oppositeSide'
+import { bundleAllows, discountedPrice, effectivePercent, type CartOfferSettings } from '@/lib/offers/settings'
+import type { UpsellCatalog } from '@/types/upsell'
 
-export const BUNDLE_DISCOUNT_PERCENT = 15
-export const BUNDLE_LABEL = `Bundle · ${BUNDLE_DISCOUNT_PERCENT}% off`
 export const UPSELL_PRODUCT_TYPES = ['hoodie', 'mug', 't-shirt', 'poster', 'canvas'] as const
 export const UPSELL_DISMISS_KEY = 'motorelement-upsell-dismissed'
 
 export const BRAND_TEE_PRODUCT_SLUG = 'custom-car-t-shirt'
 export const BRAND_TEE_NAME = 'Motor Element Tee'
 export const BRAND_TEE_LIST_PRICE_CENTS = 3500
-export const BRAND_TEE_DISCOUNT_PERCENT = 25
-export const BRAND_TEE_PRICE_CENTS = Math.round(BRAND_TEE_LIST_PRICE_CENTS * (100 - BRAND_TEE_DISCOUNT_PERCENT) / 100)
 export const BRAND_TEE_DESIGNS = ['Original', 'Retro Cursive', 'Voyager', 'Thunder']
 export const BRAND_TEE_POSITIONS = ['Front center', 'Top right']
 export const BRAND_TEE_COLORS = ['Black', 'White', 'Dark Heather', 'Navy'] as const
 export const BRAND_TEE_SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'] as const
 
-export function bundleUnitPrice(listPrice: number) {
-  return listPrice - Math.round((listPrice * BUNDLE_DISCOUNT_PERCENT) / 100)
+export function bundleLabel(percent: number) {
+  return `Bundle · ${percent}% off`
+}
+
+export function brandTeePrice(offers: CartOfferSettings) {
+  return discountedPrice(BRAND_TEE_LIST_PRICE_CENTS, effectivePercent(offers.brandTee))
+}
+
+export function bundleUnitPrice(listPrice: number, offers: CartOfferSettings) {
+  return discountedPrice(listPrice, effectivePercent(offers.bundle))
 }
 
 export function brandTeeColor(value: unknown): (typeof BRAND_TEE_COLORS)[number] | null {
@@ -58,8 +64,8 @@ export function designRef(item: CartItem): string | null {
     : (item.artworkUrl ?? null)
 }
 
-function isBundleAnchoredBy(item: CartItem, items: CartItem[]) {
-  return items.some(
+function isBundleAnchoredBy(item: CartItem, items: CartItem[], offers: CartOfferSettings) {
+  return bundleAllows(offers, item.productId) && offers.bundle.percent > 0 && items.some(
     (anchor) =>
       !anchor.lineKind &&
       anchor.type !== item.type &&
@@ -67,24 +73,24 @@ function isBundleAnchoredBy(item: CartItem, items: CartItem[]) {
   )
 }
 
-export function effectiveUnitPrice(item: CartItem, items: CartItem[]) {
-  if (item.lineKind === 'brand') return BRAND_TEE_PRICE_CENTS
+export function effectiveUnitPrice(item: CartItem, items: CartItem[], offers: CartOfferSettings) {
+  if (item.lineKind === 'brand') return brandTeePrice(offers)
   const listPrice = item.price + cartItemOppositeSideFeeCents(item)
   if (item.lineKind === 'bundle') {
-    return isBundleAnchoredBy(item, items) ? bundleUnitPrice(listPrice) : listPrice
+    return isBundleAnchoredBy(item, items, offers) ? bundleUnitPrice(listPrice, offers) : listPrice
   }
   return listPrice
 }
 
-export function isBundleApplied(item: CartItem, items: CartItem[]) {
-  return item.lineKind === 'bundle' && isBundleAnchoredBy(item, items)
+export function isBundleApplied(item: CartItem, items: CartItem[], offers: CartOfferSettings) {
+  return item.lineKind === 'bundle' && isBundleAnchoredBy(item, items, offers)
 }
 
-export function cartBundleSavingsCents(items: CartItem[]) {
+export function cartBundleSavingsCents(items: CartItem[], offers: CartOfferSettings) {
   return items.reduce((sum, item) => {
-    if (!isBundleApplied(item, items)) return sum
+    if (!isBundleApplied(item, items, offers)) return sum
     const listPrice = item.price + cartItemOppositeSideFeeCents(item)
-    return sum + (listPrice - effectiveUnitPrice(item, items)) * item.quantity
+    return sum + (listPrice - effectiveUnitPrice(item, items, offers)) * item.quantity
   }, 0)
 }
 
@@ -98,4 +104,19 @@ export function lineKindOf(value: unknown): CartLineKind | undefined {
 
 export function formatCents(cents: number) {
   return `$${(cents / 100).toFixed(2)}`
+}
+
+export function applyCartOffers(catalog: UpsellCatalog, offers: CartOfferSettings): UpsellCatalog {
+  const { bundle, brandTee } = offers;
+  const products = !bundle.enabled
+    ? []
+    : bundle.productIds === null
+      ? catalog.products
+      : bundle.productIds.flatMap((id) => catalog.products.filter((p) => p.id === id));
+  return {
+    products,
+    brandTee:
+      brandTee.enabled && catalog.brandTee ? { ...catalog.brandTee, price: brandTeePrice(offers) } : null,
+    offers,
+  };
 }

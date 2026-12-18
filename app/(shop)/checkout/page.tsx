@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND_TEE_DISCOUNT_PERCENT, BUNDLE_LABEL, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
+import { bundleLabel, brandTeeLabel, cartLineKey, isBundleApplied } from "@/lib/shop/upsells";
+import { useCartOffers } from "@/components/providers/OfferSettingsProvider";
+import { effectivePercent } from "@/lib/offers/settings";
 import { cartItemOppositeSide, oppositeSideLabel } from "@/lib/shop/oppositeSide";
 import { wallArtBlockedCountries } from "@/lib/shop/wallArt";
 import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
@@ -113,6 +115,7 @@ function isDesignerItem(item: CartItem) {
 
 export default function CheckoutPage() {
   const { items, hydrated, totalPrice, totalItems, unitPrice } = useCart();
+  const offers = useCartOffers();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,11 +231,11 @@ export default function CheckoutPage() {
                         : ""}
                       {item.includeSourceFiles ? " · Source files" : ""}
                       {item.downloadArtwork ? " · Download" : ""}
-                      {item.lineKind === "brand" && ` · ${brandTeeLabel(item)} · ${BRAND_TEE_DISCOUNT_PERCENT}% off`}
+                      {item.lineKind === "brand" && ` · ${brandTeeLabel(item)}${effectivePercent(offers.brandTee) ? ` · ${offers.brandTee.percent}% off` : ""}`}
                       {cartItemOppositeSide(item)
                         ? ` · ${oppositeSideLabel(cartItemOppositeSide(item)!)}`
                         : ""}
-                      {isBundleApplied(item, items) ? ` · ${BUNDLE_LABEL}` : ""}
+                      {isBundleApplied(item, items, offers) ? ` · ${bundleLabel(offers.bundle.percent)}` : ""}
                     </p>
                   </div>
                   <p className="font-mono text-sm text-white">

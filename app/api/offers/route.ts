@@ -6,12 +6,11 @@ import { enforceRateLimits, ipRule, isSameOriginRequest } from "@/lib/api/rateLi
 import { readJsonBody } from "@/lib/api/imageInput";
 import { priceCheckoutItems, CheckoutValidationError } from "@/lib/checkout/pricing";
 import { choices, resolveOffer, savedCard } from "@/lib/offers/server";
-import { offerPrice } from "@/lib/offers/rules";
+import { offerPrice, offerShipping } from "@/lib/offers/rules";
 import { printFile } from "@/lib/offers/artwork";
 import { createCheckoutSession } from "@/lib/stripe/helpers";
 import { confirmOfferCard } from "@/lib/offers/charge";
 import { getStripe } from "@/lib/stripe/client";
-import { STANDARD_SHIPPING_CENTS } from "@/lib/shop/shipping";
 import {
   createPendingOrder,
   setOrderStripeSession,
@@ -66,16 +65,18 @@ async function purchase(request: Request) {
   });
   if (!line || line.drop) return conflict("Product unavailable.");
   const listPrice = line.order.price;
-  line.order.price = offerPrice(listPrice, stage);
+  const { terms } = offer.source;
+  const shipping = offerShipping(terms);
+  line.order.price = offerPrice(listPrice, terms);
   line.order.customization.listPrice = listPrice;
-  if (total !== line.order.price + STANDARD_SHIPPING_CENTS || offer.source.expires <= Date.now())
+  if (total !== line.order.price + shipping || offer.source.expires <= Date.now())
     return conflict("Offer changed. Refresh to review the current price.");
   line.order.frontArtworkUrl = await printFile(offer, product.type, size);
   const { data: child, error } = await createPendingOrder({
     total,
     channel: "web",
     shippingMethod: "standard",
-    amountShipping: STANDARD_SHIPPING_CENTS,
+    amountShipping: shipping,
     items: [line.order],
     offer: { parentId: order.id, stage },
   });
@@ -116,7 +117,11 @@ async function purchase(request: Request) {
       shippingMethod: "standard",
       origin,
       expiresInMinutes: 31,
-      offer: { email: order.customerEmail!, cancelUrl: origin + "/offers?token=" + token },
+      offer: {
+        email: order.customerEmail!,
+        cancelUrl: origin + "/offers?token=" + token,
+        freeShipping: terms.freeShipping,
+      },
     });
     if (!session.url) throw new Error("Missing Stripe URL");
     const stored = await setOrderStripeSession(child.id, session.id);

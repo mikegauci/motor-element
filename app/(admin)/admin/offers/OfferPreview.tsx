@@ -2,44 +2,58 @@
 
 import { useState } from "react";
 import { OfferPanel } from "@/components/shop/OfferPanel";
-import { recommendations, type Stage } from "@/lib/offers/rules";
+import { recommendations, termsFrom, type Stage } from "@/lib/offers/rules";
+import type { PostPurchaseOffer } from "@/lib/offers/settings";
 import type { UpsellProduct } from "@/types/upsell";
 
-export function OfferPreview({ products, expires }: { products: UpsellProduct[]; expires: number }) {
-  const [stage, setStage] = useState<Stage>("confirmation");
+const ORDERED_TYPES = ["t-shirt", "hoodie", "poster", "canvas", "mug"];
+
+export function OfferPreview({
+  products,
+  stage,
+  offer,
+}: {
+  products: UpsellProduct[];
+  stage: Stage;
+  offer: PostPurchaseOffer;
+}) {
   const [type, setType] = useState("t-shirt");
+  const [country, setCountry] = useState("US");
   const [quick, setQuick] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [version, setVersion] = useState(0);
-  const options = recommendations(products, [type], type, "US");
+  const [openedAt] = useState(() => Date.now());
+  const terms = termsFrom(offer);
+  const expires = openedAt + terms.expiryHours * 3600000;
+  const options = offer.enabled ? recommendations(products, [type], type, country, offer.productIds) : [];
   const style = "ml-2 min-h-11 border border-border bg-obsidian px-3 text-white";
   return (
     <>
       <div className="flex flex-wrap items-center gap-4 border-y border-border py-4 text-sm">
         <label>
-          View
-          <select className={style} value={stage} onChange={(e) => setStage(e.target.value as Stage)}>
-            <option value="confirmation">Order confirmation</option>
-            <option value="artwork">Artwork ready</option>
-          </select>
-        </label>
-        <label>
           Ordered
           <select className={style} value={type} onChange={(e) => setType(e.target.value)}>
-            {["t-shirt", "hoodie", "poster", "canvas", "mug"].map((t) => (
+            {ORDERED_TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
         </label>
         <label>
-          <input type="checkbox" checked={quick} onChange={(e) => setQuick(e.target.checked)} /> Saved
-          card
+          Ships to
+          <select className={style} value={country} onChange={(e) => setCountry(e.target.value)}>
+            {["US", "GB", "CA", "AU", "NZ"].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={quick} onChange={(e) => setQuick(e.target.checked)} /> Saved card
         </label>
         <label>
           <input type="checkbox" checked={mobile} onChange={(e) => setMobile(e.target.checked)} /> Mobile
           width
         </label>
-        <button className="min-h-11 underline" onClick={() => setVersion((n) => n + 1)}>
+        <button type="button" className="min-h-11 underline" onClick={() => setVersion((n) => n + 1)}>
           Reset preview
         </button>
       </div>
@@ -62,10 +76,14 @@ export function OfferPreview({ products, expires }: { products: UpsellProduct[];
         ) : (
           <h2 className="text-3xl font-bold text-white">YOUR MATCHING GEAR</h2>
         )}
-        {options.length ? (
+        {!offer.enabled ? (
+          <p className="p-8 text-muted">This offer is off. Customers see the page without it.</p>
+        ) : options.length ? (
           <OfferPanel
-            key={[type, stage, quick, version].join("/")}
+            key={[type, country, quick, version, terms.expiryHours].join("/")}
             stage={stage}
+            terms={terms}
+            copy={offer}
             products={options}
             size="L"
             color="Black"
@@ -74,7 +92,7 @@ export function OfferPreview({ products, expires }: { products: UpsellProduct[];
             card={quick ? { last4: "4242", destination: "Sample Street, Austin, TX" } : undefined}
           />
         ) : (
-          <p className="p-8">No matching products available in the catalogue.</p>
+          <p className="p-8">No eligible products for this order. Customers see no offer.</p>
         )}
         {stage === "confirmation" && (
           <div className="mt-12 border border-border bg-obsidian p-6 text-left">

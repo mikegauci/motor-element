@@ -7,7 +7,8 @@ import { getStorefrontVariants, isPurchasable } from "@/lib/supabase/queries/cat
 import { storedDownloadObject } from "@/lib/downloads/privateDownloads";
 import { createClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe/client";
-import { recommendations, offerSource, type Stage } from "./rules";
+import { recommendations, offerSource, issueTerms, type IssuedOfferTerms, type Stage } from "./rules";
+import { getOfferSettings } from "./settingsServer";
 import type { Order } from "@/types/order";
 
 export function offerToken(id: string, stage: Stage) {
@@ -75,10 +76,11 @@ export async function offerCatalog() {
 
 export type ActiveOffer = NonNullable<Awaited<ReturnType<typeof activeOffer>>>;
 
-export async function choices({ order, source }: ActiveOffer) {
-  const [products, { data: purchased }] = await Promise.all([
+export async function choices({ order, source, stage }: ActiveOffer) {
+  const [products, { data: purchased }, settings] = await Promise.all([
     offerCatalog(),
     getStorefrontProductsByIds((order.items ?? []).map((i) => i.productId)),
+    getOfferSettings(),
   ]);
   const type = purchased?.find((p) => p.id === source.item.productId)?.type;
   if (!type || !purchased) return [];
@@ -87,7 +89,21 @@ export async function choices({ order, source }: ActiveOffer) {
     purchased.map((p) => p.type),
     type,
     order.shippingAddress!.country,
+    settings[stage].productIds,
   );
+}
+
+export async function issueOfferTerms(order: Order, stage: Stage) {
+  if (order.offerParentId || order.offerTerms?.[stage]) return;
+  const settings = await getOfferSettings();
+  const terms = issueTerms(order.offerTerms, stage, settings[stage]);
+  if (order.offerTerms && terms === order.offerTerms) return;
+  const { error } = await requireServiceClient()
+    .from("orders")
+    .update({ offer_terms: terms })
+    .eq("id", order.id);
+  if (error) throw new Error(error.message);
+  order.offerTerms = terms as IssuedOfferTerms;
 }
 
 export async function verifiedBuyer() {

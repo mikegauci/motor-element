@@ -5,6 +5,7 @@ import { CartContext, type CartItem } from "@/hooks/useCart";
 import { downloadArtworkFeeCents } from "@/lib/shop/downloadArtwork";
 import { designerAddonsFeeCents } from "@/lib/shop/designerAddons";
 import { cartItemKey, cartLineKey, designRef, effectiveUnitPrice } from "@/lib/shop/upsells";
+import { useCartOffers } from "./OfferSettingsProvider";
 import { dollars, trackEvent } from "@/lib/analytics/ga";
 import { editableRef, forgetDesignsExcept } from "@/components/shop/customizer/designHandoff";
 
@@ -38,6 +39,7 @@ function saveCart(items: CartItem[]) {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const offers = useCartOffers();
   const [loaded, setLoaded] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const itemsRef = useRef(items);
@@ -164,8 +166,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const unitPrice = useCallback(
-    (item: CartItem) => effectiveUnitPrice(item, items),
-    [items]
+    (item: CartItem) => effectiveUnitPrice(item, items, offers),
+    [items, offers]
   );
 
   const clear = useCallback(() => setItems([]), []);
@@ -177,10 +179,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalPrice = useMemo(
     () =>
-      items.reduce((sum, i) => sum + effectiveUnitPrice(i, items) * i.quantity, 0) +
+      items.reduce((sum, i) => sum + effectiveUnitPrice(i, items, offers) * i.quantity, 0) +
       downloadArtworkFeeCents(items) +
       designerAddonsFeeCents(items),
-    [items]
+    [items, offers]
   );
 
   const value = useMemo(
