@@ -13,6 +13,7 @@ import {
   readJsonBody,
 } from '@/lib/api/imageInput'
 import { uploadImageBuffer } from '@/lib/api/fal'
+import { findOriginalPhotoPath, saveOriginalPhoto } from '@/lib/customizer/originalPhoto'
 import {
   persistFalImageToSupabase,
   type PersistFalKind,
@@ -225,13 +226,15 @@ async function tryPersistGeneratedImage({
   imageUrl,
   kind,
   metadata,
+  originalStoragePath,
 }: {
   imageUrl: string
   kind: PersistFalKind
   metadata: Record<string, unknown>
+  originalStoragePath?: string | null
 }) {
   try {
-    return await persistFalImageToSupabase({ imageUrl, kind, metadata })
+    return await persistFalImageToSupabase({ imageUrl, kind, metadata, originalStoragePath })
   } catch (err: unknown) {
     console.error('[supabase] persist failed:', err instanceof Error ? err.message : err)
     await captureServerError(err, 'generate', { step: 'persist', kind })
@@ -265,8 +268,21 @@ function checkImageReference(value: unknown, field: string): ImageReference {
   }
 }
 
-async function queuedResponse(queued: unknown, endpointId: string, kind: GenerationKind) {
+async function queuedResponse(
+  queued: unknown,
+  endpointId: string,
+  kind: GenerationKind,
+  original?: { buffer: Buffer; mime: string } | null,
+) {
   const requestId = getFalQueueId(queued)
+  if (original) {
+    try {
+      await saveOriginalPhoto(requestId, original.buffer, original.mime)
+    } catch (err: unknown) {
+      console.error('[supabase] original photo save failed:', err instanceof Error ? err.message : err)
+      await captureServerError(err, 'generate', { step: 'save_original', kind })
+    }
+  }
   const user = await getSessionUser().catch(() => null)
   await recordGenerationJob({ requestId, endpointId, kind, admin: isAdminUser(user) })
   return Response.json({ requestId, endpointId, status: 'IN_QUEUE' })
@@ -372,9 +388,14 @@ async function handleGenerate(request: Request) {
         await finishGenerationJob(String(requestId), 'completed')
         let supabase = null
         if (imageUrl) {
+          const originalStoragePath =
+            persistKindForStatus === 'car'
+              ? await findOriginalPhotoPath(String(requestId)).catch(() => null)
+              : null
           supabase = await tryPersistGeneratedImage({
             imageUrl,
             kind: persistKindForStatus,
+            originalStoragePath,
             metadata: {
               source: 'fal_queue',
               fal_request_id: String(requestId),
@@ -520,7 +541,7 @@ async function handleGenerate(request: Request) {
           num_images: 1,
         },
       })
-      return queuedResponse(queued, FAL_MODEL, 'car_tweak')
+      return queuedResponse(queued, FAL_MODEL, 'car_tweak', originalCheck?.ok ? originalCheck : null)
     }
 
     if (typeof carImageDataUrl !== 'string' || !carImageDataUrl) {
@@ -552,7 +573,7 @@ async function handleGenerate(request: Request) {
         num_images: 1,
       },
     })
-    return queuedResponse(queued, FAL_MODEL, 'car')
+    return queuedResponse(queued, FAL_MODEL, 'car', carCheck)
   } catch (err: unknown) {
     await captureServerError(err, 'generate', {
       step: action === 'submit' ? 'fal_submit' : `fal_${String(action)}`,

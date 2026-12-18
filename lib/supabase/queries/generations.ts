@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { buildPublicUrl, requireServiceClient } from "@/lib/supabase/storage";
 import type { ListParams, ListResult } from "@/lib/admin/list";
+import { ORIGINAL_PHOTO_BUCKET } from "@/lib/customizer/originalPhoto";
 import { parseCarTags, type CarTags } from "@/lib/shop/recommendations";
 
 export type GenerationKind = "car" | "background";
@@ -8,6 +9,8 @@ export type GenerationKind = "car" | "background";
 export const GENERATION_KINDS: GenerationKind[] = ["car", "background"];
 
 export const GENERATION_SORTABLE = ["created_at"] as const;
+
+const ORIGINAL_URL_SECONDS = 60 * 60;
 
 export const GENERATION_BUCKETS = {
   car: { bucket: "car-images" },
@@ -24,6 +27,8 @@ export interface Generation {
   id: string;
   kind: GenerationKind;
   imageUrl: string;
+  originalUrl: string | null;
+  costUsd: number | null;
   bytes: number;
   model: string | null;
   tags: CarTags | null;
@@ -39,6 +44,7 @@ type GenerationRow = {
   bytes: number;
   metadata: unknown;
   tags?: unknown;
+  original_storage_path?: string | null;
   created_at: string;
   order_items?: { id: string; order_id: string; orders: { status: string } | null }[];
 };
@@ -54,6 +60,8 @@ function toGeneration(kind: GenerationKind, row: GenerationRow): Generation {
     id: row.id,
     kind,
     imageUrl: buildPublicUrl(GENERATION_BUCKETS[kind].bucket, row.storage_path),
+    originalUrl: null,
+    costUsd: null,
     bytes: row.bytes,
     model: modelFrom(row.metadata),
     tags: parseCarTags(row.tags),
@@ -64,6 +72,42 @@ function toGeneration(kind: GenerationKind, row: GenerationRow): Generation {
       status: item.orders?.status ?? "unknown",
     })),
   };
+}
+
+async function attachOriginalUrls(rows: GenerationRow[], generations: Generation[]) {
+  const paths = Array.from(
+    new Set(rows.map((row) => row.original_storage_path).filter((p): p is string => !!p)),
+  );
+  if (paths.length === 0) return;
+  const { data } = await requireServiceClient()
+    .storage.from(ORIGINAL_PHOTO_BUCKET)
+    .createSignedUrls(paths, ORIGINAL_URL_SECONDS);
+  const byPath = new Map((data ?? []).map((entry) => [entry.path, entry.signedUrl]));
+  rows.forEach((row, index) => {
+    if (row.original_storage_path) {
+      generations[index].originalUrl = byPath.get(row.original_storage_path) ?? null;
+    }
+  });
+}
+
+function requestIdFrom(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== "object") return null;
+  const id = (metadata as Record<string, unknown>).fal_request_id;
+  return typeof id === "string" ? id : null;
+}
+
+async function attachCosts(rows: GenerationRow[], generations: Generation[]) {
+  const ids = rows.map((row) => requestIdFrom(row.metadata)).filter((id): id is string => !!id);
+  if (ids.length === 0) return;
+  const { data } = await requireServiceClient()
+    .from("generation_jobs")
+    .select("fal_request_id, est_cost_usd")
+    .in("fal_request_id", ids);
+  const byRequest = new Map((data ?? []).map((job) => [job.fal_request_id, Number(job.est_cost_usd)]));
+  rows.forEach((row, index) => {
+    const id = requestIdFrom(row.metadata);
+    generations[index].costUsd = id ? (byRequest.get(id) ?? null) : null;
+  });
 }
 
 export async function listGenerations(
@@ -82,10 +126,9 @@ export async function listGenerations(
       .order("id")
       .range(params.from, params.to);
     if (error) return { data: null, error: error.message };
-    return {
-      data: { rows: data.map((row) => toGeneration(kind, row)), total: count ?? 0 },
-      error: null,
-    };
+    const generations = data.map((row) => toGeneration(kind, row));
+    await attachCosts(data, generations);
+    return { data: { rows: generations, total: count ?? 0 }, error: null };
   }
 
   const embed =
@@ -94,7 +137,7 @@ export async function listGenerations(
       : "order_items(id, order_id, orders(status))";
   let query = supabase
     .from("generated_car_images")
-    .select(`id, storage_path, bytes, metadata, tags, created_at, ${embed}`, { count: "exact" });
+    .select(`id, storage_path, bytes, metadata, tags, original_storage_path, created_at, ${embed}`, { count: "exact" });
   if (ordered === "no") query = query.is("order_items", null);
 
   const { data, error, count } = await query
@@ -102,13 +145,11 @@ export async function listGenerations(
     .order("id")
     .range(params.from, params.to);
   if (error) return { data: null, error: error.message };
-  return {
-    data: {
-      rows: (data as unknown as GenerationRow[]).map((row) => toGeneration(kind, row)),
-      total: count ?? 0,
-    },
-    error: null,
-  };
+  const rows = data as unknown as GenerationRow[];
+  const generations = rows.map((row) => toGeneration(kind, row));
+  await attachOriginalUrls(rows, generations);
+  await attachCosts(rows, generations);
+  return { data: { rows: generations, total: count ?? 0 }, error: null };
 }
 
 export async function carImageExists(id: string): Promise<boolean> {

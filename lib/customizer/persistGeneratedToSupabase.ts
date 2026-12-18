@@ -22,10 +22,12 @@ export async function persistFalImageToSupabase({
   imageUrl,
   kind,
   metadata = {},
+  originalStoragePath = null,
 }: {
   imageUrl: string
   kind: PersistFalKind
   metadata?: Record<string, unknown>
+  originalStoragePath?: string | null
 }): Promise<PersistFalResult | null> {
   const supabase = getServiceClient()
   if (!supabase || typeof imageUrl !== 'string' || !imageUrl.trim()) return null
@@ -39,8 +41,13 @@ export async function persistFalImageToSupabase({
   const bucket = kind === 'background' ? 'backgrounds' : 'car-images'
   const table = kind === 'background' ? 'generated_backgrounds' : 'generated_car_images'
 
-  return uploadWithDbInsert(supabase, {
-    bucket, storagePath, data: buf, contentType, table,
-    row: { storage_path: storagePath, content_type: contentType, bytes: buf.length, metadata },
-  })
+  const row: Record<string, unknown> = {
+    storage_path: storagePath,
+    content_type: contentType,
+    bytes: buf.length,
+    metadata,
+  }
+  if (kind === 'car' && originalStoragePath) row.original_storage_path = originalStoragePath
+
+  return uploadWithDbInsert(supabase, { bucket, storagePath, data: buf, contentType, table, row })
 }

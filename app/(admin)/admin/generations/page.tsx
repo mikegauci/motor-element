@@ -9,6 +9,7 @@ import {
   type Generation,
   type GenerationKind,
 } from "@/lib/supabase/queries/generations";
+import { listArtworkFiles, type ArtworkFile } from "@/lib/supabase/queries/artworkFiles";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { Pagination } from "@/components/admin/ui/Pagination";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
@@ -16,10 +17,20 @@ import { CAR_BODY_LABELS, CAR_ERA_LABELS, CAR_ORIGIN_LABELS } from "@/lib/shop/r
 
 const PATHNAME = "/admin/generations";
 
-const KIND_LABELS: Record<GenerationKind, string> = {
+type TabKind = GenerationKind | "artwork";
+
+const TABS: TabKind[] = [...GENERATION_KINDS, "artwork"];
+
+const KIND_LABELS: Record<TabKind, string> = {
   car: "Cars",
   background: "Backgrounds",
+  artwork: "Artwork",
 };
+
+function formatCost(costUsd: number | null) {
+  if (costUsd === null) return null;
+  return "$" + costUsd.toFixed(costUsd < 0.01 ? 4 : 3);
+}
 
 const ORDERED_FILTERS = [
   { value: null, label: "All" },
@@ -53,7 +64,29 @@ function GenerationTile({ generation }: { generation: Generation }) {
           sizes="(min-width: 1280px) 220px, (min-width: 640px) 30vw, 45vw"
           className="object-contain"
         />
+        {generation.originalUrl && (
+          <span className="absolute bottom-2 left-2 block h-16 w-16 overflow-hidden border border-border bg-obsidian">
+            <Image
+              src={generation.originalUrl}
+              alt={`Original photo ${generation.id.slice(0, 8)}`}
+              fill
+              sizes="64px"
+              unoptimized
+              className="object-cover"
+            />
+          </span>
+        )}
       </a>
+      {generation.originalUrl && (
+        <a
+          href={generation.originalUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="border-t border-border px-3 py-1.5 font-sub text-[10px] font-bold uppercase tracking-widest text-muted hover:text-white"
+        >
+          View original photo
+        </a>
+      )}
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="font-mono text-[11px] text-muted">
           {new Date(generation.createdAt).toLocaleString()}
@@ -61,6 +94,9 @@ function GenerationTile({ generation }: { generation: Generation }) {
         <p className="truncate font-body text-xs text-white" title={generation.model ?? undefined}>
           {shortModel(generation.model)} · {formatBytes(generation.bytes)}
         </p>
+        {generation.costUsd !== null && (
+          <p className="font-mono text-[11px] text-muted">Cost {formatCost(generation.costUsd)}</p>
+        )}
         {generation.tags && (
           <p className="font-body text-xs text-muted">
             {CAR_ORIGIN_LABELS[generation.tags.origin]} · {CAR_ERA_LABELS[generation.tags.era]}
@@ -88,6 +124,36 @@ function GenerationTile({ generation }: { generation: Generation }) {
   );
 }
 
+function ArtworkTile({ file }: { file: ArtworkFile }) {
+  return (
+    <li className="flex flex-col border border-border bg-obsidian">
+      <a
+        href={file.url}
+        target="_blank"
+        rel="noreferrer"
+        className="relative block aspect-square bg-[repeating-conic-gradient(#1f1f1f_0%_25%,#161616_0%_50%)] bg-[length:16px_16px]"
+      >
+        <Image
+          src={file.url}
+          alt={"Artwork " + file.path}
+          fill
+          sizes="(min-width: 1280px) 220px, (min-width: 640px) 30vw, 45vw"
+          className="object-contain"
+        />
+      </a>
+      <div className="flex flex-col gap-2 p-3">
+        <p className="font-mono text-[11px] text-muted">
+          {file.createdAt ? new Date(file.createdAt).toLocaleString() : "Unknown date"}
+        </p>
+        <p className="truncate font-body text-xs text-white" title={file.path}>
+          {file.folder}
+          {file.kind ? " · " + file.kind.replace(/_/g, " ") : ""} · {formatBytes(file.bytes)}
+        </p>
+      </div>
+    </li>
+  );
+}
+
 export default async function AdminGenerationsPage({
   searchParams,
 }: {
@@ -98,10 +164,14 @@ export default async function AdminGenerationsPage({
     pageSize: 24,
     sortable: GENERATION_SORTABLE,
     defaultSort: { column: "created_at", ascending: false },
-    filters: { kind: GENERATION_KINDS, ordered: ["yes", "no"] },
+    filters: { kind: TABS, ordered: ["yes", "no"] },
   });
-  const kind = (params.filters.kind ?? "car") as GenerationKind;
-  const { data, error } = await listGenerations(kind, params);
+  const kind = (params.filters.kind ?? "car") as TabKind;
+  const artwork = kind === "artwork" ? await listArtworkFiles(params) : null;
+  const generations = kind === "artwork" ? null : await listGenerations(kind, params);
+  const data = artwork ? artwork.data : generations?.data ?? null;
+  const error = artwork ? artwork.error : generations?.error ?? null;
+  const pageCost = generations?.data?.rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0) ?? 0;
 
   const tabClass = (active: boolean) =>
     `border px-3 py-2 font-sub text-xs font-bold uppercase tracking-widest transition-colors ${
@@ -113,12 +183,14 @@ export default async function AdminGenerationsPage({
       title="Generations"
       description={
         data
-          ? `${data.total} ${KIND_LABELS[kind].toLowerCase()}. Order links cover orders placed after PR 15.`
+          ? kind === "artwork"
+            ? `${data.total} files in the artwork bucket.`
+            : `${data.total} ${KIND_LABELS[kind].toLowerCase()}. Order links cover orders placed after PR 15. Est. fal cost on this page: ${formatCost(pageCost)}.`
           : undefined
       }
     >
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        {GENERATION_KINDS.map((value) => (
+        {TABS.map((value) => (
           <Link
             key={value}
             href={buildListHref(PATHNAME, {}, { kind: value === "car" ? null : value })}
@@ -150,9 +222,11 @@ export default async function AdminGenerationsPage({
       {data && data.rows.length > 0 && (
         <>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {data.rows.map((generation) => (
-              <GenerationTile key={generation.id} generation={generation} />
-            ))}
+            {kind === "artwork"
+              ? (data.rows as ArtworkFile[]).map((file) => <ArtworkTile key={file.path} file={file} />)
+              : (data.rows as Generation[]).map((generation) => (
+                  <GenerationTile key={generation.id} generation={generation} />
+                ))}
           </ul>
           <Pagination
             page={params.page}
