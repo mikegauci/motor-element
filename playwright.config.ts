@@ -37,6 +37,8 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120 * 1000,
       env: {
+        SITE_URL: SMOKE.baseUrl,
+        ADMIN_ALERT_EMAIL: "",
         PRINTIFY_DRY_RUN: "true",
         PRINTIFY_API_BASE_URL: `${SMOKE.printifyStubUrl}/v1`,
         STRIPE_WEBHOOK_SECRET: SMOKE.webhookSecret,

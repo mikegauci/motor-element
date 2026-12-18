@@ -36,6 +36,7 @@ const orderIdSchema = z.uuid();
 const reasonSchema = z.string().trim().max(500, "Keep it under 500 characters.").default("");
 
 export const addOrderNoteAction = adminFormAction(
+  "addOrderNote",
   z.object({
     orderId: orderIdSchema,
     note: z.string().trim().min(1, "Write a note.").max(2000, "Keep it under 2000 characters."),
@@ -45,12 +46,14 @@ export const addOrderNoteAction = adminFormAction(
 );
 
 export const retryFulfillmentAction = adminAction(
+  "retryFulfillment",
   z.object({ orderId: orderIdSchema }),
   async ({ orderId }, { user }) =>
     withRevalidate(orderId, retryFulfillment(orderId, adminOf(user)))
 );
 
 export const refundOrderAction = adminFormAction(
+  "refundOrder",
   z.object({
     orderId: orderIdSchema,
     amount: z
@@ -70,12 +73,14 @@ export const refundOrderAction = adminFormAction(
 );
 
 export const cancelOrderAction = adminFormAction(
+  "cancelOrder",
   z.object({ orderId: orderIdSchema, reason: reasonSchema }),
   async (input, { user }) =>
     withRevalidate(input.orderId, cancelOrder(input, adminOf(user)))
 );
 
 export const resendOrderEmailAction = adminAction(
+  "resendOrderEmail",
   z.object({ orderId: orderIdSchema, type: z.enum(ORDER_EMAIL_TYPES) }),
   async ({ orderId, type }, { user }) =>
     withRevalidate(orderId, resendOrderEmail(orderId, type, adminOf(user)))
@@ -84,11 +89,13 @@ export const resendOrderEmailAction = adminAction(
 const sideSchema = z.enum(["front", "back"]);
 
 export const prepareDesignerUploadAction = adminAction(
+  "prepareDesignerUpload",
   z.object({ orderId: orderIdSchema, itemId: z.uuid() }),
   async ({ orderId, itemId }) => prepareDesignerUpload(orderId, itemId)
 );
 
 export const setDesignerArtworkAction = adminAction(
+  "setDesignerArtwork",
   z.object({
     orderId: orderIdSchema,
     itemId: z.uuid(),
@@ -100,6 +107,7 @@ export const setDesignerArtworkAction = adminAction(
 );
 
 export const approveDesignerArtworkAction = adminAction(
+  "approveDesignerArtwork",
   z.object({ orderId: orderIdSchema }),
   async ({ orderId }, { user }) =>
     withRevalidate(orderId, approveDesignerArtwork(orderId, adminOf(user)))

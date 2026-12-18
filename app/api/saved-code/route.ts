@@ -24,7 +24,7 @@ function cleared() {
 }
 
 export async function GET(request: Request) {
-  const stored = cookies().get(SAVED_CODE_COOKIE)?.value;
+  const stored = (await cookies()).get(SAVED_CODE_COOKIE)?.value;
   if (!stored) return NextResponse.json({ saved: null }, { headers: NO_STORE });
   const code = normalizeSavedCode(stored);
   if (!code) return cleared();

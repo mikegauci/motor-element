@@ -13,7 +13,8 @@ function notFound() {
   return new NextResponse(null, { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
 }
 
-async function handler(_request: Request, { params }: { params: { id: string } }) {
+async function handler(_request: Request, { params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   if (!UUID.test(params.id)) return notFound();
   const supabase = requireServiceClient();
   const { data: review, error } = await supabase

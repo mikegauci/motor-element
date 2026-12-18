@@ -1,3 +1,4 @@
+import { ARTWORK, artworkUrl } from "@/lib/downloads/artwork";
 import { randomUUID } from 'node:crypto'
 import { getServiceClient, datedPath, uploadWithDbInsert } from '@/lib/supabase/storage'
 
@@ -24,12 +25,13 @@ export async function persistArtworkPngBuffer({
   const folder = metadata.kind === 'customer_photo' ? 'customer-photos' : 'designer-references'
   const path = datedPath(folder, `${randomUUID()}.png`)
 
-  return uploadWithDbInsert(supabase, {
-    bucket: 'artwork',
+  const result = await uploadWithDbInsert(supabase, {
+    bucket: ARTWORK,
     storagePath: path,
     data: buffer,
     contentType: ct,
     table: 'artwork',
     row: { storage_path: path, content_type: ct, bytes: buffer.length, metadata },
   })
+  return { ...result, publicUrl: artworkUrl(path) }
 }

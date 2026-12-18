@@ -139,10 +139,11 @@ function ChannelRow({
 }
 
 export default async function AdminDashboardPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const range = parseMetricsRange(searchParams);
   const prior = previousRange(range);

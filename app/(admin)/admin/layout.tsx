@@ -1,3 +1,4 @@
+import { SessionClock } from "@/components/admin/SessionClock";
 import "./admin.css";
 import { requireAdmin } from "@/lib/auth/admin";
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -15,6 +16,7 @@ export default async function AdminLayout({
   return (
     <>
       <AdminNav email={user.email}>{children}</AdminNav>
+      <SessionClock />
       <AdminToaster />
     </>
   );

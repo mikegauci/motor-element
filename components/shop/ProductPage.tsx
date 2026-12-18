@@ -728,6 +728,11 @@ export default function ProductPage({
       }
     }
 
+    if (!persistedArtworkUrl || (files?.text && !persistedTextArtworkUrl)) {
+      setDownloadExportError("We couldn't save the print file. Your design is still here. Please try again.");
+      return;
+    }
+
     const downloadExportsReady = downloadArtworkEnabled
       ? artworkHasExtras
         ? !!(persistedDownloadFullUrl && persistedDownloadCarOnlyUrl)

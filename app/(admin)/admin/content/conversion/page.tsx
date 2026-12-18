@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { DataTable, type Column } from "@/components/admin/ui/DataTable";
 import { StatusBadge, type BadgeTone } from "@/components/admin/ui/StatusBadge";
@@ -48,6 +49,7 @@ const COLUMNS: Column<FirstOrderSignup>[] = [
 ];
 
 export default async function ConversionPage() {
+  await requireAdmin();
   const [{ data, error }, stats, toasts] = await Promise.all([
     getAdminContent("conversion"),
     getFirstOrderSignupStats(),

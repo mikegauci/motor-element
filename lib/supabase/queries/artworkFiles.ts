@@ -1,3 +1,4 @@
+import { ARTWORK, artworkObject, artworkUrl } from "@/lib/downloads/artwork";
 import { buildPublicUrl, requireServiceClient } from "@/lib/supabase/storage";
 import type { ListParams, ListResult } from "@/lib/admin/list";
 
@@ -51,7 +52,7 @@ type StorageEntry = {
   metadata?: { size?: number } | null;
 };
 
-type ListedFile = StorageEntry & { path: string };
+type ListedFile = StorageEntry & { path: string; bucket: string };
 
 type OrderItemRef = {
   id: string;
@@ -63,8 +64,8 @@ type OrderItemRef = {
 
 const ROLE_ORDER: ArtworkRole[] = ["mockup", "print", "front", "text", "back"];
 
-async function collectFiles(prefix: string, depth: number): Promise<ListedFile[]> {
-  const storage = requireServiceClient().storage.from(ARTWORK_BUCKET);
+async function collectFiles(prefix: string, depth: number, bucket: string): Promise<ListedFile[]> {
+  const storage = requireServiceClient().storage.from(bucket);
   const { data, error } = await storage.list(prefix, { limit: 1000, sortBy: { column: "name", order: "asc" } });
   if (error) throw new Error(error.message);
   const files: ListedFile[] = [];
@@ -72,9 +73,9 @@ async function collectFiles(prefix: string, depth: number): Promise<ListedFile[]
   for (const entry of data ?? []) {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.id) {
-      if (entry.name !== ".emptyFolderPlaceholder") files.push({ ...entry, path });
+      if (entry.name !== ".emptyFolderPlaceholder") files.push({ ...entry, path, bucket });
     } else if (depth < MAX_DEPTH) {
-      nested.push(collectFiles(path, depth + 1));
+      nested.push(collectFiles(path, depth + 1, bucket));
     }
   }
   const children = await Promise.all(nested);
@@ -83,6 +84,8 @@ async function collectFiles(prefix: string, depth: number): Promise<ListedFile[]
 
 function pathFromUrl(url: string | null): string | null {
   if (!url) return null;
+  const object = artworkObject(url, true);
+  if (object) return object.path;
   const match = /\/storage\/v1\/object\/public\/artwork\/([^?]+)/.exec(url);
   return match ? decodeURIComponent(match[1]) : null;
 }
@@ -93,8 +96,9 @@ function pathsInJson(value: unknown): string[] {
 }
 
 async function loadFiles(): Promise<ArtworkFile[]> {
-  const [entries, artworkRows] = await Promise.all([
-    collectFiles("", 0),
+  const [entries, privateFiles, artworkRows] = await Promise.all([
+    collectFiles("", 0, ARTWORK_BUCKET),
+    collectFiles("", 0, ARTWORK),
     requireServiceClient().from("artwork").select("storage_path, metadata"),
   ]);
   const kinds = new Map<string, string>();
@@ -102,12 +106,12 @@ async function loadFiles(): Promise<ArtworkFile[]> {
     const kind = (row.metadata as { kind?: unknown } | null)?.kind;
     if (typeof kind === "string") kinds.set(row.storage_path, kind);
   }
-  return entries
+  return entries.concat(privateFiles)
     .map((entry) => ({
       path: entry.path,
       folder: entry.path.split("/")[0],
       kind: kinds.get(entry.path) ?? null,
-      url: buildPublicUrl(ARTWORK_BUCKET, entry.path),
+      url: entry.bucket === ARTWORK ? artworkUrl(entry.path) : buildPublicUrl(ARTWORK_BUCKET, entry.path),
       bytes: entry.metadata?.size ?? 0,
       createdAt: entry.created_at ?? "",
     }))

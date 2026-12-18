@@ -1,3 +1,4 @@
+import { checkedFetch } from '@/lib/api/checkedFetch'
 import { supabase } from '@/lib/supabase/client'
 
 type SignedUploadTarget = {
@@ -16,7 +17,7 @@ export async function directUpload(
   blob: Blob,
   contentType: string
 ): Promise<SignedUploadTarget> {
-  const res = await fetch(endpoint, {
+  const res = await checkedFetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

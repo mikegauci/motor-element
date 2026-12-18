@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { AboutEditor } from "@/components/admin/content/AboutEditor";
@@ -7,6 +8,7 @@ import { getAdminContent } from "@/lib/supabase/queries/content";
 export const metadata = { title: "About content | Admin" };
 
 export default async function AboutContentPage() {
+  await requireAdmin();
   const { data, error } = await getAdminContent("about");
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { updateCustomerAction } from "@/app/(admin)/admin/customers/actions";
@@ -46,7 +46,7 @@ function CustomerEditForm({
   customer: Customer;
   onDone: () => void;
 }) {
-  const [state, formAction] = useFormState<FormState, FormData>(
+  const [state, formAction] = useActionState<FormState, FormData>(
     updateCustomerAction,
     null
   );

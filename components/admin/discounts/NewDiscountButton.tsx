@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { createDiscountAction } from "@/app/(admin)/admin/discounts/actions";
@@ -24,7 +24,7 @@ const KIND_OPTIONS = [
 function NewDiscountForm({ onDone }: { onDone: () => void }) {
   const router = useRouter();
   const [kind, setKind] = useState<"percent" | "amount">("percent");
-  const [state, formAction] = useFormState<FormState, FormData>(createDiscountAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(createDiscountAction, null);
   const onSuccess = useCallback(() => {
     router.refresh();
     onDone();

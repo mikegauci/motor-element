@@ -87,7 +87,8 @@ const createSchema = z
     }
   });
 
-export const createDiscountAction = adminFormAction(createSchema, async (input, { user }) => {
+export const createDiscountAction = adminFormAction(
+  "createDiscount",createSchema, async (input, { user }) => {
   try {
     const discount = await createDiscount({
       code: input.code,
@@ -116,6 +117,7 @@ export const createDiscountAction = adminFormAction(createSchema, async (input, 
 });
 
 export const setDiscountActiveAction = adminAction(
+  "setDiscountActive",
   z.object({ id: z.string().regex(/^promo_[A-Za-z0-9]+$/), active: z.boolean() }),
   async ({ id, active }) => {
     try {

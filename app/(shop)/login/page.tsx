@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
+import { staffDestination } from "@/lib/auth/staff";
 import { isAdminUser } from "@/lib/auth/roles";
 
 const LINK_MESSAGES: Record<string, string> = {
@@ -175,12 +176,9 @@ function PasswordForm() {
     }
 
     const next = searchParams.get("next");
-    const destination =
-      next && next.startsWith("/") && !next.startsWith("//")
-        ? next
-        : isAdminUser(data.user)
-          ? "/admin"
-          : "/account";
+    const destination = isAdminUser(data.user)
+      ? "/auth/staff?next=" + encodeURIComponent(staffDestination(next))
+      : "/account";
     window.location.assign(destination);
   }
 

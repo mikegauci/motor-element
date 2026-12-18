@@ -1,3 +1,4 @@
+import { ARTWORK } from "@/lib/downloads/artwork";
 import { fail, ok, type ActionResult } from "@/lib/admin/action";
 import { createSignedUpload, storedDownloadObject } from "@/lib/downloads/privateDownloads";
 import { sendOrderEmail } from "@/lib/email/sendOrderEmail";
@@ -380,7 +381,7 @@ export async function prepareDesignerUpload(orderId: string, itemId: string) {
 
 function isDesignerArtworkUrl(url: string) {
   const object = storedDownloadObject(url);
-  return object?.bucket === "artwork" && object.path.startsWith("designer/");
+  return (object?.bucket === "artwork" || object?.bucket === ARTWORK) && object.path.startsWith("designer/");
 }
 
 export async function setDesignerArtwork(

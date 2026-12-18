@@ -291,7 +291,7 @@ function textTooLong(...values: unknown[]) {
 async function handleGenerate(request: Request) {
   const apiKey = process.env.FAL_API_KEY
   if (!apiKey || typeof apiKey !== 'string') {
-    return Response.json({ error: 'Server missing FAL_API_KEY' }, { status: 500 })
+    return Response.json({ error: 'Image generation is temporarily unavailable.' }, { status: 500 })
   }
 
   const parsed = await readJsonBody(request, MAX_BODY_BYTES)
@@ -346,9 +346,6 @@ async function handleGenerate(request: Request) {
           finalResult?.data?.images?.[0]?.url ||
           finalResult?.images?.[0]?.url ||
           finalResult?.output?.images?.[0]?.url
-        if (imageUrl && persistKindForStatus === 'car') {
-          console.log(`\n[generate-car] Result (no transparency): ${imageUrl}\n`)
-        }
         await finishGenerationJob(String(requestId), 'completed')
         let supabase = null
         if (imageUrl) {
@@ -389,7 +386,7 @@ async function handleGenerate(request: Request) {
           status,
           requestId: String(requestId),
           endpointId: String(endpointId),
-          error: errField ?? `Request ${status.toLowerCase()}`,
+          error: `Request ${status.toLowerCase()}`,
         })
       }
       return Response.json({
@@ -432,8 +429,6 @@ async function handleGenerate(request: Request) {
         if (limited) return limited
         const tweakImageUrlForFal = await tweakImage.upload()
         const prompt = buildBackgroundTweakPrompt(String(backgroundValue ?? ''))
-        console.log(`\n[generate-background-tweak] Prompt sent to Fal (${MODEL_TWEAK}):\n`)
-        console.log(prompt)
         const queued = await fal.queue.submit(MODEL_TWEAK, {
           input: {
             prompt,
@@ -452,8 +447,6 @@ async function handleGenerate(request: Request) {
         if (limited) return limited
         const imageUrl = await uploadImageBuffer(check.buffer, check.mime)
         const prompt = buildBackgroundPrompt(String(backgroundValue ?? ''))
-        console.log(`\n[generate-background-edit] Prompt sent to Fal (${IMAGE_BACKGROUNDS}):\n`)
-        console.log(prompt)
         const queued = await fal.queue.submit(IMAGE_BACKGROUNDS, {
           input: {
             prompt,
@@ -469,8 +462,6 @@ async function handleGenerate(request: Request) {
       const limited = await enforceGenerationQuota(request, 'edit')
       if (limited) return limited
       const prompt = buildNanoBananaBackgroundPrompt(String(backgroundValue ?? ''))
-      console.log(`\n[generate-background-text] Prompt sent to Fal (${TEXT_BACKGROUNDS}):\n`)
-      console.log(prompt)
       const queued = await fal.queue.submit(TEXT_BACKGROUNDS, {
         input: { prompt },
       })
@@ -493,8 +484,6 @@ async function handleGenerate(request: Request) {
         ? await uploadImageBuffer(originalCheck.buffer, originalCheck.mime)
         : null
       const imageUrls = originalPhotoUrl ? [originalPhotoUrl, tweakImageUrlForFal] : [tweakImageUrlForFal]
-      console.log(`\n[generate-car-tweak] Prompt sent to Fal (${FAL_MODEL}):\n`)
-      console.log(prompt)
       const queued = await fal.queue.submit(FAL_MODEL, {
         input: {
           prompt,
@@ -523,10 +512,6 @@ async function handleGenerate(request: Request) {
       customerNotes: typeof customerNotes === 'string' ? customerNotes : undefined,
     })
     const imageUrlsForFal = [carImageUrl, styleRefUrl]
-    console.log(`\n[generate-car] Prompt sent to Fal (${FAL_MODEL}) with ${imageUrlsForFal.length} image_urls:`)
-    console.log(`  [1] (original) ${carImageUrl}`)
-    console.log(`  [2] (style-ref) ${styleRefUrl}`)
-    console.log(prompt)
     const queued = await fal.queue.submit(FAL_MODEL, {
       input: {
         prompt,
@@ -544,16 +529,8 @@ async function handleGenerate(request: Request) {
       mode: typeof mode === 'string' ? mode : null,
       endpointId: endpointId ? String(endpointId) : null,
     })
-    const falErr = err as { message?: string; body?: unknown }
-    const message = falErr?.message || String(err)
-    const body =
-      falErr?.body && typeof falErr.body === 'object'
-        ? JSON.stringify(falErr.body)
-        : falErr?.body
-    return Response.json(
-      { error: body ? `${message}: ${body}` : message },
-      { status: 500 }
-    )
+    return Response.json({ error: 'Could not generate the image. Please try again.' }, { status: 500 })
+
   }
 }
 

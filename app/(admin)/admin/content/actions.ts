@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { adminAction, fail, ok } from "@/lib/admin/action";
 import {
@@ -51,6 +51,7 @@ function describeIssue(issue: z.core.$ZodIssue) {
 }
 
 export const saveContentAction = adminAction(
+  "saveContent",
   z.object({ key: z.enum(CONTENT_KEYS as [ContentKey, ...ContentKey[]]), data: z.unknown() }),
   async ({ key, data }, { user }) => {
     const parsed = CONTENT_SCHEMAS[key].safeParse(data);
@@ -62,19 +63,19 @@ export const saveContentAction = adminAction(
         replacedHeroImages(previous as ContentData<"hero"> | null, parsed.data as ContentData<"hero">)
       );
     }
-    revalidateTag(contentTag(key));
+    updateTag(contentTag(key));
     revalidatePath("/admin/content", "layout");
     return ok(undefined, "Saved and published");
   }
 );
 
 function revalidateFaqs() {
-  revalidateTag(FAQ_TAG);
+  updateTag(FAQ_TAG);
   revalidatePath("/admin/content/faq");
 }
 
 function revalidateReviews() {
-  revalidateTag(REVIEWS_TAG);
+  updateTag(REVIEWS_TAG);
   revalidatePath("/admin/content/reviews");
 }
 
@@ -90,7 +91,8 @@ const groupInput = z.object({
   title: z.string().trim().min(1, "Required").max(80),
 });
 
-export const createFaqGroupAction = adminAction(groupInput, async ({ slug, title }) => {
+export const createFaqGroupAction = adminAction(
+  "createFaqGroup",groupInput, async ({ slug, title }) => {
   const { error } = await createFaqGroup(slug, title);
   if (error) return fail(error);
   revalidateFaqs();
@@ -98,6 +100,7 @@ export const createFaqGroupAction = adminAction(groupInput, async ({ slug, title
 });
 
 export const updateFaqGroupAction = adminAction(
+  "updateFaqGroup",
   groupInput.extend({ id: z.uuid() }),
   async ({ id, slug, title }) => {
     const { error } = await updateFaqGroup(id, slug, title);
@@ -107,14 +110,16 @@ export const updateFaqGroupAction = adminAction(
   }
 );
 
-export const deleteFaqGroupAction = adminAction(z.object({ id: z.uuid() }), async ({ id }) => {
+export const deleteFaqGroupAction = adminAction(
+  "deleteFaqGroup",z.object({ id: z.uuid() }), async ({ id }) => {
   const { error } = await deleteFaqGroup(id);
   if (error) return fail(error);
   revalidateFaqs();
   return ok(undefined, "Group deleted");
 });
 
-export const reorderFaqGroupsAction = adminAction(z.object({ orderedIds }), async (input) => {
+export const reorderFaqGroupsAction = adminAction(
+  "reorderFaqGroups",z.object({ orderedIds }), async (input) => {
   const { error } = await reorderFaqGroups(input.orderedIds);
   if (error) return fail(error);
   revalidateFaqs();
@@ -122,6 +127,7 @@ export const reorderFaqGroupsAction = adminAction(z.object({ orderedIds }), asyn
 });
 
 export const saveFaqItemAction = adminAction(
+  "saveFaqItem",
   faqItemSchema.extend({
     id: z.uuid().optional(),
     groupId: z.uuid(),
@@ -136,21 +142,24 @@ export const saveFaqItemAction = adminAction(
   }
 );
 
-export const deleteFaqItemAction = adminAction(z.object({ id: z.uuid() }), async ({ id }) => {
+export const deleteFaqItemAction = adminAction(
+  "deleteFaqItem",z.object({ id: z.uuid() }), async ({ id }) => {
   const { error } = await deleteFaqItem(id);
   if (error) return fail(error);
   revalidateFaqs();
   return ok(undefined, "Question deleted");
 });
 
-export const reorderFaqItemsAction = adminAction(z.object({ orderedIds }), async (input) => {
+export const reorderFaqItemsAction = adminAction(
+  "reorderFaqItems",z.object({ orderedIds }), async (input) => {
   const { error } = await reorderFaqItems(input.orderedIds);
   if (error) return fail(error);
   revalidateFaqs();
   return ok(undefined, "Order saved");
 });
 
-export const reorderHomeFaqsAction = adminAction(z.object({ orderedIds }), async (input) => {
+export const reorderHomeFaqsAction = adminAction(
+  "reorderHomeFaqs",z.object({ orderedIds }), async (input) => {
   const { error } = await reorderHomeFaqs(input.orderedIds);
   if (error) return fail(error);
   revalidateFaqs();
@@ -158,6 +167,7 @@ export const reorderHomeFaqsAction = adminAction(z.object({ orderedIds }), async
 });
 
 export const saveReviewAction = adminAction(
+  "saveReview",
   reviewSchema.extend({ id: z.uuid().optional() }),
   async (input) => {
     const { error } = await saveReview(input);
@@ -168,6 +178,7 @@ export const saveReviewAction = adminAction(
 );
 
 export const setReviewPublishedAction = adminAction(
+  "setReviewPublished",
   z.object({ id: z.uuid(), published: z.boolean() }),
   async ({ id, published }) => {
     const { error } = await setReviewPublished(id, published);
@@ -177,7 +188,8 @@ export const setReviewPublishedAction = adminAction(
   }
 );
 
-export const deleteReviewAction = adminAction(z.object({ id: z.uuid() }), async ({ id }) => {
+export const deleteReviewAction = adminAction(
+  "deleteReview",z.object({ id: z.uuid() }), async ({ id }) => {
   const { error } = await deleteReview(id);
   if (error) return fail(error);
   revalidateReviews();
@@ -188,7 +200,8 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-export const importEtsyReviewsAction = adminAction(z.object({}), async () => {
+export const importEtsyReviewsAction = adminAction(
+  "importEtsyReviews",z.object({}), async () => {
   try {
     const { fetched, importable, ratings } = await fetchImportableEtsyReviews();
     const { error: ratingsError } = await saveEtsyListingRatings(ratings);

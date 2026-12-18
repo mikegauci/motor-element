@@ -122,10 +122,11 @@ const columns: Column<CustomerSummary>[] = [
 ];
 
 export default async function AdminCustomersPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const tagCounts = await getCustomerTagCounts();
   const tags = (tagCounts.data ?? []).map((row) => row.tag);

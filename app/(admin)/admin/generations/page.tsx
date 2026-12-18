@@ -232,10 +232,11 @@ function ArtworkTile({ file }: { file: ArtworkFile }) {
 }
 
 export default async function AdminGenerationsPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const params = parseListParams(searchParams, {
     pageSize: 24,

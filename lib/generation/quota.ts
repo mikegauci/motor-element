@@ -1,3 +1,4 @@
+import { challenge } from '@/lib/api/challenge'
 import { randomUUID } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { getSessionUser } from '@/lib/auth/admin'
@@ -6,11 +7,9 @@ import {
   enforceRateLimits,
   ipRule,
   peekRateLimit,
-  recordRateLimitHit,
   type RateLimitRule,
 } from '@/lib/api/rateLimit'
-import { sendAdminAlert } from '@/lib/email/sendAdminAlert'
-import { captureServerError } from '@/lib/observability/server'
+import { reserve } from '@/lib/api/budget'
 import { SIGN_IN_REQUIRED_CODE } from './quotaEvents'
 
 type GenerationBucket = 'design' | 'edit'
@@ -22,7 +21,6 @@ const GENERATION_QUOTAS: Record<Exclude<GenerationTier, 'admin'>, Record<Generat
 }
 
 const ANONYMOUS_DESIGNS_PER_IP = 10
-const SITE_ALERT_THRESHOLD = 100
 const SESSION_COOKIE = 'me_gen_sid'
 const DAY_SEC = 24 * 60 * 60
 
@@ -30,8 +28,8 @@ const QUOTA_EXCEEDED_CODE = 'GENERATION_QUOTA_EXCEEDED'
 
 type QuotaSubject = { tier: GenerationTier; key: string | null }
 
-function generationSessionId() {
-  const store = cookies()
+async function generationSessionId() {
+  const store = await cookies()
   const existing = store.get(SESSION_COOKIE)?.value
   if (existing && /^[0-9a-f-]{36}$/.test(existing)) return existing
   const sid = randomUUID()
@@ -49,7 +47,7 @@ async function quotaSubject(): Promise<QuotaSubject> {
   const user = await getSessionUser().catch(() => null)
   if (isAdminUser(user)) return { tier: 'admin', key: null }
   if (user) return { tier: 'signed_in', key: `user:${user.id}` }
-  return { tier: 'anonymous', key: `sid:${generationSessionId()}` }
+  return { tier: 'anonymous', key: `sid:${await generationSessionId()}` }
 }
 
 function quotaKey(bucket: GenerationBucket, subjectKey: string) {
@@ -71,34 +69,14 @@ function quotaRule(subject: QuotaSubject, bucket: GenerationBucket): RateLimitRu
   }
 }
 
-async function countSiteGeneration() {
-  const day = new Date().toISOString().slice(0, 10)
-  const { hits } = await recordRateLimitHit({
-    key: `generate:site:${day}`,
-    limit: Number.MAX_SAFE_INTEGER,
-    windowSec: 2 * DAY_SEC,
-  })
-  if (hits !== SITE_ALERT_THRESHOLD) return
-  try {
-    await sendAdminAlert({
-      subject: `AI generations passed ${SITE_ALERT_THRESHOLD} today`,
-      lines: [
-        ['Date (UTC)', day],
-        ['Generations so far', hits],
-        ['Note', 'Generation is still running. Check fal.ai spend and admin Generations for unusual activity.'],
-      ],
-    })
-  } catch (err) {
-    await captureServerError(err, 'generate', { step: 'site_generation_alert' })
-  }
-}
-
 export async function enforceGenerationQuota(
   request: Request,
   bucket: GenerationBucket,
 ): Promise<Response | null> {
   const subject = await quotaSubject()
-  if (subject.tier === 'admin') return null
+  if (subject.tier === 'admin') return reserve('ai')
+  const check = await challenge(request, 'generate')
+  if (check) return check
   const rules: RateLimitRule[] = [
     ipRule(request, 'generate', 10, 10 * 60, 'You are generating designs too quickly. Please wait a few minutes and try again.'),
     ipRule(request, 'generate-day', 60, DAY_SEC, 'Daily design limit reached for this network. Please try again tomorrow.'),
@@ -118,8 +96,7 @@ export async function enforceGenerationQuota(
   }
   const limited = await enforceRateLimits(rules)
   if (limited) return limited
-  await countSiteGeneration()
-  return null
+  return reserve('ai')
 }
 
 export async function readGenerationQuota() {

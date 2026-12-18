@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
-export async function GET(request: Request, { params }: { params: { token: string } }) {
+export async function GET(request: Request, { params: pendingParams }: { params: Promise<{ token: string }> }) {
+  const params = await pendingParams;
   const limited = await enforceRateLimits([
     ipRule(request, 'saved-design-read', 30, 10 * 60, 'Too many requests. Please wait a moment.'),
   ])

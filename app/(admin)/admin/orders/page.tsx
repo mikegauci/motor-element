@@ -139,10 +139,11 @@ const columns: Column<Order>[] = [
 ];
 
 export default async function AdminOrdersPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const params = parseListParams(searchParams, {
     sortable: ORDER_SORTABLE,

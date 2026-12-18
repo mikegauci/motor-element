@@ -17,11 +17,12 @@ function maskEmail(email: string) {
   return `${visible}${"•".repeat(Math.min(4, Math.max(1, local.length - visible.length)))}@${domain}`;
 }
 
-export default function UnsubscribePage({
-  searchParams,
+export default async function UnsubscribePage({
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: { e?: string; t?: string };
+  searchParams: Promise<{ e?: string; t?: string }>;
 }) {
+  const searchParams = await pendingSearchParams;
   const email = verifyUnsubscribeToken(searchParams.e, searchParams.t);
 
   return (

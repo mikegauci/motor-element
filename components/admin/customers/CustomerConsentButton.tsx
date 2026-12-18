@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { MailCheck, MailX } from "lucide-react";
 import { setCustomerConsentAction } from "@/app/(admin)/admin/customers/actions";
@@ -57,7 +57,7 @@ function ConsentForm({
   onDone: () => void;
 }) {
   const router = useRouter();
-  const [state, formAction] = useFormState<FormState, FormData>(setCustomerConsentAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(setCustomerConsentAction, null);
   const onSuccess = useCallback(() => {
     onDone();
     router.refresh();

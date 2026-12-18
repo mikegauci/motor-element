@@ -68,10 +68,11 @@ function Section({
 }
 
 export default async function AdminProductEditorPage({
-  params,
+  params: pendingParams,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const params = await pendingParams;
   await requireAdmin();
   if (!isUuid(params.id)) notFound();
   const { data: product } = await getProductForAdmin(params.id);

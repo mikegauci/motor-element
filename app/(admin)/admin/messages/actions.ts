@@ -9,6 +9,7 @@ import {
 } from "@/lib/supabase/queries/contactMessages";
 
 export const setContactMessageStatusAction = adminAction(
+  "setContactMessageStatus",
   z.object({ id: z.uuid(), status: z.enum(CONTACT_MESSAGE_STATUSES) }),
   async ({ id, status }, { user }) => {
     const { updated, error } = await setContactMessageStatus(id, status, user.email ?? user.id);
@@ -20,6 +21,7 @@ export const setContactMessageStatusAction = adminAction(
 );
 
 export const markContactMessageReadAction = adminAction(
+  "markContactMessageRead",
   z.object({ id: z.uuid() }),
   async ({ id }, { user }) => {
     const { updated, error } = await setContactMessageStatus(id, "read", user.email ?? user.id, [

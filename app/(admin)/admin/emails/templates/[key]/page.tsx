@@ -10,7 +10,8 @@ import { buttonClass } from "@/components/admin/ui/classes";
 export const metadata = { title: "Email template | Admin" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminEmailTemplatePage({ params }: { params: { key: string } }) {
+export default async function AdminEmailTemplatePage({ params: pendingParams }: { params: Promise<{ key: string }> }) {
+  const params = await pendingParams;
   await requireAdmin();
   const preview = findEmailPreview(params.key);
   if (!preview) notFound();

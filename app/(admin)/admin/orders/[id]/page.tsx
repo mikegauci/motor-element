@@ -228,7 +228,8 @@ function ItemCard({
   );
 }
 
-export default async function AdminOrderDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderDetailPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   await requireAdmin();
   if (!isUuid(params.id)) notFound();
   const { data: order, error } = await getOrderForAdmin(params.id);

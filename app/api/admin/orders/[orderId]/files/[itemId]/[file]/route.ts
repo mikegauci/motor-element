@@ -11,8 +11,9 @@ const FILE_KINDS: DownloadFileKind[] = ['full', 'car']
 
 export async function GET(
   _request: Request,
-  { params }: { params: { orderId: string; itemId: string; file: string } }
+  { params: pendingParams }: { params: Promise<{ orderId: string; itemId: string; file: string }> }
 ) {
+  const params = await pendingParams;
   const auth = await requireAdminApi()
   if (auth.response) return auth.response
 

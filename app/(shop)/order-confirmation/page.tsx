@@ -53,10 +53,11 @@ async function productNames(order: Order) {
 }
 
 export default async function OrderConfirmationPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: { session_id?: string };
+  searchParams: Promise<{ session_id?: string }>;
 }) {
+  const searchParams = await pendingSearchParams;
   const sessionId = searchParams.session_id;
 
   if (!sessionId || !SESSION_ID_PATTERN.test(sessionId)) {
@@ -103,7 +104,7 @@ export default async function OrderConfirmationPage({
   const names = await productNames(order);
   const items = order.items ?? [];
   const hasDesignerItems = items.some((item) => item.illustrationMode === "designer");
-  const savedCode = normalizeSavedCode(cookies().get(SAVED_CODE_COOKIE)?.value);
+  const savedCode = normalizeSavedCode((await cookies()).get(SAVED_CODE_COOKIE)?.value);
   const usedSavedCode = isPaid && !!savedCode && order.discountCode?.toUpperCase() === savedCode;
 
   return (

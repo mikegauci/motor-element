@@ -1,5 +1,6 @@
 'use client'
 
+import { checkedFetch } from '@/lib/api/checkedFetch'
 import { useState, type RefObject } from 'react'
 import type { SavedCustomBackground } from '@/components/shop/customizer/types'
 import { PENDING_BACKGROUND_KEY, CUSTOM_BACKGROUND_PREFIX } from '@/components/shop/customizer/constants'
@@ -144,7 +145,7 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
     setCustomBackgroundError('')
     const runId = job.beginRun()
     try {
-      const res = await fetch('/api/generate', {
+      const res = await checkedFetch('/api/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'submit', mode: 'background', backgroundImageDataUrl: deps.customBackgroundImageDataUrl, backgroundValue: deps.customBackgroundValue.trim() }),
       })
@@ -176,7 +177,7 @@ export function useBackgroundGeneration(deps: BackgroundGenerationDeps) {
     setCustomBackgroundError('')
     const runId = job.beginRun()
     try {
-      const res = await fetch('/api/generate', {
+      const res = await checkedFetch('/api/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'submit', mode: 'background', backgroundValue: tweakText, backgroundTweakImageUrl: selectedCustomBg.resultUrl }),
       })

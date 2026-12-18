@@ -38,7 +38,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default async function AdminAnalyticsPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function AdminAnalyticsPage({ searchParams: pendingSearchParams }: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const range = parseMetricsRange(searchParams);
   const result = await getVisitorAnalytics(range);

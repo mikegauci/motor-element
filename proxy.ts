@@ -16,7 +16,7 @@ import {
   prefersMarkdown,
 } from "@/lib/seo/markdownNegotiation";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   try {
     return await guardRequest(request);
   } catch (error) {
