@@ -35,6 +35,7 @@ const serverSchema = z.object({
   MARKETING_POSTAL_ADDRESS: optional,
   SITE_URL: optional,
   NEXT_PUBLIC_SITE_URL: optional,
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: optional,
   NEXT_PUBLIC_POSTHOG_KEY: optional,
   NEXT_PUBLIC_POSTHOG_HOST: optional,
   POSTHOG_PERSONAL_API_KEY: optional,

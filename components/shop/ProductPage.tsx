@@ -58,6 +58,8 @@ import StepSection from "./product/StepSection";
 import TrustBlock from "./product/TrustBlock";
 import ProductRating, { type ProductRatingSummary } from "./product/ProductRating";
 import StickyCartBar from "./product/StickyCartBar";
+import { AnalyticsEvent } from "@/components/shared/AnalyticsEvent";
+import { dollars } from "@/lib/analytics/ga";
 import {
   MOCKUP_ANCHOR_ID,
   PRODUCT_STEPS,
@@ -798,6 +800,22 @@ export default function ProductPage({
 
   return (
     <div className="mx-auto max-w-7xl px-6 pb-6 pt-6 lg:pt-10">
+      <AnalyticsEvent
+        key={product.id}
+        name="view_item"
+        params={{
+          currency: "USD",
+          value: dollars(fromPrice),
+          items: [
+            {
+              item_id: product.id,
+              item_name: product.name,
+              price: dollars(fromPrice),
+              quantity: 1,
+            },
+          ],
+        }}
+      />
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           {hasGeneratedImage && !isDesignerMode && (
