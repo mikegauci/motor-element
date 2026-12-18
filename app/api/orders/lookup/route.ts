@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { enforceRateLimits, ipRule, isSameOriginRequest } from '@/lib/api/rateLimit'
 import { readJsonBody } from '@/lib/api/imageInput'
 import { emailRateKey, padResponseTime } from '@/lib/api/timing'
-import { parseOrderNumber, toCustomerOrderViews } from '@/lib/orders/customerOrderView'
+import { matchesOrderNumber, parseOrderNumber, toCustomerOrderViews } from '@/lib/orders/customerOrderView'
 import { getCustomerOrdersByEmail } from '@/lib/supabase/queries/orders'
 
 export const runtime = 'nodejs'
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const match = (orders ?? []).find((order) => order.id.startsWith(orderNumber))
+  const match = (orders ?? []).find((order) => matchesOrderNumber(order, orderNumber))
   if (!match) {
     await padResponseTime(startedAt, MIN_RESPONSE_MS)
     return NextResponse.json({ error: NOT_FOUND }, { status: 404, headers: NO_STORE })

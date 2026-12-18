@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { orderRef } from "@/lib/orders/orderRef";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -247,7 +248,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
 
   return (
     <AdminPage
-      title={`Order ${order.id.slice(0, 8)}`}
+      title={`Order ${orderRef(order)}`}
       description={
         <span className="flex flex-wrap items-center gap-2">
           <StatusBadge tone={ORDER_STATUS_TONES[order.status] ?? "neutral"}>

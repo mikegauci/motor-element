@@ -11,6 +11,7 @@ import {
   sectionHeading,
   siteUrl,
 } from '../layout'
+import { orderRef } from '@/lib/orders/orderRef'
 import type { OrderShippingAddress, OrderShippingMethod } from '@/types/order'
 import { EXPRESS_DESIGNER_NOTE, shippingLabel } from '@/lib/shop/shipping'
 
@@ -36,6 +37,7 @@ export interface OrderEmailItem {
 
 export interface OrderEmailData {
   orderId: string
+  orderNumber: number | null
   customerName: string | null
   total: number
   discount: { code: string | null; amount: number } | null
@@ -53,8 +55,8 @@ interface RenderedEmail {
   text: string
 }
 
-function orderNumber(orderId: string) {
-  return orderId.slice(0, 8).toUpperCase()
+function orderNumber(data: { orderId: string; orderNumber: number | null }) {
+  return orderRef({ id: data.orderId, orderNumber: data.orderNumber })
 }
 
 function greeting(data: OrderEmailData) {
@@ -195,7 +197,7 @@ function signOff() {
 }
 
 function confirmation(data: OrderEmailData): RenderedEmail {
-  const number = orderNumber(data.orderId)
+  const number = orderNumber(data)
   const hasDownloads = data.items.some((item) => item.downloads.length > 0)
   const intro = "Thanks for your order. We've received your payment and your custom piece is being prepared for print. We'll email you again with tracking as soon as it ships."
   const downloadNote = hasDownloads
@@ -232,7 +234,7 @@ function confirmation(data: OrderEmailData): RenderedEmail {
 }
 
 function designerReceived(data: OrderEmailData): RenderedEmail {
-  const number = orderNumber(data.orderId)
+  const number = orderNumber(data)
   const priority = data.items.some((item) => item.designer && item.designerPriority)
   const turnaround = priority
     ? 'You chose priority, so our designer will have your illustration ready within 24 hours.'
@@ -272,7 +274,7 @@ function designerReceived(data: OrderEmailData): RenderedEmail {
 }
 
 function shipped(data: OrderEmailData): RenderedEmail {
-  const number = orderNumber(data.orderId)
+  const number = orderNumber(data)
   const intro = 'Good news: your order has left the print shop and is on its way to you.'
   const rows = trackingRows(data)
   const trackUrl = data.tracking?.url ?? null
@@ -311,7 +313,7 @@ function shipped(data: OrderEmailData): RenderedEmail {
 }
 
 function delivered(data: OrderEmailData): RenderedEmail {
-  const number = orderNumber(data.orderId)
+  const number = orderNumber(data)
   const intro = 'Your order has been delivered. We hope it looks great and that you enjoy wearing it.'
   const issue = "If anything isn't right with your order, reply to this email within 30 days and we'll sort it out."
   const html = renderLayout({
@@ -332,7 +334,7 @@ function delivered(data: OrderEmailData): RenderedEmail {
 }
 
 function refunded(data: OrderEmailData): RenderedEmail {
-  const number = orderNumber(data.orderId)
+  const number = orderNumber(data)
   const amount = formatPrice(data.refundAmount ?? data.total)
   const intro = `We've refunded ${amount} for order ${number} to your original payment method.`
   const timing = 'Refunds usually appear within 5 to 10 business days, depending on your bank.'
@@ -361,7 +363,7 @@ function refunded(data: OrderEmailData): RenderedEmail {
 }
 
 function fulfillmentProblem(data: OrderEmailData): RenderedEmail {
-  const number = orderNumber(data.orderId)
+  const number = orderNumber(data)
   const intro = "We've hit a problem producing your order, and our print partner can't complete it as it stands."
   const next = "We're looking into it now and will contact you shortly with your options, including a full refund if you'd prefer. You don't need to do anything yet."
   const html = renderLayout({

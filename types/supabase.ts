@@ -684,6 +684,7 @@ export type Database = {
           delivered_at: string | null
           discount_code: string | null
           external_order_id: string | null
+          order_number: number | null
           id: string
           marketing_opt_in: boolean
           paid_at: string | null
@@ -713,6 +714,7 @@ export type Database = {
           delivered_at?: string | null
           discount_code?: string | null
           external_order_id?: string | null
+          order_number?: number | null
           id?: string
           marketing_opt_in?: boolean
           paid_at?: string | null
@@ -742,6 +744,7 @@ export type Database = {
           delivered_at?: string | null
           discount_code?: string | null
           external_order_id?: string | null
+          order_number?: number | null
           id?: string
           marketing_opt_in?: boolean
           paid_at?: string | null

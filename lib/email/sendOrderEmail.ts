@@ -106,6 +106,7 @@ async function buildOrderEmailData(
 
   return {
     orderId: order.id,
+    orderNumber: order.orderNumber,
     customerName: order.shippingAddress?.name ?? null,
     total: order.total - order.amountDiscount,
     shipping:

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderRef } from "@/lib/orders/orderRef";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Mail } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/admin";
@@ -170,7 +171,7 @@ export default async function AdminCustomerPage({ params }: { params: { id: stri
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-white/5"
                 >
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm text-white">{order.id.slice(0, 8)}</span>
+                    <span className="font-mono text-sm text-white">{orderRef(order)}</span>
                     <StatusBadge tone={ORDER_STATUS_TONES[order.status] ?? "neutral"}>
                       {humanize(order.status)}
                     </StatusBadge>

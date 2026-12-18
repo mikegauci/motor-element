@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   if (q.length < 2 || !orIlike(["name"], q)) return json([]);
   const filter = (...columns: string[]) => isUuid(q) ? `id.eq.${q}` : orIlike(columns, q)!;
   const [orders, customers, products, messages] = await Promise.all([
-    db.from("orders").select("id,customer_email,external_order_id")
+    db.from("orders").select("id,order_number,customer_email,external_order_id")
       .or(filter("customer_email", "external_order_id", "shipping_address->>name", "printify_order_id"))
       .order("created_at", { ascending: false }).limit(4),
     db.from("customer_summaries").select("id,email,name").or(filter("name", "email")).limit(4),
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   ]);
   if (orders.error || customers.error || products.error || messages.error) return json(null, 500);
   return json([
-    ...orders.data.map(o => ({ href: "/admin/orders/" + o.id, label: `Order · ${o.external_order_id || o.id.slice(0,8)} · ${o.customer_email ?? ""}` })),
+    ...orders.data.map(o => ({ href: "/admin/orders/" + o.id, label: `Order · ${o.order_number ? "#" + o.order_number : o.external_order_id || o.id.slice(0,8)} · ${o.customer_email ?? ""}` })),
     ...customers.data.map(c => ({ href: "/admin/customers/" + c.id, label: `Customer · ${c.name || ""} ${c.email}` })),
     ...products.data.map(p => ({ href: "/admin/products/" + p.id, label: "Product · " + p.name })),
     ...messages.data.map(m => ({ href: "/admin/messages/" + m.id, label: `Message · ${m.subject || m.email}` })),

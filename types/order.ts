@@ -94,6 +94,7 @@ export interface Order {
   status: OrderStatus;
   channel: OrderChannel;
   externalOrderId: string | null;
+  orderNumber: number | null;
   stripePaymentId: string;
   stripeSessionId: string | null;
   printifyOrderId: string;

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { orderRef } from '@/lib/orders/orderRef'
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Button } from "@/components/ui/Button";
@@ -146,7 +147,7 @@ export default async function OrderConfirmationPage({
           </p>
         )}
         <p className="mt-2 font-mono text-xs text-muted">
-          Order {order.id.slice(0, 8).toUpperCase()}
+          Order {orderRef(order)}
         </p>
       </div>
 

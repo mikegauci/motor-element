@@ -1,4 +1,5 @@
 import { getResend, reportEmailFailure } from './resend'
+import { orderRef } from '@/lib/orders/orderRef'
 import { emailFrom } from './layout'
 import { isRealBackgroundUrl } from '@/components/shop/customizer/constants'
 import { sanitizeBriefImageUrl } from './safeImageUrl'
@@ -96,7 +97,7 @@ function buildItemHtml(item: DesignerBriefItem, index: number) {
 
 export async function sendDesignerBrief(
   items: DesignerBriefItem[],
-  context: { orderId?: string; customerEmail?: string | null } = {}
+  context: { orderId?: string; orderNumber?: number | null; customerEmail?: string | null } = {}
 ) {
   const to = process.env.DESIGNER_EMAIL
   const from = emailFrom()
@@ -136,14 +137,14 @@ export async function sendDesignerBrief(
   }
 
   const hasPriority = safeItems.some((item) => item.designerPriority)
-  const orderSuffix = context.orderId ? ` — order ${context.orderId.slice(0, 8)}` : ''
+  const orderSuffix = context.orderId ? ` — order ${orderRef({ id: context.orderId, orderNumber: context.orderNumber })}` : ''
   const subject =
     safeItems.length === 1
       ? `${hasPriority ? 'PRIORITY — ' : ''}Designer illustration brief — ${safeItems[0].productType} (${safeItems[0].color || 'no color'})${orderSuffix}`
       : `${hasPriority ? 'PRIORITY — ' : ''}Designer illustration brief — ${safeItems.length} items${orderSuffix}`
 
   const orderHeader = context.orderId
-    ? `<p><strong>Order:</strong> ${escapeHtml(context.orderId)}${
+    ? `<p><strong>Order:</strong> ${escapeHtml(orderRef({ id: context.orderId, orderNumber: context.orderNumber }))} (${escapeHtml(context.orderId)})${
         context.customerEmail ? ` · <strong>Customer:</strong> ${escapeHtml(context.customerEmail)}` : ''
       }</p><hr style="margin:24px 0;border:none;border-top:1px solid #ddd;" />`
     : ''
