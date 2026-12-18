@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { isSignInLinkType, safeAccountPath } from "@/lib/auth/customerSignIn";
+import { isSignInLinkType, safeReturnPath } from "@/lib/auth/customerSignIn";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,8 @@ export default function ConfirmSignInPage({
   const tokenHash = searchParams.token_hash ?? "";
   const type = searchParams.type;
   const valid = /^[A-Za-z0-9_-]{20,200}$/.test(tokenHash) && isSignInLinkType(type);
+  const next = safeReturnPath(searchParams.next);
+  const designing = next.startsWith("/product/");
 
   return (
     <div className="mx-auto max-w-xl px-6 py-24 text-center">
@@ -26,10 +28,14 @@ export default function ConfirmSignInPage({
         <form method="post" action="/api/auth/confirm" className="mt-8">
           <input type="hidden" name="token_hash" value={tokenHash} />
           <input type="hidden" name="type" value={type} />
-          <input type="hidden" name="next" value={safeAccountPath(searchParams.next)} />
-          <p className="text-muted">Continue to your Motor Element account.</p>
+          <input type="hidden" name="next" value={next} />
+          <p className="text-muted">
+            {designing
+              ? "Sign in to unlock more designs. Then go back to the tab with your design and generate again."
+              : "Continue to your Motor Element account."}
+          </p>
           <Button type="submit" variant="primary" size="lg" className="mt-8">
-            CONTINUE TO MY ACCOUNT
+            {designing ? "SIGN IN AND KEEP DESIGNING" : "CONTINUE TO MY ACCOUNT"}
           </Button>
         </form>
       ) : (

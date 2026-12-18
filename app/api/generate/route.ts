@@ -1,11 +1,10 @@
 import { fal } from '@fal-ai/client'
-import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { cookies } from 'next/headers'
 import { getSessionUser } from '@/lib/auth/admin'
 import { isAdminUser } from '@/lib/auth/roles'
 import { enforceRateLimits, ipRule } from '@/lib/api/rateLimit'
+import { enforceGenerationQuota } from '@/lib/generation/quota'
 import {
   checkImageDataUrl,
   imageError,
@@ -48,9 +47,6 @@ const MAX_BODY_BYTES = 25 * 1024 * 1024
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_TEXT_LENGTH = 2000
 
-const SESSION_COOKIE = 'me_gen_sid'
-const SESSION_QUOTA = 25
-const DAY_SEC = 24 * 60 * 60
 
 async function uploadStyleReference() {
   const buffer = await readFile(STYLE_REFERENCE_PATH)
@@ -292,38 +288,6 @@ function textTooLong(...values: unknown[]) {
   return values.some((v) => typeof v === 'string' && v.length > MAX_TEXT_LENGTH)
 }
 
-function generationSessionId() {
-  const store = cookies()
-  const existing = store.get(SESSION_COOKIE)?.value
-  if (existing && /^[0-9a-f-]{36}$/.test(existing)) return existing
-  const sid = randomUUID()
-  store.set(SESSION_COOKIE, sid, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 30 * DAY_SEC,
-  })
-  return sid
-}
-
-async function enforceGenerationLimits(request: Request) {
-  const user = await getSessionUser().catch(() => null)
-  if (isAdminUser(user)) return null
-  const sessionKey = user ? `user:${user.id}` : `sid:${generationSessionId()}`
-  return enforceRateLimits([
-    ipRule(request, 'generate', 10, 10 * 60, 'You are generating designs too quickly. Please wait a few minutes and try again.'),
-    ipRule(request, 'generate-day', 60, DAY_SEC, 'Daily design limit reached for this network. Please try again tomorrow.'),
-    {
-      key: `generate:quota:${sessionKey}`,
-      limit: SESSION_QUOTA,
-      windowSec: DAY_SEC,
-      code: 'GENERATION_QUOTA_EXCEEDED',
-      message: `You have used all ${SESSION_QUOTA} design generations for today. Please come back tomorrow, or contact us if you need more.`,
-    },
-  ])
-}
-
 async function handleGenerate(request: Request) {
   const apiKey = process.env.FAL_API_KEY
   if (!apiKey || typeof apiKey !== 'string') {
@@ -464,7 +428,7 @@ async function handleGenerate(request: Request) {
       if (backgroundTweakImageUrl) {
         const tweakImage = checkImageReference(backgroundTweakImageUrl, 'backgroundTweakImageUrl')
         if (tweakImage.response) return tweakImage.response
-        const limited = await enforceGenerationLimits(request)
+        const limited = await enforceGenerationQuota(request, 'edit')
         if (limited) return limited
         const tweakImageUrlForFal = await tweakImage.upload()
         const prompt = buildBackgroundTweakPrompt(String(backgroundValue ?? ''))
@@ -484,7 +448,7 @@ async function handleGenerate(request: Request) {
       if (backgroundImageDataUrl) {
         const check = checkImageDataUrl(backgroundImageDataUrl, MAX_IMAGE_BYTES)
         if (!check.ok) return imageError(check, 'backgroundImageDataUrl')
-        const limited = await enforceGenerationLimits(request)
+        const limited = await enforceGenerationQuota(request, 'edit')
         if (limited) return limited
         const imageUrl = await uploadImageBuffer(check.buffer, check.mime)
         const prompt = buildBackgroundPrompt(String(backgroundValue ?? ''))
@@ -502,7 +466,7 @@ async function handleGenerate(request: Request) {
         return queuedResponse(queued, IMAGE_BACKGROUNDS, 'background_image')
       }
 
-      const limited = await enforceGenerationLimits(request)
+      const limited = await enforceGenerationQuota(request, 'edit')
       if (limited) return limited
       const prompt = buildNanoBananaBackgroundPrompt(String(backgroundValue ?? ''))
       console.log(`\n[generate-background-text] Prompt sent to Fal (${TEXT_BACKGROUNDS}):\n`)
@@ -521,7 +485,7 @@ async function handleGenerate(request: Request) {
       if (originalCheck && !originalCheck.ok) return imageError(originalCheck, 'carImageDataUrl')
       const tweakImage = checkImageReference(tweakImageUrl, 'tweakImageUrl')
       if (tweakImage.response) return tweakImage.response
-      const limited = await enforceGenerationLimits(request)
+      const limited = await enforceGenerationQuota(request, 'edit')
       if (limited) return limited
       const tweakImageUrlForFal = await tweakImage.upload()
       const prompt = typeof customerNotes === 'string' ? customerNotes.trim() : ''
@@ -549,7 +513,7 @@ async function handleGenerate(request: Request) {
     }
     const carCheck = checkImageDataUrl(carImageDataUrl, MAX_IMAGE_BYTES)
     if (!carCheck.ok) return imageError(carCheck, 'carImageDataUrl')
-    const limited = await enforceGenerationLimits(request)
+    const limited = await enforceGenerationQuota(request, 'design')
     if (limited) return limited
     const [styleRefUrl, carImageUrl] = await Promise.all([
       uploadStyleReference(),

@@ -13,10 +13,11 @@ export function isSignInLinkType(value: unknown): value is SignInLinkType {
   return typeof value === 'string' && (SIGN_IN_LINK_TYPES as readonly string[]).includes(value)
 }
 
-export function safeAccountPath(value: unknown) {
+export function safeReturnPath(value: unknown) {
   if (typeof value !== 'string') return '/account'
-  if (!/^\/account(\/[A-Za-z0-9/_-]*)?$/.test(value)) return '/account'
-  return value
+  if (/^\/account(\/[A-Za-z0-9/_-]*)?$/.test(value)) return value
+  if (/^\/product\/[A-Za-z0-9_-]{1,120}$/.test(value)) return value
+  return '/account'
 }
 
 function renderSignInEmail(url: string) {
@@ -36,6 +37,31 @@ function renderSignInEmail(url: string) {
     heading,
     '',
     'Sign in to see your orders, tracking and artwork downloads:',
+    url,
+    '',
+    'This link works once and expires in 1 hour.',
+    "If you didn't ask for this, you can ignore this email.",
+  ].join('\n')
+  return { subject: 'Your Motor Element sign-in link', html, text }
+}
+
+function renderDesignSignInEmail(url: string) {
+  const heading = 'Keep designing'
+  const html = renderLayout({
+    preheader: 'Sign in to Motor Element to unlock more designs today. The link works once and expires in 1 hour.',
+    eyebrow: 'Design studio',
+    heading,
+    bodyHtml: [
+      paragraph('Use the button below to sign in. Then go back to the tab with your design and generate again.'),
+      button('Sign in and keep designing', url),
+      mutedParagraph('This link works once and expires in 1 hour.'),
+      mutedParagraph("If you didn't ask for this, you can ignore this email. Nobody can sign in without the link."),
+    ].join(''),
+  })
+  const text = [
+    heading,
+    '',
+    'Sign in to unlock more designs today, then go back to the tab with your design and generate again:',
     url,
     '',
     'This link works once and expires in 1 hour.',
@@ -64,6 +90,18 @@ export async function sendCustomerSignInLink(email: string, next = '/account'): 
     if (!history || history.total === 0) return 'no_orders'
   }
 
+  return deliverSignInLink(email, next, renderSignInEmail)
+}
+
+export async function sendDesignSignInLink(email: string, next: string): Promise<SignInLinkResult> {
+  return deliverSignInLink(email, next, renderDesignSignInEmail)
+}
+
+async function deliverSignInLink(
+  email: string,
+  next: string,
+  render: (url: string) => { subject: string; html: string; text: string },
+): Promise<SignInLinkResult> {
   const supabase = requireServiceClient()
   const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email })
   if (error || !data?.properties?.hashed_token) {
@@ -78,10 +116,10 @@ export async function sendCustomerSignInLink(email: string, next = '/account'): 
   const params = new URLSearchParams({
     token_hash: data.properties.hashed_token,
     type,
-    next: safeAccountPath(next),
+    next: safeReturnPath(next),
   })
   const url = `${siteUrl()}/auth/confirm?${params.toString()}`
-  const rendered = renderSignInEmail(url)
+  const rendered = render(url)
 
   try {
     const { error: sendError } = await getResend().emails.send({
