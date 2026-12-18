@@ -1,7 +1,7 @@
 "use client";
 
 import posthog from "posthog-js";
-import { REDACTED, scrubUrl, scrubValue } from "./scrub";
+import { REDACTED, scrubPath, scrubUrl, scrubValue } from "./scrub";
 
 const DEFAULT_HOST = "https://us.i.posthog.com";
 
@@ -50,6 +50,7 @@ export function startPostHog(consented: boolean): boolean {
       for (const key of ["$current_url", "$referrer", "$initial_current_url", "$initial_referrer"]) {
         if (typeof properties[key] === "string") properties[key] = pageUrl(properties[key] as string);
       }
+      if (typeof properties.$pathname === "string") properties.$pathname = scrubPath(properties.$pathname);
       return { ...event, properties };
     },
   });
@@ -67,6 +68,16 @@ export function applyPostHogConsent(consented: boolean) {
   posthog.stopSessionRecording();
   posthog.set_config({ persistence: "memory" });
   posthog.reset();
+}
+
+export function capturePostHogEvent(name: string, properties: Record<string, unknown> = {}) {
+  if (!started) return;
+  posthog.capture(name, properties);
+}
+
+export function analyticsId(): string | null {
+  if (!started) return null;
+  return posthog.get_distinct_id() || null;
 }
 
 export function captureClientError(error: unknown, properties: Record<string, unknown> = {}) {

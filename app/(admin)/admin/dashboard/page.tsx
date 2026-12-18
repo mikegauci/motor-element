@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/orders/format";
 import { RangePicker } from "@/components/admin/dashboard/RangePicker";
 import { RevenueChart } from "@/components/admin/dashboard/RevenueChart";
+import { LiveVisitors } from "@/components/admin/analytics/LiveVisitors";
 
 export const dynamic = "force-dynamic";
 
@@ -239,6 +240,10 @@ export default async function AdminDashboardPage({
               tone={metrics.failedFulfillments.length > 0 ? "danger" : "default"}
             />
           </div>
+
+          <Section title="Live visitors" description="People on the storefront right now. Admin pages are not counted.">
+            <LiveVisitors variant="card" />
+          </Section>
 
           <div className="grid gap-5 xl:grid-cols-3">
             <div className="min-w-0 xl:col-span-2 [&>section]:h-full">

@@ -22,7 +22,12 @@ import { sendAdminAlert } from "@/lib/email/sendAdminAlert";
 import { sendOrderEmail } from "@/lib/email/sendOrderEmail";
 import { findDropViolations } from "@/lib/drops/verifyPaidOrder";
 import type { OrderShippingAddress } from "@/types/order";
-import { captureServerError, withErrorCapture } from "@/lib/observability/server";
+import {
+  captureServerError,
+  captureServerEvent,
+  validAnalyticsId,
+  withErrorCapture,
+} from "@/lib/observability/server";
 
 export const runtime = "nodejs";
 
@@ -179,6 +184,14 @@ async function handleSessionPaid(
   });
 
   if (updated) {
+    const analyticsId = validAnalyticsId(session.metadata?.analyticsId);
+    if (analyticsId) {
+      await captureServerEvent(analyticsId, "order_paid", {
+        order_id: order.id,
+        value: (session.amount_total ?? 0) / 100,
+        currency: session.currency ?? "usd",
+      });
+    }
     const violations = await findDropViolations(order);
     if (violations.length > 0) {
       const { error: holdError } = await transitionOrderStatus(

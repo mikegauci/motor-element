@@ -1,3 +1,5 @@
+import { capturePostHogEvent } from "@/lib/observability/client";
+
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
 
 type GtagArgs = unknown[];
@@ -22,6 +24,7 @@ export function dollars(cents: number): number {
 }
 
 export function trackEvent(name: string, params: Record<string, unknown> = {}) {
+  capturePostHogEvent(name, params);
   if (!GA_MEASUREMENT_ID || typeof window === "undefined" || !window.gtag) return;
   window.gtag("event", name, params);
 }

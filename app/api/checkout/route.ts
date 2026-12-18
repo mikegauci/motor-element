@@ -30,7 +30,7 @@ import {
   isSameOriginRequest,
 } from "@/lib/api/rateLimit";
 import { readJsonBody } from "@/lib/api/imageInput";
-import { captureServerError, withErrorCapture } from "@/lib/observability/server";
+import { captureServerError, validAnalyticsId, withErrorCapture } from "@/lib/observability/server";
 import {
   isExpressEligible,
   isShippingMethod,
@@ -104,6 +104,7 @@ async function handleCheckout(request: Request) {
     items?: unknown;
     marketingOptIn?: unknown;
     shippingMethod?: unknown;
+    analyticsId?: unknown;
   }>(request, MAX_BODY_BYTES);
   if (parsed.response) return parsed.response;
 
@@ -189,6 +190,7 @@ async function handleCheckout(request: Request) {
       origin,
       expiresInMinutes: hasDrop ? DROP_CHECKOUT_EXPIRY_MINUTES : CHECKOUT_EXPIRY_MINUTES,
       recovery: !hasDrop,
+      analyticsId: validAnalyticsId(parsed.data?.analyticsId),
       ...(promotion && { promotionCodeId: promotion.id }),
     });
 

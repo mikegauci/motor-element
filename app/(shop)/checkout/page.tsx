@@ -10,6 +10,7 @@ import { SHIPPING_COUNTRIES } from "@/lib/shop/siteInfo";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { Button } from "@/components/ui/Button";
 import { dollars, trackEvent } from "@/lib/analytics/ga";
+import { analyticsId } from "@/lib/observability/client";
 import { SavedCodeNote } from "@/components/shop/SavedCodeNote";
 import {
   DOWNLOAD_ARTWORK_LABEL,
@@ -168,6 +169,7 @@ export default function CheckoutPage() {
           items: items.map(toCheckoutItem),
           marketingOptIn,
           shippingMethod,
+          analyticsId: analyticsId(),
         }),
       });
       const data = await res.json().catch(() => ({}));

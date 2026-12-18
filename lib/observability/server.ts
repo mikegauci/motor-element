@@ -60,6 +60,33 @@ export async function captureServerError(
   }
 }
 
+const ANALYTICS_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;
+
+export function validAnalyticsId(value: unknown): string | null {
+  return typeof value === "string" && ANALYTICS_ID_PATTERN.test(value) ? value : null;
+}
+
+export async function captureServerEvent(
+  distinctId: string,
+  event: string,
+  properties: ErrorContext = {}
+): Promise<void> {
+  const posthog = getClient();
+  if (!posthog) return;
+  try {
+    await posthog.captureImmediate({
+      distinctId,
+      event,
+      properties: { ...properties, $process_person_profile: false },
+    });
+  } catch (captureError) {
+    console.warn(
+      "[observability] could not send event to PostHog:",
+      captureError instanceof Error ? captureError.message : captureError
+    );
+  }
+}
+
 export function withErrorCapture<Args extends unknown[]>(
   area: ErrorArea,
   handler: (...args: Args) => Promise<Response>

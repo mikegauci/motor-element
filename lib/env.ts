@@ -40,6 +40,7 @@ const serverSchema = z.object({
   NEXT_PUBLIC_POSTHOG_HOST: optional,
   POSTHOG_PERSONAL_API_KEY: optional,
   POSTHOG_PROJECT_ID: optional,
+  POSTHOG_API_HOST: optional,
 });
 
 type EnvMode = "strict" | "warn";

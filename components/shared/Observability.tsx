@@ -1,10 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CONSENT_CHANGE_EVENT, readConsent } from "@/components/shared/CookieConsent";
-import { applyPostHogConsent, pageUrl, startPostHog } from "@/lib/observability/client";
+import {
+  applyPostHogConsent,
+  capturePostHogEvent,
+  pageUrl,
+  startPostHog,
+} from "@/lib/observability/client";
+
+const PING_INTERVAL_MS = 60_000;
+const MAX_PINGS_PER_PAGE = 30;
+
+function isTrackedPath(pathname: string) {
+  return !pathname.startsWith("/admin") && !pathname.startsWith("/api");
+}
 
 function withPageUrl<T extends { url: string }>(event: T): T {
   return { ...event, url: pageUrl(event.url) };
@@ -12,6 +25,7 @@ function withPageUrl<T extends { url: string }>(event: T): T {
 
 export function Observability() {
   const [consented, setConsented] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const initial = readConsent() === "accepted";
@@ -26,6 +40,19 @@ export function Observability() {
     window.addEventListener(CONSENT_CHANGE_EVENT, onChange);
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange);
   }, []);
+
+  useEffect(() => {
+    if (!pathname || !isTrackedPath(pathname)) return;
+    capturePostHogEvent("$pageview");
+    let pings = 0;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      pings += 1;
+      capturePostHogEvent("page_ping");
+      if (pings >= MAX_PINGS_PER_PAGE) window.clearInterval(timer);
+    }, PING_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [pathname]);
 
   if (!consented) return null;
 
