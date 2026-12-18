@@ -163,6 +163,7 @@ export async function createCheckoutSession({
   expiresInMinutes,
   recovery = false,
   promotionCodeId,
+  analyticsId,
 }: {
   orderId: string;
   lines: PricedLine[];
@@ -171,6 +172,7 @@ export async function createCheckoutSession({
   expiresInMinutes?: number;
   recovery?: boolean;
   promotionCodeId?: string;
+  analyticsId?: string | null;
 }) {
   const stripe = getStripe();
 
@@ -186,7 +188,7 @@ export async function createCheckoutSession({
       shipping_options: [shippingOption(shippingMethod)],
       success_url: `${origin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cart`,
-      metadata: { orderId, shippingMethod },
+      metadata: { orderId, shippingMethod, ...(analyticsId && { analyticsId }) },
       ...(expiresInMinutes && {
         expires_at: Math.floor(Date.now() / 1000) + expiresInMinutes * 60,
       }),

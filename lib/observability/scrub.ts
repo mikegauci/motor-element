@@ -11,13 +11,17 @@ function scrubText(value: string): string {
   return value.replace(PII_JSON_PATTERN, `$1"${REDACTED}"`).replace(EMAIL_PATTERN, "[email]");
 }
 
+export function scrubPath(pathname: string): string {
+  return pathname.replace(/\/(designs|track-order|auth)\/[^/]+/g, `/$1/${REDACTED}`);
+}
+
 export function scrubUrl(value: string): string {
   try {
     const parsed = new URL(value);
     for (const key of Array.from(parsed.searchParams.keys())) {
       if (SENSITIVE_QUERY_KEYS.test(key)) parsed.searchParams.set(key, REDACTED);
     }
-    parsed.pathname = parsed.pathname.replace(/\/(designs|track-order|auth)\/[^/]+/g, `/$1/${REDACTED}`);
+    parsed.pathname = scrubPath(parsed.pathname);
     return scrubText(parsed.toString());
   } catch {
     return scrubText(value);

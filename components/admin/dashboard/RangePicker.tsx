@@ -17,10 +17,12 @@ export function RangePicker({
   active,
   from,
   to,
+  basePath = "/admin/dashboard",
 }: {
   active: string;
   from: string | null;
   to: string | null;
+  basePath?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -33,7 +35,7 @@ export function RangePicker({
     if (customTo) params.set("to", customTo);
     const query = params.toString();
     startTransition(() => {
-      router.push(query ? `/admin/dashboard?${query}` : "/admin/dashboard");
+      router.push(query ? `${basePath}?${query}` : basePath);
     });
   };
 
@@ -45,7 +47,7 @@ export function RangePicker({
           return (
             <Link
               key={preset.value}
-              href={`/admin/dashboard?range=${preset.value}`}
+              href={`${basePath}?range=${preset.value}`}
               aria-current={current ? "page" : undefined}
               className={`${buttonClass.ghost} ${
                 current ? "border-ignition text-white" : ""

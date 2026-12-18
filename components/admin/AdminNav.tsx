@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   type LucideIcon, Bell, ChevronDown, ChevronRight, ExternalLink, Files, GalleryHorizontalEnd,
-  LayoutDashboard, Menu, MessagesSquare, Package, PanelLeft, Search,
+  LayoutDashboard, LineChart, Menu, MessagesSquare, Package, PanelLeft, Search,
   ShoppingBag, Sparkles, Tags, Users, WandSparkles, X,
 } from "lucide-react";
 import { SignOutButton } from "@/components/shop/orders/SignOutButton";
@@ -17,6 +17,7 @@ type Item = Destination & { icon: LucideIcon; links?: Destination[] };
 const groups: { title: string; items: Item[] }[] = [
   { title: "Overview", items: [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "Analytics", href: "/admin/analytics", icon: LineChart },
   ] },
   { title: "Commerce", items: [
     { label: "Orders", href: "/admin/orders", icon: ShoppingBag, links: [

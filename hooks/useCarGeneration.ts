@@ -5,6 +5,7 @@ import type { Revision } from '@/components/shop/customizer/types'
 import { PENDING_GENERATION_KEY } from '@/components/shop/customizer/constants'
 import { removeWhiteBackground, joinNotes, flattenToWhite } from '@/components/shop/customizer/helpers'
 import { useCustomizer } from '@/components/shop/customizer/CustomizerContext'
+import { trackEvent } from '@/lib/analytics/ga'
 import { useGenerationJob, writePending, clearPending, type GenerationResult } from './useGenerationJob'
 
 interface CarGenerationDeps {
@@ -133,6 +134,7 @@ export function useCarGeneration(deps: CarGenerationDeps) {
       job.stopTimer()
       clearPending(PENDING_GENERATION_KEY)
       await finalizeGenerationFromUrl(generated, notesForPrompt, deps.vehicleLocked, deps.tweakNotes)
+      trackEvent('generate_artwork', { tweak: isTweak })
     } catch (err: unknown) {
       if (job.isRunActive(runId)) {
         job.stopTimer()
