@@ -4,6 +4,7 @@ import posthog from "posthog-js";
 import { REDACTED, scrubPath, scrubUrl, scrubValue } from "./scrub";
 
 const DEFAULT_HOST = "https://us.i.posthog.com";
+const INTERNAL_BROWSER_KEY = "me_internal";
 
 let started = false;
 
@@ -70,8 +71,22 @@ export function applyPostHogConsent(consented: boolean) {
   posthog.reset();
 }
 
+export function markInternalBrowser() {
+  try {
+    window.localStorage.setItem(INTERNAL_BROWSER_KEY, "1");
+  } catch {}
+}
+
+export function isInternalBrowser(): boolean {
+  try {
+    return window.localStorage.getItem(INTERNAL_BROWSER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function capturePostHogEvent(name: string, properties: Record<string, unknown> = {}) {
-  if (!started) return;
+  if (!started || isInternalBrowser()) return;
   posthog.capture(name, properties);
 }
 

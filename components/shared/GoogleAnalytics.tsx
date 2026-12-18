@@ -5,6 +5,7 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { CONSENT_CHANGE_EVENT } from "@/components/shared/CookieConsent";
 import { GA_MEASUREMENT_ID } from "@/lib/analytics/ga";
+import { isInternalBrowser } from "@/lib/observability/client";
 
 const BOOTSTRAP = `
 window.dataLayer = window.dataLayer || [];
@@ -38,7 +39,7 @@ export function GoogleAnalytics() {
   }, []);
 
   useEffect(() => {
-    if (!GA_MEASUREMENT_ID || !pathname) return;
+    if (!GA_MEASUREMENT_ID || !pathname || pathname.startsWith("/admin") || isInternalBrowser()) return;
     window.gtag?.("event", "page_view", {
       page_location: `${window.location.origin}${pathname}`,
       page_path: pathname,
