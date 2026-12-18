@@ -1,4 +1,4 @@
-import { capturePostHogEvent } from "@/lib/observability/client";
+import { capturePostHogEvent, isInternalBrowser } from "@/lib/observability/client";
 
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
 
@@ -24,7 +24,8 @@ export function dollars(cents: number): number {
 }
 
 export function trackEvent(name: string, params: Record<string, unknown> = {}) {
+  if (typeof window === "undefined" || isInternalBrowser()) return;
   capturePostHogEvent(name, params);
-  if (!GA_MEASUREMENT_ID || typeof window === "undefined" || !window.gtag) return;
+  if (!GA_MEASUREMENT_ID || !window.gtag) return;
   window.gtag("event", name, params);
 }

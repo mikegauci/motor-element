@@ -8,6 +8,8 @@ import { CONSENT_CHANGE_EVENT, readConsent } from "@/components/shared/CookieCon
 import {
   applyPostHogConsent,
   capturePostHogEvent,
+  isInternalBrowser,
+  markInternalBrowser,
   pageUrl,
   startPostHog,
 } from "@/lib/observability/client";
@@ -19,7 +21,10 @@ function isTrackedPath(pathname: string) {
   return !pathname.startsWith("/admin") && !pathname.startsWith("/api");
 }
 
-function withPageUrl<T extends { url: string }>(event: T): T {
+function withPageUrl<T extends { url: string }>(event: T): T | null {
+  if (isInternalBrowser() || new URL(event.url, window.location.origin).pathname.startsWith("/admin")) {
+    return null;
+  }
   return { ...event, url: pageUrl(event.url) };
 }
 
@@ -42,7 +47,8 @@ export function Observability() {
   }, []);
 
   useEffect(() => {
-    if (!pathname || !isTrackedPath(pathname)) return;
+    if (pathname?.startsWith("/admin")) markInternalBrowser();
+    if (!pathname || !isTrackedPath(pathname) || isInternalBrowser()) return;
     capturePostHogEvent("$pageview");
     let pings = 0;
     const timer = window.setInterval(() => {
