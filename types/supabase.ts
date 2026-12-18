@@ -690,6 +690,10 @@ export type Database = {
           order_number: number | null
           id: string
           marketing_opt_in: boolean
+          offer_parent_id: string | null
+          offer_stage: string | null
+          combined_shipping: boolean
+          has_combined_shipping: boolean
           paid_at: string | null
           printify_order_id: string | null
           printify_status: string | null
@@ -720,6 +724,10 @@ export type Database = {
           order_number?: number | null
           id?: string
           marketing_opt_in?: boolean
+          offer_parent_id?: string | null
+          offer_stage?: string | null
+          combined_shipping?: boolean
+          has_combined_shipping?: boolean
           paid_at?: string | null
           printify_order_id?: string | null
           printify_status?: string | null
@@ -750,6 +758,10 @@ export type Database = {
           order_number?: number | null
           id?: string
           marketing_opt_in?: boolean
+          offer_parent_id?: string | null
+          offer_stage?: string | null
+          combined_shipping?: boolean
+          has_combined_shipping?: boolean
           paid_at?: string | null
           printify_order_id?: string | null
           printify_status?: string | null

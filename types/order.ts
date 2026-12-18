@@ -89,6 +89,10 @@ export interface OrderEmailRecord {
 }
 
 export interface Order {
+  offerParentId?: string | null;
+  offerStage?: "confirmation" | "artwork" | null;
+  combinedShipping?: boolean;
+  hasCombinedShipping?: boolean;
   id: string;
   customerId: string | null;
   status: OrderStatus;

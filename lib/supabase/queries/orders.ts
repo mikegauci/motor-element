@@ -25,6 +25,10 @@ type OrderRow = Database["public"]["Tables"]["orders"]["Row"] & {
 function toOrder(row: OrderRow): Order {
   return {
     id: row.id,
+    offerParentId: row.offer_parent_id,
+    offerStage: row.offer_stage as Order["offerStage"],
+    combinedShipping: row.combined_shipping,
+    hasCombinedShipping: row.has_combined_shipping,
     customerId: row.customer_id,
     status: row.status as OrderStatus,
     channel: row.channel as OrderChannel,
@@ -366,6 +370,7 @@ function toOrderItemInsert(orderId: string, item: PendingOrderItemInput) {
 export async function createPendingOrder(order: {
   total: number;
   channel: OrderChannel;
+  offer?: { parentId: string; stage: NonNullable<Order["offerStage"]> };
   marketingOptIn?: boolean;
   shippingMethod: OrderShippingMethod;
   amountShipping: number;
@@ -379,6 +384,7 @@ export async function createPendingOrder(order: {
       total: order.total,
       channel: order.channel,
       status: "pending",
+      ...(order.offer && { offer_parent_id: order.offer.parentId, offer_stage: order.offer.stage }),
       marketing_opt_in: order.marketingOptIn ?? false,
       shipping_method: order.shippingMethod,
       amount_shipping: order.amountShipping,

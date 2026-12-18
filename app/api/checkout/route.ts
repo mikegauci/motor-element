@@ -1,3 +1,4 @@
+import { verifiedBuyer } from "@/lib/offers/server";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { Stripe } from "@/lib/stripe/client";
@@ -190,6 +191,7 @@ async function handleCheckout(request: Request) {
       origin,
       expiresInMinutes: hasDrop ? DROP_CHECKOUT_EXPIRY_MINUTES : CHECKOUT_EXPIRY_MINUTES,
       recovery: !hasDrop,
+      buyer: hasDrop ? null : await verifiedBuyer().catch(() => null),
       analyticsId: validAnalyticsId(parsed.data?.analyticsId),
       ...(promotion && { promotionCodeId: promotion.id }),
     });

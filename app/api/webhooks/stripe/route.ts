@@ -1,3 +1,4 @@
+import { finishOffer, settleCard } from "@/lib/offers/paid";
 import { NextResponse } from "next/server";
 import { getStripe, Stripe } from "@/lib/stripe/client";
 import { promotionCodeForSession } from "@/lib/stripe/discounts";
@@ -111,6 +112,10 @@ async function handleSessionPaid(
     return;
   }
 
+  if (order.offerParentId && (session.id !== order.stripeSessionId ||
+      session.amount_total !== order.total || session.currency !== "usd")) {
+    throw new Error("Offer checkout mismatch");
+  }
   const email = session.customer_details?.email?.trim().toLowerCase() ?? null;
   let customerId: string | null = order.customerId;
   if (email) {
@@ -222,6 +227,8 @@ async function handleSessionPaid(
       return;
     }
   }
+
+  if (order.offerParentId) return finishOffer(order.id);
 
   const outcome = await fulfillOrder(
     {
@@ -369,6 +376,8 @@ async function handleChargeRefunded(
 
 async function handleEvent(event: Stripe.Event): Promise<void> {
   switch (event.type) {
+    case "payment_intent.succeeded":
+      return settleCard(event.data.object);
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
       return handleSessionPaid(event.data.object, event);

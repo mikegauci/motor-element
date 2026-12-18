@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { Suspense } from "react";
 import { orderRef } from '@/lib/orders/orderRef'
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -19,7 +20,9 @@ import {
 import type { Order } from "@/types/order";
 import { EXPRESS_DESIGNER_NOTE, shippingLabel } from "@/lib/shop/shipping";
 
-const SESSION_ID_PATTERN = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+import { OrderOffers } from "@/components/shop/OrderOffers";
+
+const SESSION_ID_PATTERN = /^(cs_(test|live)_[A-Za-z0-9]{10,200}|offer_[a-f0-9]{64})$/;
 
 function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
@@ -108,12 +111,13 @@ export default async function OrderConfirmationPage({
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-24">
-      {isPaid && <ClearCartOnMount />}
+      {isPaid && !order.offerParentId && <ClearCartOnMount />}
       {isPaid && !isRefunded && (
         <AnalyticsEvent
           name="purchase"
           onceKey={`purchase:${order.id}`}
           params={{
+            offer_stage: order.offerStage ?? undefined,
             transaction_id: order.id,
             currency: "USD",
             value: (order.total - order.amountDiscount) / 100,
@@ -140,7 +144,7 @@ export default async function OrderConfirmationPage({
             ? "This order has been refunded."
             : `Thank you for your purchase.${order.customerEmail ? ` We'll send updates to ${order.customerEmail}.` : ""}`}
         </p>
-        {isPaid && hasDesignerItems && (
+        {isPaid && hasDesignerItems && items.some(item => item.illustrationMode === "designer" && !item.artworkApprovedAt) && (
           <p className="mt-2 font-body text-sm text-muted">
             Our designer is working on your illustration. We&apos;ll be in touch
             before it goes to print.
@@ -150,6 +154,8 @@ export default async function OrderConfirmationPage({
           Order {orderRef(order)}
         </p>
       </div>
+
+      {isPaid && !order.offerParentId && <Suspense fallback={null}><OrderOffers order={order} /></Suspense>}
 
       <div className="mt-12 border border-border bg-obsidian p-8">
         <h2 className="font-heading text-2xl text-white">ORDER DETAILS</h2>

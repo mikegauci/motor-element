@@ -258,6 +258,10 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
             {order.channel}
             {order.externalOrderId ? ` #${order.externalOrderId}` : ""}
           </StatusBadge>
+          {order.offerParentId && <Link className="underline" href={`/admin/orders/${order.offerParentId}`}>
+            {order.offerStage === "artwork" ? "Artwork offer" : "Confirmation offer"} · Original order
+          </Link>}
+          {(order.combinedShipping || order.hasCombinedShipping) && <StatusBadge tone="attention">Shared shipment</StatusBadge>}
           {order.shippingMethod === "express" && (
             <StatusBadge tone="attention">Express shipping</StatusBadge>
           )}

@@ -164,6 +164,8 @@ export async function createCheckoutSession({
   recovery = false,
   promotionCodeId,
   analyticsId,
+  buyer,
+  offer,
 }: {
   orderId: string;
   lines: PricedLine[];
@@ -173,6 +175,8 @@ export async function createCheckoutSession({
   recovery?: boolean;
   promotionCodeId?: string;
   analyticsId?: string | null;
+  buyer?: {id:string; email:string} | null;
+  offer?: {email:string; cancelUrl:string};
 }) {
   const stripe = getStripe();
 
@@ -180,19 +184,24 @@ export async function createCheckoutSession({
     {
       mode: "payment",
       line_items: toStripeLineItems(lines),
-      ...(promotionCodeId
+      ...(buyer && {
+        customer_creation: "always" as const,
+        customer_email: buyer.email,
+        saved_payment_method_options: { payment_method_save: "enabled" as const },
+      }),
+      ...(offer ? { customer_email: offer.email } : promotionCodeId
         ? { discounts: [{ promotion_code: promotionCodeId }] }
         : { allow_promotion_codes: true }),
       client_reference_id: orderId,
       shipping_address_collection: { allowed_countries: shippingCountries(shippingMethod, lines) },
       shipping_options: [shippingOption(shippingMethod)],
       success_url: `${origin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart`,
+      cancel_url: offer?.cancelUrl ?? `${origin}/cart`,
       metadata: { orderId, shippingMethod, ...(analyticsId && { analyticsId }) },
       ...(expiresInMinutes && {
         expires_at: Math.floor(Date.now() / 1000) + expiresInMinutes * 60,
       }),
-      payment_intent_data: { metadata: { orderId } },
+      payment_intent_data: { metadata: { orderId, ...(buyer && {offerBuyer:buyer.id}) } },
       ...(recovery && {
         after_expiration: {
           recovery: promotionCodeId

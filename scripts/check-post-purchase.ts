@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import createJiti from "jiti";
+import type { Order } from "../types/order";
+
+const load = createJiti(__filename, { alias: { "@": resolve(__dirname, "..") } });
+const { recommendations, offerSource, offerPrice }: typeof import("../lib/offers/rules") =
+  load("../lib/offers/rules");
+const products = ["t-shirt", "poster", "mug", "hoodie", "canvas"].map((type) => ({
+  type,
+  name: type,
+  slug: type,
+  id: type,
+  variants: [{ color: "White", size: "L", price: 2500 }],
+}));
+const picks = (purchased: string[], country = "US") =>
+  recommendations(products, purchased, purchased[0], country).map((p) => p.type);
+assert.deepEqual(picks(["t-shirt"]), ["mug", "poster"]);
+assert.deepEqual(picks(["hoodie"]), ["t-shirt", "mug"]);
+assert.deepEqual(picks(["mug", "poster"]), ["t-shirt", "hoodie"]);
+assert.deepEqual(picks(["t-shirt", "mug", "poster", "hoodie"], "NZ"), []);
+assert.equal(offerPrice(2499, "confirmation"), 2124);
+assert.equal(offerPrice(2499, "artwork"), 1999);
+const now = Date.now();
+const paidAt = new Date(now).toISOString();
+const item = {
+  illustrationMode: "ai",
+  frontArtworkUrl: "front",
+  backArtworkUrl: "back",
+  customization: { oppositeSide: "front" },
+};
+const order = {
+  channel: "web",
+  paidAt,
+  status: "paid",
+  customerEmail: "alex@example.com",
+  shippingAddress: { country: "US" },
+  items: [item],
+} as unknown as Order;
+assert.equal(offerSource(order, "confirmation", now)?.url, "back");
+assert.equal(offerSource(order, "confirmation", now + 48 * 3600000), null);
+for (const changes of [
+  { offerParentId: "parent" },
+  { amountRefunded: 1 },
+  { status: "pending" },
+  { channel: "manual" },
+]) {
+  assert.equal(offerSource({ ...order, ...changes } as Order, "confirmation", now), null);
+}
+const design = order.items![0];
+design.illustrationMode = "designer";
+assert.equal(offerSource(order, "confirmation", now), null);
+assert.equal(offerSource(order, "artwork", now), null);
+design.artworkApprovedAt = paidAt;
+assert.ok(offerSource(order, "artwork", now));
+design.customization.lineKind = "brand";
+assert.equal(offerSource(order, "artwork", now), null);
+console.log("Offer pricing, eligibility, artwork selection and recommendations passed");
+
+async function paymentChecks() {
+  process.env.STRIPE_SECRET_KEY = "sk_test_mock";
+  const { Stripe, getStripe }: typeof import("../lib/stripe/client") = load("../lib/stripe/client");
+  const { confirmOfferCard }: typeof import("../lib/offers/charge") = load("../lib/offers/charge");
+  const { createCheckoutSession }: typeof import("../lib/stripe/helpers") =
+    load("../lib/stripe/helpers");
+  const stripe = getStripe();
+  const original = {
+    orderId: "test",
+    lines: [],
+    shippingMethod: "standard" as const,
+    origin: "https://example.com",
+  };
+  Object.assign(stripe.checkout.sessions, { create: async (params: Record<string, unknown>) => params });
+  const checkout = await createCheckoutSession({
+    ...original,
+    offer: { email: "test@example.com", cancelUrl: "https://example.com/offers" },
+  });
+  assert.equal(checkout.customer_email, "test@example.com");
+  assert.equal(checkout.allow_promotion_codes, undefined);
+  const signedIn = await createCheckoutSession({
+    ...original,
+    buyer: { id: "buyer", email: "test@example.com" },
+  });
+  assert.equal(signedIn.saved_payment_method_options?.payment_method_save, "enabled");
+  const intent = { id: "pi_test", status: "succeeded" };
+  Object.assign(stripe.paymentIntents, { confirm: async () => intent });
+  assert.equal(await confirmOfferCard(stripe, "pi_test", "order"), intent);
+  const decline = new Stripe.errors.StripeCardError({
+    type: "card_error",
+    message: "authentication required",
+  });
+  Object.assign(stripe.paymentIntents, {
+    confirm: async () => {
+      throw decline;
+    },
+    cancel: async () => ({ status: "canceled" }),
+  });
+  assert.equal(await confirmOfferCard(stripe, "pi_test", "order"), null);
+  Object.assign(stripe.paymentIntents, { cancel: async () => ({ status: "processing" }) });
+  await assert.rejects(confirmOfferCard(stripe, "pi_test", "order"), /authentication required/);
+  Object.assign(stripe.paymentIntents, {
+    confirm: async () => {
+      throw new Error("timeout");
+    },
+  });
+  await assert.rejects(confirmOfferCard(stripe, "pi_test", "order"), /timeout/);
+  console.log(
+    "Mock Stripe consent, discount isolation, payment, authentication fallback and timeout checks passed",
+  );
+}
+paymentChecks().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
