@@ -1,3 +1,4 @@
+import { reserve } from '@/lib/api/budget'
 import { fal } from '@fal-ai/client'
 
 const FOREGROUND_MASK_MODEL = 'fal-ai/birefnet/v2'
@@ -9,6 +10,7 @@ export async function uploadImageBuffer(buffer: Buffer, mime: string): Promise<s
 }
 
 export async function fetchForegroundMask(imageUrl: string, timeoutMs: number): Promise<Buffer> {
+  if (await reserve('ai')) throw new Error('AI capacity unavailable')
   const signal = AbortSignal.timeout(timeoutMs)
   const result = await fal.subscribe(FOREGROUND_MASK_MODEL, {
     input: {

@@ -1,37 +1,59 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { isAdminUser } from "@/lib/auth/roles";
+import { requireServiceClient } from "@/lib/supabase/storage";
+import { isAdminUser } from "./roles";
+import { IDLE_MS, RECENT_MS, totpTime } from "./staff";
+
+export const identity = cache(async () => {
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user || !isAdminUser(user)) return { user, sid: null, verified: 0 };
+  const { data } = await client.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims || claims.sub !== user.id || !claims.session_id) return { user, sid: null, verified: 0 };
+  return { user, sid: claims.session_id, verified: totpTime(claims) };
+});
+
+export const staffSession = cache(async () => {
+  const { user, sid, verified } = await identity();
+  if (!user || !sid || !verified) return null;
+  const { data } = await requireServiceClient().from("staff_sessions").select("verified_at")
+    .eq("user_id", user.id).eq("id", sid).is("revoked_at", null)
+    .gt("last_seen", new Date(Date.now() - IDLE_MS).toISOString()).maybeSingle();
+  if (!data || Date.parse(data.verified_at) !== verified) return null;
+  return { user, sid, recent: Date.now() - verified < RECENT_MS };
+});
 
 export async function getSessionUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  const { user } = await identity();
+  if (isAdminUser(user)) return (await staffSession())?.user ?? null;
+  return user?.email_confirmed_at ? user : null;
 }
 
 export async function requireAdmin(): Promise<User> {
-  const user = await getSessionUser();
+  const { user } = await identity();
   if (!user) redirect("/login?next=/admin");
   if (!isAdminUser(user)) redirect("/");
+  if (!await staffSession()) redirect("/auth/staff");
   return user;
 }
 
-export async function requireAdminApi(): Promise<
+export async function requireAdminApi(recent = false): Promise<
   { user: User; response?: never } | { user?: never; response: NextResponse }
 > {
-  const user = await getSessionUser();
-  if (!user) {
-    return {
-      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
-    };
-  }
-  if (!isAdminUser(user)) {
-    return {
-      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
-    };
+  const { user } = await identity();
+  if (!user) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  const session = await staffSession();
+  if (!session || (recent && !session.recent)) {
+    return { response: NextResponse.json({ error: "Verify your authenticator code again at /auth/staff." }, { status: 403 }) };
   }
   return { user };
+}
+
+export async function audit(actor: string, event: string, target?: string, success = true) {
+  const { error } = await requireServiceClient().from("security_events").insert({ actor, event, target, success });
+  if (error) console.error("[audit] event write failed", event, error.code);
 }

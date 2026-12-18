@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { SMOKE } from "./smokeConfig";
 import {
@@ -11,6 +12,16 @@ import {
   smokeRunId,
   type UploadedObject,
 } from "./support";
+
+function authenticatorCode(secret: string) {
+  const bits = Array.from(secret.replace(/=+$/, ""), c =>
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5,"0")).join("");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map(b => parseInt(b,2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
+  const hash = createHmac("sha1", key).update(counter).digest();
+  return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000).padStart(6,"0");
+}
 
 const FAL_ENDPOINT = "openai/gpt-image-2/edit";
 const CAR_PHOTO = "public/images/gallery/builds/supra-before-1.jpg";
@@ -81,6 +92,53 @@ async function payOnStripe(page: Page, email: string) {
   await form.getByRole("button", { name: "Pay", exact: true }).click();
 }
 
+async function reachCheckout(page: Page) {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("me_first_order", "dismissed");
+    });
+    await mockFal(page);
+
+    await test.step("generate an illustration with fal mocked", async () => {
+      await page.goto(`/product/${SMOKE.productSlug}`);
+      const reject = page.getByRole("button", { name: "Reject" });
+      if (await reject.isVisible().catch(() => false)) await reject.click();
+
+      await page.getByRole("button", { name: "M", exact: true }).click();
+      await page.locator('input[type="file"]').first().setInputFiles(CAR_PHOTO);
+      await page.getByRole("button", { name: /AI illustration/i }).click();
+      await expect(page.getByRole("button", { name: /^Add to cart · / }).first()).toBeEnabled({ timeout: 90_000 });
+    });
+
+    await test.step("add to cart and open checkout", async () => {
+      await page.getByRole("button", { name: /^Add to cart · / }).first().click();
+      await page.getByRole("button", { name: "Proceed to Checkout" }).click();
+      await page.waitForURL("**/checkout");
+    });
+}
+
+test("customiser through checkout with mocked writes", async ({ page }) => {
+  const uploads: string[] = [];
+  await page.route("**/api/uploads", async route => {
+    const {kind} = route.request().postDataJSON();
+    uploads.push(kind);
+    await route.fulfill({ json: {bucket:kind === "print" ? "private-artwork" : "artwork",
+      path:kind + ".png", token:"fixture", publicUrl: SMOKE.baseUrl + "/api/artwork?path=" + kind} });
+  });
+  await page.route("**/storage/v1/object/upload/sign/**", route => route.fulfill({json:{Key:"fixture"}}));
+  await page.route("**/api/artwork?*", route => route.fulfill({path:ILLUSTRATION}));
+  await page.route("**/api/approve-transparent", route => route.fulfill({path:ILLUSTRATION}));
+  await page.route("**/api/recommendations", route => route.fulfill({json:{tags:null}}));
+  await page.route("**/api/checkout", route => route.fulfill({status:400,json:{error:"Test checkout stopped"}}));
+  await reachCheckout(page);
+  await page.getByRole("radio", {name:/Express shipping/}).check();
+  const request = page.waitForRequest("**/api/checkout");
+  await page.getByRole("button", {name:"PAY SECURELY"}).click();
+  const body = (await request).postDataJSON();
+  expect(uploads).toContain("print");
+  expect(JSON.stringify(body.items)).toContain("/api/artwork?path=print");
+  expect(body.shippingMethod).toBe("express");
+});
+
 test("generate → cart → Stripe test checkout → webhook → admin", async ({ page }) => {
   const supabase = serviceClient();
   const runId = smokeRunId();
@@ -97,28 +155,14 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
   });
 
   await assertRemoteWebhooksAreSafe();
+  const bucket = await supabase.storage.getBucket("private-artwork");
+  if (bucket.error || !bucket.data || bucket.data.public) throw new Error("Missing private storage. Use a migrated test project.");
+  const preflight = await supabase.from("staff_sessions").select("id").limit(1);
+  if (preflight.error || !preflight.data) throw new Error("Run the security migration in a test project before the payment smoke test.");
 
   try {
-    await page.addInitScript(() => {
-      window.localStorage.setItem("me_first_order", "dismissed");
-    });
-    await mockFal(page);
-
-    await test.step("generate an illustration with fal mocked", async () => {
-      await page.goto(`/product/${SMOKE.productSlug}`);
-      const reject = page.getByRole("button", { name: "Reject" });
-      if (await reject.isVisible().catch(() => false)) await reject.click();
-
-      await page.getByRole("button", { name: "M", exact: true }).click();
-      await page.locator('input[type="file"]').first().setInputFiles(CAR_PHOTO);
-      await page.getByRole("button", { name: /AI illustration/i }).click();
-      await expect(page.getByRole("button", { name: /^Add to cart — / })).toBeEnabled({ timeout: 90_000 });
-    });
-
-    await test.step("add to cart and start checkout", async () => {
-      await page.getByRole("button", { name: /^Add to cart — / }).first().click();
-      await page.getByRole("button", { name: "Proceed to Checkout" }).click();
-      await page.waitForURL("**/checkout");
+    await reachCheckout(page);
+    await test.step("start checkout", async () => {
       let checkoutBody: { orderId?: string; url?: string; error?: string } = {};
       await page.route("**/api/checkout", async (route) => {
         const response = await route.fetch();
@@ -196,6 +240,11 @@ test("generate → cart → Stripe test checkout → webhook → admin", async (
       await page.locator('input[type="email"]').last().fill(admin.email);
       await page.locator('input[type="password"]').fill(admin.password);
       await page.locator('input[type="password"]').press("Enter");
+      await page.getByRole("button", {name:"Continue with authenticator"}).click();
+      const secret = await page.locator("form code").innerText();
+      if (Date.now() % 30000 > 26000) await page.waitForTimeout(4200);
+      await page.getByLabel("Six-digit code").fill(authenticatorCode(secret));
+      await page.getByRole("button", {name:"Verify", exact:true}).click();
       await page.waitForURL(`**/admin/orders/${orderId}`, { timeout: 30_000 });
       await expect(page.getByText(orderId!.slice(0, 8), { exact: false }).first()).toBeVisible();
       await expect(page.getByText(/paid/i).first()).toBeVisible();

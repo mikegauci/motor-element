@@ -10,11 +10,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function ConfirmSignInPage({
-  searchParams,
+export default async function ConfirmSignInPage({
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: { token_hash?: string; type?: string; next?: string };
+  searchParams: Promise<{ token_hash?: string; type?: string; next?: string }>;
 }) {
+  const searchParams = await pendingSearchParams;
   const tokenHash = searchParams.token_hash ?? "";
   const type = searchParams.type;
   const valid = /^[A-Za-z0-9_-]{20,200}$/.test(tokenHash) && isSignInLinkType(type);

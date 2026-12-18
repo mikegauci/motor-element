@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { addCustomerNoteAction } from "@/app/(admin)/admin/customers/actions";
 import type { FormState } from "@/lib/admin/action";
@@ -11,7 +11,7 @@ import { useFormResult } from "@/components/admin/ui/useFormResult";
 export function CustomerNoteForm({ customerId }: { customerId: string }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
-  const [state, formAction] = useFormState<FormState, FormData>(addCustomerNoteAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(addCustomerNoteAction, null);
   const onSuccess = useCallback(() => {
     form.current?.reset();
     router.refresh();

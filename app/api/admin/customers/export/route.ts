@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/auth/admin";
+import { audit, requireAdminApi } from "@/lib/auth/admin";
 import { toCsv } from "@/lib/admin/csv";
 import { parseListParams, type SearchParams } from "@/lib/admin/list";
 import {
@@ -36,8 +36,9 @@ function dollars(cents: number) {
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi(true);
   if (auth.response) return auth.response;
+  await audit(auth.user.id, "Requested customer export", "CSV");
 
   const searchParams: SearchParams = Object.fromEntries(new URL(request.url).searchParams);
   const tagCounts = await getCustomerTagCounts();

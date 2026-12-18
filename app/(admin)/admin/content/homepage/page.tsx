@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { Section } from "@/components/admin/ui/Detail";
@@ -13,6 +14,7 @@ import { getAdminContent } from "@/lib/supabase/queries/content";
 export const metadata = { title: "Homepage content | Admin" };
 
 export default async function HomepageContentPage() {
+  await requireAdmin();
   const [hero, howItWorks, trustStrip, ctaBanner] = await Promise.all([
     getAdminContent("hero"),
     getAdminContent("how_it_works"),

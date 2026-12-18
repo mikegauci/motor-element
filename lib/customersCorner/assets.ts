@@ -1,3 +1,4 @@
+import { artworkObject } from "@/lib/downloads/artwork";
 import { randomUUID } from "node:crypto";
 import { buildPublicUrl, requireServiceClient } from "@/lib/supabase/storage";
 import { CORNER_PHOTO_BUCKET, isCornerPhotoRef } from "@/lib/shop/customersCorner";
@@ -35,7 +36,7 @@ export function sourceObject(source: string | null | undefined): StoredObject | 
   if (isCornerPhotoRef(source)) {
     return { bucket: CORNER_PHOTO_BUCKET, path: source.slice(CORNER_PHOTO_BUCKET.length + 1) };
   }
-  return parseOwnPublicUrl(source);
+  return artworkObject(source, true) ?? parseOwnPublicUrl(source);
 }
 
 export function isCornerUploadPath(path: unknown): path is string {

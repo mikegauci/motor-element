@@ -51,7 +51,7 @@ interface SavedCodeDecision {
 }
 
 async function applySavedCode(lines: PricedLine[]): Promise<SavedCodeDecision> {
-  const stored = cookies().get(SAVED_CODE_COOKIE)?.value;
+  const stored = (await cookies()).get(SAVED_CODE_COOKIE)?.value;
   if (!stored) return { lines, promotion: null, clearCookie: false };
   const code = normalizeSavedCode(stored);
   if (!code) return { lines, promotion: null, clearCookie: true };

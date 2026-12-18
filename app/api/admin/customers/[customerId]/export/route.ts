@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/auth/admin";
+import { audit, requireAdminApi } from "@/lib/auth/admin";
 import { isUuid } from "@/lib/admin/list";
 import { getContactMessagesByEmail } from "@/lib/supabase/queries/contactMessages";
 import {
@@ -18,10 +18,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   _request: Request,
-  { params }: { params: { customerId: string } }
+  { params: pendingParams }: { params: Promise<{ customerId: string }> }
 ) {
-  const auth = await requireAdminApi();
+  const params = await pendingParams;
+  const auth = await requireAdminApi(true);
   if (auth.response) return auth.response;
+  await audit(auth.user.id, "Requested customer export", isUuid(params.customerId) ? params.customerId : undefined);
   if (!isUuid(params.customerId)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

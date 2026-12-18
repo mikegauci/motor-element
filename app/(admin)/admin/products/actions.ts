@@ -62,6 +62,7 @@ const nameSchema = z
   .max(120, "Keep it under 120 characters.");
 
 export const setProductActiveAction = adminAction(
+  "setProductActive",
   z.object({ id: z.uuid(), active: z.boolean() }),
   async ({ id, active }) => {
     const { data, error } = await setProductActive(id, active);
@@ -75,6 +76,7 @@ export const setProductActiveAction = adminAction(
 );
 
 export const createProductAction = adminFormAction(
+  "createProduct",
   z.object({
     name: nameSchema,
     slug: slugSchema,
@@ -107,6 +109,7 @@ export const createProductAction = adminFormAction(
 );
 
 export const updateProductAction = adminFormAction(
+  "updateProduct",
   z.object({
     id: z.uuid(),
     name: nameSchema,
@@ -144,6 +147,7 @@ export const updateProductAction = adminFormAction(
 );
 
 export const syncProductAction = adminAction(
+  "syncProduct",
   z.object({ id: z.uuid() }),
   async ({ id }) => {
     const { data: product, error } = await getProductForAdmin(id);
@@ -162,6 +166,7 @@ export const syncProductAction = adminAction(
 );
 
 export const saveVariantsAction = adminAction(
+  "saveVariants",
   z.object({
     productId: z.uuid(),
     changes: z
@@ -192,6 +197,7 @@ export const saveVariantsAction = adminAction(
 );
 
 export const addProductImageAction = adminAction(
+  "addProductImage",
   z.object({
     productId: z.uuid(),
     storagePath: z.string().min(1).max(300),
@@ -217,6 +223,7 @@ export const addProductImageAction = adminAction(
 );
 
 export const deleteProductImageAction = adminAction(
+  "deleteProductImage",
   z.object({ id: z.uuid(), productId: z.uuid() }),
   async ({ id, productId }) => {
     const { data: product } = await getProductForAdmin(productId);
@@ -229,6 +236,7 @@ export const deleteProductImageAction = adminAction(
 );
 
 export const reorderProductImagesAction = adminAction(
+  "reorderProductImages",
   z.object({ productId: z.uuid(), orderedIds: z.array(z.uuid()).min(1).max(100) }),
   async ({ productId, orderedIds }) => {
     const { data: product } = await getProductForAdmin(productId);
@@ -240,6 +248,7 @@ export const reorderProductImagesAction = adminAction(
 );
 
 export const setProductThumbnailAction = adminAction(
+  "setProductThumbnail",
   z.object({ productId: z.uuid(), url: z.string().max(1000) }),
   async ({ productId, url }) => {
     const { data, error } = await setProductThumbnail(productId, url || null);
@@ -253,6 +262,7 @@ const placementNumber = (min: number, max: number) =>
   z.coerce.number().min(min, `Min ${min}.`).max(max, `Max ${max}.`);
 
 export const savePrintAreaAction = adminFormAction(
+  "savePrintArea",
   z.object({
     id: z.union([z.uuid(), z.literal("")]).transform((value) => value || undefined),
     productId: z.uuid(),
@@ -276,6 +286,7 @@ export const savePrintAreaAction = adminFormAction(
 );
 
 export const deletePrintAreaAction = adminAction(
+  "deletePrintArea",
   z.object({ id: z.uuid(), productId: z.uuid() }),
   async ({ id, productId }) => {
     const { error } = await deletePrintArea(id);
@@ -322,6 +333,7 @@ function presetLabel(url: string) {
 }
 
 export const createDropAction = adminFormAction(
+  "createDrop",
   z.object({ sourceId: z.uuid(), name: nameSchema, slug: slugSchema, ...dropFields }),
   async ({ sourceId, ...input }) => {
     const windowError = dropWindowError(input);
@@ -351,6 +363,7 @@ export const createDropAction = adminFormAction(
 );
 
 export const saveDropAction = adminFormAction(
+  "saveDrop",
   z.object({ productId: z.uuid(), ...dropFields }),
   async (input) => {
     const windowError = dropWindowError(input);

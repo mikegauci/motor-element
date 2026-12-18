@@ -1,0 +1,28 @@
+# Security rollout
+
+Keep this PR in draft until a migrated staging project passes the payment and staff smoke test. Database migration, environment settings, factor enrollment and historical file transfer are separate from a Git deploy.
+
+## Before deployment
+
+1. Use Node 24, a separate Supabase project with catalogue fixtures, Stripe test mode, and dry-run Printify. Back up the database, affected storage and current policy definitions. Confirm Supabase email confirmation is on. The account page requires a confirmed address and Supabase implicitly confirms addresses if this setting is off.
+2. Enable Supabase TOTP enrollment and verification. Enroll each administrator from a trusted device during a supervised rollout. An account without a verified factor can enroll after password sign-in. Have a second owner available with Supabase console access for recovery. Verify identity independently before removing a lost factor. Revoke sessions and rotate the password before re-enrollment.
+3. Set SITE_URL to the canonical HTTPS origin. Set ARTWORK_SIGNING_KEY to an independent random secret of at least 32 bytes and keep it stable. Development falls back to the server storage credential. Changing the signing key or canonical origin invalidates stored references, including fulfillment retries. Back up the key in the deployment secret manager. Set ADMIN_ALERT_EMAIL for staff verification alerts. Confirm CRON_SECRET, MARKETING_UNSUBSCRIBE_SECRET and STRIPE_WEBHOOK_SECRET are populated.
+4. Configure both Turnstile environment variables and allowed hostnames before building. Without the pair, rate limits remain active but there is no challenge. The widget appears after three generation requests or fifteen upload preparations in the current IP window. Test multi-file uploads and the challenge on mobile.
+5. Review the UTC limits before launch. The defaults reserve 20 cents per AI call against a 5000 cent daily budget, or 250 calls shared by generation, edits, tags and masks. Reservations include failed calls. These are estimates. Set AI_CALL_CENTS conservatively and enforce actual spend with the provider. DAILY_UPLOADS defaults to 1000 public upload preparations or server uploads per day. The bucket limits each file to 50 MiB. Alerts fire at 80% and on the first over-limit request. A database limiter failure blocks protected work in production.
+6. Apply supabase/migrations/20261218120000_security.sql in staging before the new application. It creates private storage, session and event tables, functions, a role change trigger and stronger policies. Existing administrator sessions need fresh verification. Coordinate the production cutover because old code cannot open verified sessions. Confirm the heartbeat schedule is enabled. It removes at most 50 abandoned private objects older than 45 days per run, excluding order and unexpired saved-design references.
+
+## Release checks
+
+- Run npm ci, npm audit, npm run test:security, npm run lint and npm run build. Run tests/security.sql only in an empty disposable Postgres instance. It creates temporary fixture roles and rolls back.
+- Run npm run test:smoke against the migrated staging project. Keep the Stripe webhook safety check enabled. Verify enrollment, returning sign-in, expired session, another browser's revocation, exports and recent verification for refunds and cancellations. Test real TOTP codes only with a temporary account. Keep Playwright traces private because they may include credentials.
+- Check a designer upload, studio order, saved design restoration, gallery approval, paid downloads and a delayed Printify retry. Confirm unsigned storage reads fail. Signed guest links are bearer links, valid for two days for print files and customer references and 31 days for saved designs. An expired cart can require a fresh upload. Staff with an active session can open expired signed references. Production fulfillment issues a fresh one-day URL. Customer download links still require a matching paid order and item.
+- Check CSP reports in application logs before enforcing additional directives. Frame, base and object restrictions are enforced immediately. The broader policy is report-only and records sampled directive names.
+- Monitor /admin/security for successful MFA, active application sessions, action outcomes, export requests and role changes. Supabase Auth remains the source for rejected password attempts. Revoke other sessions disables staff access for this account. It does not sign out unrelated Supabase clients.
+
+## Historical storage
+
+Keep the existing artwork bucket public for approved previews and galleries. Run node scripts/migrate-artwork.cjs for an inventory. This one-time tool is for the current small inventory. It refuses to modify order-linked files or incomplete listings. With --copy it verifies byte equality in private storage and replaces matching saved-design snapshot URLs. Verify old and new designs and confirm there are no outstanding email, cart or fulfillment dependencies. Keep a recoverable backup. Only then run with --retire to remove the verified public copies. No copy or retirement runs automatically.
+
+## Rollback
+
+Before taking traffic, preserve the previous deployment and database policy definitions. If a check fails, stop new checkout writes, retain both storage buckets and keep the private reader available for existing references. Restore affected policy definitions in a coordinated rollback only after reviewing the loss of MFA enforcement. Rolling back the website alone cannot read new private references. Keep event history and the signing key.

@@ -27,6 +27,7 @@ function revalidateCustomer(id: string) {
 const customerId = z.uuid();
 
 export const updateCustomerAction = adminFormAction(
+  "updateCustomer",
   z.object({
     id: customerId,
     name: z
@@ -44,6 +45,7 @@ export const updateCustomerAction = adminFormAction(
 );
 
 export const setCustomerTagsAction = adminAction(
+  "setCustomerTags",
   z.object({
     id: customerId,
     tags: z.array(z.string().max(64)).max(40),
@@ -74,6 +76,7 @@ export const setCustomerTagsAction = adminAction(
 );
 
 export const setCustomerConsentAction = adminFormAction(
+  "setCustomerConsent",
   z.object({
     id: customerId,
     consent: z.enum(["yes", "no"]),
@@ -107,6 +110,7 @@ export const setCustomerConsentAction = adminFormAction(
 );
 
 export const addCustomerNoteAction = adminFormAction(
+  "addCustomerNote",
   z.object({
     customerId,
     note: z.string().trim().min(1, "Write a note.").max(2000, "Keep it under 2000 characters."),
@@ -128,6 +132,7 @@ export const addCustomerNoteAction = adminFormAction(
 );
 
 export const anonymiseCustomerAction = adminFormAction(
+  "anonymiseCustomer",
   z.object({
     id: customerId,
     confirmEmail: z.string().trim().toLowerCase().min(1, "Type the customer's email."),

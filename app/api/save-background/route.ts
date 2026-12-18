@@ -1,3 +1,4 @@
+import { reserve } from '@/lib/api/budget'
 import { persistCustomBackgroundPng } from '@/lib/customizer/persistCustomBackground'
 import { enforceRateLimits, ipRule } from '@/lib/api/rateLimit'
 import { checkImageDataUrl, imageError, readJsonBody } from '@/lib/api/imageInput'
@@ -29,6 +30,8 @@ export async function POST(request: Request) {
     const check = checkImageDataUrl(body.imageDataUrl, MAX_BYTES, ['image/png'])
     if (!check.ok) return imageError(check, 'imageDataUrl')
 
+    const blocked = await reserve('upload')
+    if (blocked) return blocked
     const result = await persistCustomBackgroundPng({
       buffer: check.buffer,
       label: typeof body.label === 'string' ? body.label.slice(0, MAX_LABEL_LENGTH) : undefined,
@@ -40,7 +43,7 @@ export async function POST(request: Request) {
 
     if (!result) {
       return Response.json(
-        { error: 'Supabase not configured' },
+        { error: 'Image storage is temporarily unavailable.' },
         { status: 503 },
       )
     }
@@ -49,6 +52,6 @@ export async function POST(request: Request) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err)
     console.error('[save-background]', message)
-    return Response.json({ error: message }, { status: 500 })
+    return Response.json({ error: 'Image processing failed. Please try again.' }, { status: 500 })
   }
 }

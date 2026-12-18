@@ -48,11 +48,13 @@ const uploadPath = z
   .optional();
 
 export const createCornerUploadAction = adminAction(
+  "createCornerUpload",
   z.object({ extension: z.enum(["jpg", "png", "webp"]) }),
   async ({ extension }) => ok(await createCornerUpload(extension), "Upload ready")
 );
 
 export const approveCornerBuildAction = adminAction(
+  "approveCornerBuild",
   z.object({
     itemId: z.uuid(),
     firstName: z.string().trim().min(1, "Enter a first name").max(40),
@@ -100,6 +102,7 @@ export const approveCornerBuildAction = adminAction(
 );
 
 export const rejectCornerBuildAction = adminAction(
+  "rejectCornerBuild",
   z.object({ itemId: z.uuid() }),
   async ({ itemId }, { user }) => {
     const item = await getCornerItemForReview(itemId);
@@ -121,6 +124,7 @@ export const rejectCornerBuildAction = adminAction(
 );
 
 export const setCornerFeaturedAction = adminAction(
+  "setCornerFeatured",
   z.object({ itemId: z.uuid(), featured: z.boolean() }),
   async ({ itemId, featured }) => {
     const error = await setCornerBuildFeatured(itemId, featured);

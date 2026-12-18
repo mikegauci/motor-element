@@ -76,11 +76,21 @@ const shopifyRedirects = [
 
 /** @type {import('next').NextConfig} */
 const baseConfig = {
-  experimental: {
-    instrumentationHook: true,
-    outputFileTracingExcludes: {
-      "*": [".next/server/**/*.map"],
-    },
+  poweredByHeader: false,
+  outputFileTracingExcludes: { "/*": [".next/server/**/*.map"] },
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+        { key: "Content-Security-Policy-Report-Only", value: "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob: data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; report-uri /api/csp" },
+      ],
+    }];
   },
   async redirects() {
     const renamed = Object.entries(productSlugs).map(([from, to]) => [
@@ -94,6 +104,7 @@ const baseConfig = {
     }));
   },
   images: {
+    qualities: [60, 70, 75, 80, 85, 90, 95, 100],
     remotePatterns: [
       {
         protocol: "https",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Loader2, RotateCcw, Undo2 } from "lucide-react";
 import {
@@ -161,7 +161,7 @@ function RefundForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const [state, formAction] = useFormState<FormState, FormData>(refundOrderAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(refundOrderAction, null);
   useFormResult(state, onDone);
 
   return (
@@ -221,7 +221,7 @@ function CancelForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const [state, formAction] = useFormState<FormState, FormData>(cancelOrderAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(cancelOrderAction, null);
   useFormResult(state, onDone);
 
   return (

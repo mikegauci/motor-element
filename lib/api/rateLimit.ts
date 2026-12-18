@@ -49,7 +49,10 @@ export async function recordRateLimitHit(rule: RateLimitRule): Promise<RateLimit
         retryAfterSec: Number(row.retry_after_seconds) || rule.windowSec,
       }
     }
-    console.error('[rate-limit] durable limiter unavailable, using memory:', error?.message)
+    console.error('[rate-limit] durable limiter unavailable:', error?.message)
+  }
+  if (process.env.NODE_ENV === 'production' || rule.key.startsWith('budget:')) {
+    return { ok: false, hits: 0, retryAfterSec: 60 }
   }
   return memoryHit(rule.key, rule.limit, rule.windowSec)
 }
@@ -91,7 +94,7 @@ export async function peekRateLimit(key: string): Promise<number> {
 }
 
 function clientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for')
+  const forwarded = request.headers.get(process.env.VERCEL ? 'x-vercel-forwarded-for' : 'x-forwarded-for')
   if (forwarded) {
     const first = forwarded.split(',')[0]?.trim()
     if (first) return first
@@ -113,12 +116,12 @@ export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get('origin')
   if (!origin) return false
   try {
-    const originHost = new URL(origin).host
-    const requestHost = new URL(request.url).host
+    const originHost = new URL(origin).origin
+    const requestHost = new URL(request.url).origin
     if (originHost === requestHost) return true
     const site = process.env.NEXT_PUBLIC_SITE_URL
     if (site) {
-      return new URL(site).host === originHost
+      return new URL(site).origin === originHost
     }
     return false
   } catch {

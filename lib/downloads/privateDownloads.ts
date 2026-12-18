@@ -1,3 +1,4 @@
+import { ARTWORK, artworkUrl, artworkObject, designStem } from "@/lib/downloads/artwork";
 import { randomUUID } from 'node:crypto'
 import { buildPublicUrl, datedPath, requireServiceClient } from '@/lib/supabase/storage'
 import { isPrivateDownloadRef, PRIVATE_DOWNLOADS_BUCKET } from '@/lib/shop/downloadArtwork'
@@ -31,13 +32,13 @@ type SignedUploadKind =
 const SIGNED_UPLOAD_TARGETS: Record<SignedUploadKind, { bucket: string; folder: string; ext: string }> = {
   export: { bucket: PRIVATE_DOWNLOADS_BUCKET, folder: 'studio', ext: 'png' },
   download: { bucket: PRIVATE_DOWNLOADS_BUCKET, folder: 'pending', ext: 'png' },
-  print: { bucket: 'artwork', folder: 'prints', ext: 'png' },
-  text: { bucket: 'artwork', folder: 'text', ext: 'png' },
+  print: { bucket: ARTWORK, folder: 'prints', ext: 'png' },
+  text: { bucket: ARTWORK, folder: 'text', ext: 'png' },
   thumbnail: { bucket: 'artwork', folder: 'mockups', ext: 'jpg' },
   'corner-mockup': { bucket: 'artwork', folder: 'corner-mockups', ext: 'jpg' },
   'corner-photo': { bucket: CORNER_PHOTO_BUCKET, folder: 'corner', ext: 'jpg' },
-  designer: { bucket: 'artwork', folder: 'designer', ext: 'png' },
-  'design-asset': { bucket: 'artwork', folder: 'designs', ext: 'png' },
+  designer: { bucket: ARTWORK, folder: 'designer', ext: 'png' },
+  'design-asset': { bucket: ARTWORK, folder: 'designs', ext: 'png' },
 }
 
 const PRIVATE_UPLOAD_BUCKETS = [PRIVATE_DOWNLOADS_BUCKET, CORNER_PHOTO_BUCKET]
@@ -57,7 +58,7 @@ export function parseDesignId(value: unknown): string | null {
 
 export async function createSignedUpload(kind: SignedUploadKind, designId?: string | null) {
   const target = SIGNED_UPLOAD_TARGETS[kind]
-  const path = datedPath(target.folder, `${designId ?? randomUUID()}.${target.ext}`)
+  const path = datedPath(target.folder, `${designId ? designStem(designId) : randomUUID()}.${target.ext}`)
   const { data, error } = await requireServiceClient()
     .storage.from(target.bucket)
     .createSignedUploadUrl(path)
@@ -69,7 +70,7 @@ export async function createSignedUpload(kind: SignedUploadKind, designId?: stri
     path,
     token: data.token,
     ref: PRIVATE_UPLOAD_BUCKETS.includes(target.bucket) ? `${target.bucket}/${path}` : null,
-    publicUrl: PRIVATE_UPLOAD_BUCKETS.includes(target.bucket) ? null : buildPublicUrl(target.bucket, path),
+    publicUrl: PRIVATE_UPLOAD_BUCKETS.includes(target.bucket) ? null : target.bucket === ARTWORK ? artworkUrl(path) : buildPublicUrl(target.bucket, path),
   }
 }
 
@@ -80,6 +81,8 @@ export function studioFileObject(ref: unknown): StoredObject | null {
 
 export function storedDownloadObject(source: string | undefined): StoredObject | null {
   if (!source) return null
+  const privateObject = artworkObject(source, true)
+  if (privateObject) return privateObject
   if (isPrivateDownloadRef(source as unknown)) {
     return {
       bucket: PRIVATE_DOWNLOADS_BUCKET,

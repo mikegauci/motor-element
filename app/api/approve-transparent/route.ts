@@ -90,8 +90,7 @@ export async function POST(request: Request) {
         'Cache-Control': 'no-store',
       },
     })
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Processing failed'
-    return Response.json({ error: message }, { status: 500 })
+  } catch {
+    return Response.json({ error: 'Image processing failed. Please try again.' }, { status: 500 })
   }
 }
