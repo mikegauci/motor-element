@@ -8,12 +8,14 @@ export function Modal({
   onClose,
   title,
   description,
+  size = "md",
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: ReactNode;
+  size?: "md" | "xl";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,7 +42,7 @@ export function Modal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md whitespace-normal border border-border bg-obsidian p-0 shadow-2xl text-left font-body text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className={`m-auto w-[calc(100%-2rem)] ${size === "xl" ? "max-w-3xl" : "max-w-md"} whitespace-normal border border-border bg-obsidian p-0 shadow-2xl text-left font-body text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm`}
     >
       {open && (
         <div className="p-6">

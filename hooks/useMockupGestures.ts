@@ -78,7 +78,7 @@ export function useMockupGestures({
   side,
   available,
 }: {
-  canvasRef: RefObject<HTMLCanvasElement>
+  canvasRef: RefObject<HTMLCanvasElement | null>
   framesRef: RefObject<GestureFrames | null>
   side: 'front' | 'back'
   available: boolean

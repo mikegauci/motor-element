@@ -8,8 +8,12 @@ export const metadata = {
   referrer: "no-referrer" as const,
 };
 
-export default async function OffersPage({ searchParams }: { searchParams: { token?: string } }) {
-  const { token } = searchParams;
+export default async function OffersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
+  const { token } = await searchParams;
   const offer = typeof token === "string" && (await resolveOffer(token));
   const panel = offer && (await renderOffer(offer));
   return (

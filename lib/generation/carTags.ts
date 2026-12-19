@@ -1,3 +1,4 @@
+import { reserve } from '@/lib/api/budget'
 import { fal } from "@fal-ai/client";
 import { buildPublicUrl, requireServiceClient } from "@/lib/supabase/storage";
 import { recordGenerationJob } from "@/lib/generation/jobs";
@@ -46,6 +47,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 async function classifyCarImage(imageUrl: string, admin: boolean): Promise<CarTags | null> {
   let requestId: string | undefined;
   try {
+    if (await reserve('ai')) return null
     const result = await withTimeout(
       fal.subscribe(CAR_TAGS_ENDPOINT, {
         input: {

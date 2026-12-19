@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import {
@@ -34,7 +34,7 @@ function PlacementForm({
   onSaved: () => void;
   onDelete?: () => void;
 }) {
-  const [state, formAction] = useFormState<FormState, FormData>(savePrintAreaAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(savePrintAreaAction, null);
   useFormResult(state, onSaved);
 
   return (

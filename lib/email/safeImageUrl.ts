@@ -1,7 +1,9 @@
+import { artworkObject } from "@/lib/downloads/artwork"
 const ALLOWED_HOST_SUFFIXES = ['.supabase.co'] as const
 
 function isAllowedBriefImageUrl(url: string | null | undefined): boolean {
   if (!url?.trim()) return false
+  if (artworkObject(url)) return true
   try {
     const parsed = new URL(url.trim())
     if (parsed.protocol !== 'https:') return false

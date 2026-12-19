@@ -71,6 +71,10 @@ function problems(source: NodeJS.ProcessEnv): string[] {
   }
   const found = Array.from(byName.values());
 
+  if (!!env.TURNSTILE_SECRET_KEY !== !!env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+    found.push("Configure both Turnstile keys together");
+  }
+  if (env.ARTWORK_SIGNING_KEY && env.ARTWORK_SIGNING_KEY.length < 32) found.push("ARTWORK_SIGNING_KEY needs at least 32 characters");
   const liveStripe = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY?.trim() ?? "");
   if (liveStripe && source.VERCEL_ENV !== "production") {
     found.push("STRIPE_SECRET_KEY is a live key outside Vercel production");

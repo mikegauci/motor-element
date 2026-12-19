@@ -27,7 +27,8 @@ function replyHref(message: ContactMessage) {
   return `mailto:${message.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-export default async function AdminMessagePage({ params }: { params: { id: string } }) {
+export default async function AdminMessagePage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   await requireAdmin();
   if (!isUuid(params.id)) notFound();
   const { data: loaded, error } = await getContactMessage(params.id);

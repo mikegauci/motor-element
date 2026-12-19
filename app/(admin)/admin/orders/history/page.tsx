@@ -4,7 +4,8 @@ import { AdminPage } from "@/components/admin/ui/AdminPage";
 import { HistoricalOrders } from "@/components/orders/HistoricalOrders";
 
 export const dynamic = "force-dynamic";
-export default async function HistoryPage({ searchParams }: { searchParams: { page?: string; reviews?: string } }) {
+export default async function HistoryPage({ searchParams: pendingSearchParams }: { searchParams: Promise<{ page?: string; reviews?: string }> }) {
+  const searchParams = await pendingSearchParams;
   await requireAdmin();
   const page = Math.max(1, Math.min(100000, Number.parseInt(searchParams.page || "1", 10) || 1));
   return <AdminPage title="Historical orders" description="Shopify purchases and financial records" actions={<>

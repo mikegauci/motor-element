@@ -1,3 +1,5 @@
+import { challenge } from '@/lib/api/challenge'
+import { reserve } from '@/lib/api/budget'
 import { NextResponse } from 'next/server'
 import { createSignedUpload, isSignedUploadKind, parseDesignId } from '@/lib/downloads/privateDownloads'
 import { enforceRateLimits, ipRule, isSameOriginRequest } from '@/lib/api/rateLimit'
@@ -20,6 +22,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
+  const check = await challenge(request, 'direct-upload')
+  if (check) return check
   const limited = await enforceRateLimits([
     ipRule(request, 'direct-upload', 40, 10 * 60, 'Too many saves. Please wait a few minutes and try again.'),
   ])
@@ -33,6 +37,8 @@ export async function POST(request: Request) {
   }
 
   try {
+    const blocked = await reserve('upload')
+    if (blocked) return blocked
     const { bucket, path, token, ref, publicUrl } = await createSignedUpload(kind, parseDesignId(parsed.data?.designId))
     return NextResponse.json({ bucket, path, token, ref, publicUrl })
   } catch (err: unknown) {

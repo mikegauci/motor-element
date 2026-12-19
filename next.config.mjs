@@ -74,13 +74,34 @@ const shopifyRedirects = [
   ["/collections", "/products"],
 ];
 
+const posthogIngestHost = (process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").replace(/\/$/, "");
+const posthogAssetsHost = posthogIngestHost.replace(/^https:\/\/(\w+)\.i\./, "https://$1-assets.i.");
+
 /** @type {import('next').NextConfig} */
 const baseConfig = {
-  experimental: {
-    instrumentationHook: true,
-    outputFileTracingExcludes: {
-      "*": [".next/server/**/*.map"],
-    },
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/m-relay/static/:path*", destination: `${posthogAssetsHost}/static/:path*` },
+      { source: "/m-relay/array/:path*", destination: `${posthogAssetsHost}/array/:path*` },
+      { source: "/m-relay/:path*", destination: `${posthogIngestHost}/:path*` },
+    ];
+  },
+  poweredByHeader: false,
+  outputFileTracingExcludes: { "/*": [".next/server/**/*.map"] },
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+        { key: "Content-Security-Policy-Report-Only", value: "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob: data:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com; report-uri /api/csp" },
+      ],
+    }];
   },
   async redirects() {
     const renamed = Object.entries(productSlugs).map(([from, to]) => [
@@ -94,6 +115,7 @@ const baseConfig = {
     }));
   },
   images: {
+    qualities: [60, 70, 75, 80, 85, 90, 95, 100],
     remotePatterns: [
       {
         protocol: "https",

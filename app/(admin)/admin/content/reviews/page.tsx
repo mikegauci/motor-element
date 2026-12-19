@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { ReviewsManager } from "@/components/admin/content/ReviewsManager";
 import { getAdminReviews } from "@/lib/supabase/queries/content";
@@ -5,6 +6,7 @@ import { getAdminReviews } from "@/lib/supabase/queries/content";
 export const metadata = { title: "Reviews | Admin" };
 
 export default async function ReviewsContentPage() {
+  await requireAdmin();
   const { data, error } = await getAdminReviews();
 
   return (

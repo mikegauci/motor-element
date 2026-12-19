@@ -36,7 +36,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCustomerPage({ params }: { params: { id: string } }) {
+export default async function AdminCustomerPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   await requireAdmin();
   if (!isUuid(params.id)) notFound();
   const { data: customer, error } = await getCustomerSummary(params.id);

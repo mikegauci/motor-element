@@ -1,3 +1,4 @@
+import { fulfillmentUrl } from "@/lib/downloads/artwork";
 import { getFulfillmentPrintAreas } from "@/lib/supabase/queries/catalog";
 import { orderRef } from "@/lib/orders/orderRef";
 import type { Order, OrderItem, OrderShippingAddress } from "@/types/order";
@@ -105,7 +106,11 @@ async function buildPrintifyOrderPayload(
     throw new Error("Order has no customer email");
   }
 
-  const items = order.items ?? [];
+  const items = await Promise.all((order.items ?? []).map(async item => ({
+    ...item,
+    frontArtworkUrl: await fulfillmentUrl(item.frontArtworkUrl),
+    backArtworkUrl: await fulfillmentUrl(item.backArtworkUrl),
+  })));
   const unprintable = items.filter((item) => !isPrintableItem(item));
   if (items.length === 0 || unprintable.length > 0) {
     throw new Error(
@@ -166,7 +171,7 @@ export async function submitOrder(order: Order): Promise<{
   try {
     const payload = await buildPrintifyOrderPayload(order);
     if (isPrintifyDryRun()) {
-      console.log("[printify] dry run, not submitting", JSON.stringify(payload));
+      console.log("[printify] dry run, not submitting", order.id);
       return { printifyOrderId: null, payload, expressRejected: null };
     }
     return await createWithExpressFallback(payload);

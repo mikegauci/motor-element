@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -62,7 +62,7 @@ export function DropForm(
   const router = useRouter();
   const editing = props.mode === "edit";
   const action = editing ? saveDropAction : createDropAction;
-  const [state, formAction] = useFormState<FormState, FormData>(action, null);
+  const [state, formAction] = useActionState<FormState, FormData>(action, null);
   const drop = editing ? props.drop : null;
 
   const [from, setFrom] = useState(() => toLocalInput(drop?.availableFrom ?? null));

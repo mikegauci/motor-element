@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { createProductAction } from "@/app/(admin)/admin/products/actions";
 import type { FormState } from "@/lib/admin/action";
@@ -24,7 +24,7 @@ function slugify(value: string) {
 
 export function ProductCreateForm() {
   const router = useRouter();
-  const [state, formAction] = useFormState<FormState, FormData>(createProductAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(createProductAction, null);
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
 

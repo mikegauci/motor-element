@@ -1,7 +1,8 @@
+import { reserve } from '@/lib/api/budget'
+import { ARTWORK, artworkUrl, artworkObject } from "@/lib/downloads/artwork";
 import { storefrontSlug } from '@/lib/shop/productSlugs'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
-  buildPublicUrl,
   datedPath,
   requireServiceClient,
   uploadToStorage,
@@ -14,7 +15,7 @@ import { renderSavedDesignForRow, scheduleSavedDesignReminder } from './queue'
 import { sendMarketingEmail } from './sendMarketingEmail'
 
 const SAVED_DESIGN_DAYS = 30
-const SAVED_DESIGN_BUCKET = 'artwork'
+const SAVED_DESIGN_BUCKET = ARTWORK
 const SAVED_DESIGN_FOLDER = 'designs'
 const MAX_REMOTE_COPIES = 16
 const MAX_REMOTE_IMAGE_BYTES = 15 * 1024 * 1024
@@ -57,8 +58,9 @@ async function copyRemoteImage(url: string): Promise<string | null> {
     if (!check.ok) return null
     const ext = check.mime === 'image/jpeg' ? 'jpg' : check.mime.replace('image/', '')
     const path = datedPath(SAVED_DESIGN_FOLDER, `${randomUUID()}.${ext}`)
+    if (await reserve('upload')) return null
     await uploadToStorage(requireServiceClient(), SAVED_DESIGN_BUCKET, path, check.buffer, check.mime)
-    return buildPublicUrl(SAVED_DESIGN_BUCKET, path)
+    return artworkUrl(path)
   } catch (err) {
     console.error('[saved-design] copy failed', err instanceof Error ? err.message : err)
     return null
@@ -71,6 +73,8 @@ async function persistUrls(snapshot: unknown): Promise<unknown> {
   async function resolveString(value: string): Promise<string | null> {
     if (!looksLikeUrl(value)) return value
     if (value.startsWith('data:')) return null
+    const asset = artworkObject(value)
+    if (asset?.path.startsWith("designs/")) return artworkUrl(asset.path)
     if (isOwnStorageUrl(value as unknown)) return value
     if (!isTrustedImageUrl(value)) return null
     if (!copies.has(value)) {

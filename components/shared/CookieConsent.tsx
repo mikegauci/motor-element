@@ -56,8 +56,9 @@ export function CookieConsent() {
         </p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           We use essential cookies to run the shop, like your cart and
-          sign-in. With your OK we may also use analytics to improve the
-          site. See our{" "}
+          sign-in. To improve the site we record how pages are used, with all
+          text and form fields hidden and no cookies. Reject turns this off.
+          With your OK we also use analytics cookies. See our{" "}
           <Link
             href="/privacy#cookies"
             className="text-white underline decoration-ignition underline-offset-4 hover:text-ignition"

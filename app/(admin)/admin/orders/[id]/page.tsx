@@ -27,7 +27,8 @@ import {
   getOrderForAdmin,
 } from "@/lib/supabase/queries/orders";
 import { getProductsByIds } from "@/lib/supabase/queries/products";
-import type { OrderEmailType } from "@/lib/email/templates/orderEmails";
+import { ORDER_EMAIL_TYPES, type OrderEmailType } from "@/lib/email/templates/orderEmails";
+import { renderOrderEmailPreview } from "@/lib/email/sendOrderEmail";
 import type { Order, OrderItem } from "@/types/order";
 import type { Product } from "@/types/product";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
@@ -37,6 +38,7 @@ import { Panel, Row, Section } from "@/components/admin/ui/Detail";
 import { OrderActions } from "@/components/admin/orders/OrderActions";
 import { OrderNoteForm } from "@/components/admin/orders/OrderNoteForm";
 import { ResendEmailButton } from "@/components/admin/orders/ResendEmailButton";
+import { EmailPreviewThumbnail } from "@/components/admin/orders/EmailPreviewThumbnail";
 import {
   DesignerArtworkPanel,
   type DesignerItemView,
@@ -52,6 +54,28 @@ import {
 export const dynamic = "force-dynamic";
 
 const STALE_SENDING_MS = 10 * 60 * 1000;
+
+function isOrderEmailType(type: string): type is OrderEmailType {
+  return (ORDER_EMAIL_TYPES as string[]).includes(type);
+}
+
+async function loadEmailPreviews(order: Order, emails: { type: string }[]) {
+  const types = Array.from(new Set(emails.map((email) => email.type))).filter(isOrderEmailType);
+  const rendered = await Promise.all(
+    types.map(async (type) => {
+      try {
+        const { subject, html } = await renderOrderEmailPreview(order, type);
+        return [type, { subject, html }] as const;
+      } catch (err) {
+        console.error("[admin-order] email preview failed", order.id, type, err);
+        return null;
+      }
+    })
+  );
+  return new Map<string, { subject: string; html: string }>(
+    rendered.filter((entry) => entry !== null)
+  );
+}
 
 function ExternalAnchor({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -204,7 +228,8 @@ function ItemCard({
   );
 }
 
-export default async function AdminOrderDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderDetailPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   await requireAdmin();
   if (!isUuid(params.id)) notFound();
   const { data: order, error } = await getOrderForAdmin(params.id);
@@ -224,6 +249,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
     getProductsByIds(Array.from(new Set(items.map((item) => item.productId)))),
     loadRefundState(order),
   ]);
+  const emailPreviews = await loadEmailPreviews(order, emails.data ?? []);
   const productsById = new Map((products.data ?? []).map((product) => [product.id, product]));
   const address = order.shippingAddress;
   const refundable = refundState ? refundState.amount - refundState.amountRefunded : null;
@@ -479,6 +505,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
                 const resendable =
                   email.status === "failed" ||
                   (email.status === "sending" && Date.parse(email.updatedAt) < staleBefore);
+                const preview = emailPreviews.get(email.type);
                 return (
                   <li key={email.id} className="flex flex-col gap-1 border border-border p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -508,6 +535,15 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
                     {resendable && (
                       <div className="mt-1">
                         <ResendEmailButton orderId={order.id} type={email.type as OrderEmailType} />
+                      </div>
+                    )}
+                    {preview && (
+                      <div className="mt-2">
+                        <EmailPreviewThumbnail
+                          label={humanize(email.type)}
+                          subject={preview.subject}
+                          html={preview.html}
+                        />
                       </div>
                     )}
                   </li>

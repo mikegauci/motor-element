@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { updateProductAction } from "@/app/(admin)/admin/products/actions";
 import type { FormState } from "@/lib/admin/action";
 import { PRODUCT_TYPES, PRODUCT_VISIBILITIES, type Product } from "@/types/product";
@@ -20,7 +20,7 @@ const VISIBILITY_LABELS: Record<string, string> = {
 };
 
 export function ProductDetailsForm({ product }: { product: Product }) {
-  const [state, formAction] = useFormState<FormState, FormData>(updateProductAction, null);
+  const [state, formAction] = useActionState<FormState, FormData>(updateProductAction, null);
   useFormResult(state);
 
   return (

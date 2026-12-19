@@ -42,10 +42,11 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({
-  params,
+  params: pendingParams,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const params = await pendingParams;
   const { data: product } = await getProductBySlug(params.slug);
   if (!product) return { title: "Product not found | Motor Element", robots: { index: false } };
 
@@ -166,10 +167,11 @@ const REVIEWS_ANCHOR = "reviews";
 const MIN_PRODUCT_REVIEWS = 3;
 
 export default async function ProductDetailPage({
-  params,
+  params: pendingParams,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  const params = await pendingParams;
   const { data: product } = await getProductBySlug(params.slug);
   if (!product) notFound();
 

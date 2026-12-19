@@ -16,7 +16,7 @@ import {
   prefersMarkdown,
 } from "@/lib/seo/markdownNegotiation";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   try {
     return await guardRequest(request);
   } catch (error) {
@@ -56,7 +56,18 @@ function negotiateMarkdown(request: NextRequest) {
   return null;
 }
 
+function stripTrailingSlash(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname.length < 2 || !pathname.endsWith("/")) return null;
+  const url = new URL(request.url);
+  url.pathname = pathname.replace(/\/+$/, "") || "/";
+  return NextResponse.redirect(url, 308);
+}
+
 async function guardRequest(request: NextRequest) {
+  const trailingSlashRedirect = stripTrailingSlash(request);
+  if (trailingSlashRedirect) return trailingSlashRedirect;
+
   const savedCodeRedirect = captureSavedCode(request);
   if (savedCodeRedirect) return savedCodeRedirect;
 
@@ -116,5 +127,5 @@ async function guardRequest(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|m-relay).*)"],
 };

@@ -1,5 +1,6 @@
 'use client'
 
+import { checkedFetch } from '@/lib/api/checkedFetch'
 import { useState, useEffect } from 'react'
 import type { Revision } from '@/components/shop/customizer/types'
 import { PENDING_GENERATION_KEY } from '@/components/shop/customizer/constants'
@@ -112,7 +113,7 @@ export function useCarGeneration(deps: CarGenerationDeps) {
       const currentIllustrationUrl = baseIllustrationUrl
         ? await flattenToWhite(baseIllustrationUrl)
         : undefined
-      const res = await fetch('/api/generate', {
+      const res = await checkedFetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -18,7 +18,7 @@ const PING_INTERVAL_MS = 60_000;
 const MAX_PINGS_PER_PAGE = 30;
 
 function isTrackedPath(pathname: string) {
-  return !pathname.startsWith("/admin") && !pathname.startsWith("/api");
+  return !pathname.startsWith("/auth/") && !pathname.startsWith("/admin") && !pathname.startsWith("/api");
 }
 
 function withPageUrl<T extends { url: string }>(event: T): T | null {
@@ -33,18 +33,19 @@ export function Observability() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const initial = readConsent() === "accepted";
-    setConsented(initial);
+    if (!isTrackedPath(pathname)) return;
+    const initial = readConsent();
+    setConsented(initial === "accepted");
     startPostHog(initial);
 
     const onChange = (event: Event) => {
-      const accepted = (event as CustomEvent<string>).detail === "accepted";
-      setConsented(accepted);
-      applyPostHogConsent(accepted);
+      const choice = (event as CustomEvent<string>).detail === "accepted" ? "accepted" : "rejected";
+      setConsented(choice === "accepted");
+      applyPostHogConsent(choice);
     };
     window.addEventListener(CONSENT_CHANGE_EVENT, onChange);
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (pathname?.startsWith("/admin")) markInternalBrowser();
@@ -60,7 +61,7 @@ export function Observability() {
     return () => window.clearInterval(timer);
   }, [pathname]);
 
-  if (!consented) return null;
+  if (!consented || !isTrackedPath(pathname)) return null;
 
   return (
     <>

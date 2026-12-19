@@ -123,8 +123,6 @@ export async function sendDesignerBrief(
     itemCount: safeItems.length,
     hasApiKey: Boolean(process.env.RESEND_API_KEY),
     subjects: safeItems.map((item) => `${item.productType} / ${item.color}`),
-    photoUrls: safeItems.map((item) => item.customerPhotoUrl),
-    backgroundUrls: safeItems.map((item) => item.backgroundUrl ?? null),
     hasNotes: safeItems.map((item) => Boolean(item.customerNotes?.trim())),
     hasRequestedText: safeItems.map((item) => Boolean(item.requestedText?.trim())),
   })

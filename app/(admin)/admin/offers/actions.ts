@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { adminAction, fail, ok } from "@/lib/admin/action";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +10,7 @@ import { termsFrom } from "@/lib/offers/rules";
 import type { Json } from "@/types/supabase";
 
 export const saveOfferSettingsAction = adminAction(
+  "saveOfferSettings",
   z.object({ settings: z.unknown() }),
   async ({ settings }, { user }) => {
     const parsed = offerSettingsSchema.safeParse(settings);
@@ -24,13 +25,14 @@ export const saveOfferSettingsAction = adminAction(
       updated_by: user.id,
     });
     if (error) return fail(error.message);
-    revalidateTag(OFFER_SETTINGS_TAG);
+    updateTag(OFFER_SETTINGS_TAG);
     revalidatePath("/", "layout");
     return ok(undefined, "Offers saved and live");
   }
 );
 
 export const previewArtworkEmailAction = adminAction(
+  "previewArtworkEmail",
   z.object({ artwork: offerSettingsSchema.shape.artwork }),
   async ({ artwork }) => {
     const expires = Date.now() + artwork.expiryHours * 3600000;

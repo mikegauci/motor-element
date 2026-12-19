@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
@@ -8,7 +9,9 @@ import { POLICY_SLUGS, policyKey, type PolicySlug } from "@/lib/content/schemas"
 
 export const metadata = { title: "Edit policy | Admin" };
 
-export default async function PolicyEditPage({ params }: { params: { slug: string } }) {
+export default async function PolicyEditPage({ params: pendingParams }: { params: Promise<{ slug: string }> }) {
+  await requireAdmin();
+  const params = await pendingParams;
   if (!(POLICY_SLUGS as readonly string[]).includes(params.slug)) notFound();
   const slug = params.slug as PolicySlug;
   const { data, error } = await getAdminContent(policyKey(slug));

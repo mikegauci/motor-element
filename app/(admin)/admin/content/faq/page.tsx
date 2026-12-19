@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 import { AdminError, AdminPage } from "@/components/admin/ui/AdminPage";
 import { FaqManager } from "@/components/admin/content/FaqManager";
@@ -7,6 +8,7 @@ import { getAdminFaqGroups } from "@/lib/supabase/queries/content";
 export const metadata = { title: "FAQ | Admin" };
 
 export default async function FaqContentPage() {
+  await requireAdmin();
   const { data, error } = await getAdminFaqGroups();
 
   return (

@@ -12,7 +12,7 @@ export default function StickyCartBar({
   busy,
   onAction,
 }: {
-  targetRef: React.RefObject<HTMLElement>;
+  targetRef: React.RefObject<HTMLElement | null>;
   price: string;
   stepLabel: string;
   actionLabel: string;

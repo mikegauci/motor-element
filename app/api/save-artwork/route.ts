@@ -1,3 +1,4 @@
+import { reserve } from '@/lib/api/budget'
 import { persistArtworkPngBuffer } from '@/lib/customizer/persistArtworkToSupabase'
 import { enforceRateLimits, ipRule } from '@/lib/api/rateLimit'
 import { checkImageBuffer, imageError, rejectLargeBody } from '@/lib/api/imageInput'
@@ -47,6 +48,8 @@ export async function POST(request: Request) {
       }
     }
 
+    const blocked = await reserve('upload')
+    if (blocked) return blocked
     const result = await persistArtworkPngBuffer({
       buffer: check.buffer,
       contentType: check.mime,
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
     })
     if (!result) {
       return Response.json(
-        { error: 'Supabase not configured (set SUPABASE_SECRET_KEY and NEXT_PUBLIC_SUPABASE_URL)' },
+        { error: 'Image storage is temporarily unavailable.' },
         { status: 503 }
       )
     }
@@ -63,6 +66,6 @@ export async function POST(request: Request) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err)
     console.error('[save-artwork]', message)
-    return Response.json({ error: message }, { status: 500 })
+    return Response.json({ error: 'Image processing failed. Please try again.' }, { status: 500 })
   }
 }
