@@ -13,7 +13,7 @@ create policy "offer_settings_public_read" on public.offer_settings
 
 create policy "offer_settings_admin_all" on public.offer_settings
   for all to authenticated
-  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-  with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin' and (select private.active_staff()))
+  with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin' and (select private.active_staff()));
 
 alter table public.orders add column offer_terms jsonb;
