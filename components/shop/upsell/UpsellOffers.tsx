@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { CartPreview } from "@/components/shared/CartPreview";
 import { useRouter } from "next/navigation";
 import { Check, Plus, SlidersHorizontal, X } from "lucide-react";
@@ -8,7 +8,6 @@ import { useCart, type CartItem } from "@/hooks/useCart";
 import { getBlankMockupImage } from "@/components/shop/customizer/constants";
 import {
   BRAND_TEE_NAME,
-  BUNDLE_DISCOUNT_PERCENT,
   UPSELL_DISMISS_KEY,
   bundleUnitPrice,
   designRef,
@@ -17,9 +16,9 @@ import {
   hasBrandTee,
   BRAND_TEE_DESIGNS,
   BRAND_TEE_POSITIONS,
-  BRAND_TEE_LIST_PRICE_CENTS,
-  BRAND_TEE_DISCOUNT_PERCENT,
 } from "@/lib/shop/upsells";
+import { useCartOffers } from "@/components/providers/OfferSettingsProvider";
+import { fillCopy, type CartOfferSettings } from "@/lib/offers/settings";
 import type { BrandTeeOffer, UpsellCatalog, UpsellProduct } from "@/types/upsell";
 import { cartItemOppositeSideFeeCents } from "@/lib/shop/oppositeSide";
 import {
@@ -32,31 +31,16 @@ import {
 import { BUNDLE_PARAM, hasDesign, startBundleCustomize } from "@/components/shop/customizer/designHandoff";
 
 import {
-  bundleColor, bundlePreview, cachedPreview, closestColor, loadCatalog, unique,
+  bundleColor, bundlePreview, closestColor, loadCatalog, unique,
 } from "./previewCache";
 
-function useObjectUrl(factory: (() => Promise<Blob>) | null, key: string) {
-  const [state, setState] = useState<{ key: string; url: string | null; blob: Blob | null; failed: boolean }>();
-  const factoryRef = useRef(factory);
-  factoryRef.current = factory;
-  useEffect(() => {
-    const render = factoryRef.current;
-    if (!render) return;
-    let cancelled = false;
-    let created: string | undefined;
-    cachedPreview(key, render).then((blob) => {
-      if (cancelled) return;
-      created = URL.createObjectURL(blob);
-      setState({ key, url: created, blob, failed: false });
-    }).catch(() => {
-      if (!cancelled) setState({ key, url: null, blob: null, failed: true });
-    });
-    return () => {
-      cancelled = true;
-      if (created) URL.revokeObjectURL(created);
-    };
-  }, [key]);
-  return state?.key === key ? state : { url: null, blob: null, failed: false };
+import { useObjectUrl } from "./useObjectUrl";
+
+const UpsellPreviewContext = createContext<((message: string) => void) | null>(null);
+
+function useOffers(override?: CartOfferSettings) {
+  const context = useCartOffers();
+  return override ?? context;
 }
 
 function OptionSelect({
@@ -194,8 +178,17 @@ function OfferCard({
   );
 }
 
-function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: CartItem }) {
+function BundleOffer({
+  product,
+  anchor,
+  offers,
+}: {
+  product: UpsellProduct;
+  anchor: CartItem;
+  offers: CartOfferSettings;
+}) {
   const { addItem, closeCart } = useCart();
+  const previewNotice = useContext(UpsellPreviewContext);
   const router = useRouter();
   const colors = useMemo(() => unique(product.variants.map((v) => v.color)), [product]);
   const [color, setColor] = useState(() => bundleColor(product.type, colors, anchor.color));
@@ -249,6 +242,10 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
 
   async function add() {
     if (!variant || !sourceRef || !mockup.blob) return;
+    if (previewNotice) {
+      previewNotice(`Preview only. ${product.name} · ${activeSize} would be added at ${formatCents(bundleUnitPrice(listPrice, offers))}.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -312,11 +309,12 @@ function BundleOffer({ product, anchor }: { product: UpsellProduct; anchor: Cart
       failed={mockup.failed}
       mockupUrl={mockup.url}
       listPrice={listPrice}
-      price={bundleUnitPrice(listPrice)}
-      badge={`-${BUNDLE_DISCOUNT_PERCENT}%`}
+      price={bundleUnitPrice(listPrice, offers)}
+      badge={offers.bundle.percent ? `-${offers.bundle.percent}%` : undefined}
       busy={busy}
       error={error}
       onAdd={add}
+      addLabel={offers.bundle.buttonText}
       onCustomize={canCustomize ? customize : undefined}
     >
       <OptionSelect label={`${product.name} color`} value={color} options={colors} onChange={setColor} />
@@ -330,13 +328,16 @@ function BrandTeeAddon({
   anchor,
   editing,
   onDone,
+  offers,
 }: {
   offer: BrandTeeOffer;
   anchor: CartItem | null;
   editing?: CartItem;
   onDone?: () => void;
+  offers: CartOfferSettings;
 }) {
   const { addItem, replaceItem } = useCart();
+  const previewNotice = useContext(UpsellPreviewContext);
   const colorNames = Object.keys(offer.sizesByColor);
   const [color, setColor] = useState(() => closestColor(colorNames, editing?.color ?? anchor?.color ?? "Black"));
   const sizes = offer.sizesByColor[color] ?? [];
@@ -359,6 +360,10 @@ function BrandTeeAddon({
 
   async function add(mode: "add" | "update" | "new" = "add") {
     if (!mockup.blob || !printUrl) return;
+    if (previewNotice) {
+      previewNotice(`Preview only. ${BRAND_TEE_NAME} · ${color} · ${size} would be added at ${formatCents(offer.price)}.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -396,14 +401,14 @@ function BrandTeeAddon({
       failed={mockup.failed}
       mockupUrl={mockup.url}
       price={offer.price}
-      listPrice={BRAND_TEE_LIST_PRICE_CENTS}
-      badge={`-${BRAND_TEE_DISCOUNT_PERCENT}%`}
+      listPrice={offer.listPrice}
+      badge={offers.brandTee.enabled && offers.brandTee.percent ? `-${offers.brandTee.percent}%` : undefined}
       busy={busy}
       error={error}
+      addLabel={editing ? "Update" : offers.brandTee.buttonText}
       onAdd={() => add(editing ? "update" : "add")}
       {...(editing
         ? {
-            addLabel: "Update",
             busyLabel: "Saving…",
             secondaryLabel: "Add as new",
             onSecondary: () => add("new"),
@@ -424,6 +429,7 @@ function BrandTeeAddon({
 }
 
 export function BrandTeeEditor({ item, onDone }: { item: CartItem; onDone: () => void }) {
+  const offers = useCartOffers();
   const [offer, setOffer] = useState<BrandTeeOffer | null | undefined>(undefined);
   useEffect(() => {
     let active = true;
@@ -444,15 +450,27 @@ export function BrandTeeEditor({ item, onDone }: { item: CartItem; onDone: () =>
       </p>
     );
   }
-  return <BrandTeeAddon offer={offer} anchor={null} editing={item} onDone={onDone} />;
+  return <BrandTeeAddon offer={offer} anchor={null} editing={item} onDone={onDone} offers={offers} />;
 }
 
-export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page" }) {
+export function UpsellOffers({
+  layout = "drawer",
+  preview,
+}: {
+  layout?: "drawer" | "page";
+  preview?: { catalog: UpsellCatalog; offers: CartOfferSettings; onNotice: (message: string) => void };
+}) {
   const { items } = useCart();
-  const [catalog, setCatalog] = useState<UpsellCatalog | null>(null);
+  const offers = useOffers(preview?.offers);
+  const [loaded, setCatalog] = useState<UpsellCatalog | null>(null);
+  const catalog = preview?.catalog ?? loaded;
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
+    if (preview) {
+      setDismissed(false);
+      return;
+    }
     setDismissed(sessionStorage.getItem(UPSELL_DISMISS_KEY) === "1");
     let active = true;
     loadCatalog().then((data) => {
@@ -461,7 +479,7 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
     return () => {
       active = false;
     };
-  }, []);
+  }, [preview]);
 
   const anchor = useMemo(
     () => [...items].reverse().find((item) => designRef(item)) ?? null,
@@ -489,6 +507,10 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
   if (dismissed || !catalog || (bundleProducts.length === 0 && !showBrandTee)) return null;
 
   function dismiss() {
+    if (preview) {
+      preview.onNotice("Preview only. Customers who dismiss the offer don't see it again this session.");
+      return;
+    }
     sessionStorage.setItem(UPSELL_DISMISS_KEY, "1");
     setDismissed(true);
   }
@@ -499,17 +521,21 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
       : "border border-border bg-carbon p-4 sm:p-6";
   const grid = layout === "drawer" ? "flex flex-col gap-3" : "grid gap-3 lg:grid-cols-2";
 
+  const bundleCopy = fillCopy(offers.bundle.description, offers.bundle);
+  const brandCopy = fillCopy(offers.brandTee.description, offers.brandTee);
+
   return (
-    <section aria-label="Complete the set" className={wrapper}>
+    <UpsellPreviewContext.Provider value={preview?.onNotice ?? null}>
+    <section aria-label={offers.bundle.heading} className={wrapper}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="font-heading text-lg text-white">
-            {bundleProducts.length > 0 ? "COMPLETE THE SET" : "MOTOR ELEMENT TEE"}
+            {bundleProducts.length > 0 ? offers.bundle.heading : offers.brandTee.heading}
           </h3>
           <p className="font-body text-xs text-muted">
-            {showBrandTee && `Save ${BRAND_TEE_DISCOUNT_PERCENT}% on the Motor Element Tee.`}
+            {showBrandTee && brandCopy}
             {showBrandTee && bundleProducts.length > 0 && " "}
-            {bundleProducts.length > 0 && `Save ${BUNDLE_DISCOUNT_PERCENT}% on gear with your design.`}
+            {bundleProducts.length > 0 && bundleCopy}
           </p>
         </div>
         <button
@@ -523,13 +549,14 @@ export function UpsellOffers({ layout = "drawer" }: { layout?: "drawer" | "page"
       </div>
       <div className={grid}>
         {showBrandTee && catalog.brandTee && (
-          <BrandTeeAddon offer={catalog.brandTee} anchor={anchor} />
+          <BrandTeeAddon offer={catalog.brandTee} anchor={anchor} offers={offers} />
         )}
         {anchor &&
           bundleProducts.map((product) => (
-            <BundleOffer key={`${product.id}-${anchorRef}`} product={product} anchor={anchor} />
+            <BundleOffer key={`${product.id}-${anchorRef}`} product={product} anchor={anchor} offers={offers} />
           ))}
       </div>
     </section>
+    </UpsellPreviewContext.Provider>
   );
 }

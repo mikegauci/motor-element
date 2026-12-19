@@ -38,7 +38,9 @@ import {
 import { PRODUCT_PROMISE, productCopy } from "@/lib/shop/productContent";
 import { isFrontOnlyProduct } from "@/lib/shop/wallArt";
 import { VARIANT_COLOR_PARAM, VARIANT_SIZE_PARAM, variantParamKey } from "@/lib/shop/variantParams";
-import { BUNDLE_DISCOUNT_PERCENT, bundleUnitPrice, designRef } from "@/lib/shop/upsells";
+import { bundleUnitPrice, designRef } from "@/lib/shop/upsells";
+import { useCartOffers } from "@/components/providers/OfferSettingsProvider";
+import { bundleAllows } from "@/lib/offers/settings";
 import {
   EDIT_PARAM,
   endDesignHandoff,
@@ -110,6 +112,8 @@ export default function ProductPage({
   renderActions?: (context: ProductActionContext) => React.ReactNode;
 }) {
   const { addItem, replaceItem, openCart, items: cartItems, hydrated: cartHydrated } = useCart();
+  const offers = useCartOffers();
+  const bundlePercent = offers.bundle.percent;
   const {
     setTshirtBaseImage, tshirtBaseImage, artworkUrl, compositeDataUrl,
     artworkOnlyDataUrl, textOnlyDataUrl, cornersOnlyDataUrl,
@@ -311,9 +315,11 @@ export default function ProductPage({
       : null;
   const bundleApplies =
     !!bundleSourceRef &&
+    bundleAllows(offers, product.id) &&
+    bundlePercent > 0 &&
     cartItems.some((item) => item.type !== product.type && designRef(item) === bundleSourceRef);
   const itemPrice = bundleApplies
-    ? bundleUnitPrice(displayPrice + oppositeSideCents)
+    ? bundleUnitPrice(displayPrice + oppositeSideCents, offers)
     : displayPrice + oppositeSideCents;
   const ctaPrice = formatPrice(itemPrice + addonCents);
   const steps = productStepStatus({
@@ -1197,8 +1203,8 @@ export default function ProductPage({
               {bundleSourceRef && !editLine && (
                 <p role="status" className="mt-6 border border-border bg-obsidian px-4 py-3 text-sm text-muted">
                   {bundleApplies
-                    ? `Your design is loaded. Change anything you like: it stays ${BUNDLE_DISCOUNT_PERCENT}% off while the original is in your cart.`
-                    : `Your design is loaded. The ${BUNDLE_DISCOUNT_PERCENT}% bundle price needs the original item in your cart.`}
+                    ? `Your design is loaded. Change anything you like: it stays ${bundlePercent}% off while the original is in your cart.`
+                    : `Your design is loaded. The ${bundlePercent}% bundle price needs the original item in your cart.`}
                 </p>
               )}
               {savedDesignNotice && (

@@ -1,3 +1,4 @@
+import { requireServiceClient } from "@/lib/supabase/storage";
 import { sendAdminAlert } from "@/lib/email/sendAdminAlert";
 import {
   sendDesignerBrief,
@@ -7,6 +8,7 @@ import { submitOrder } from "@/lib/printify/submitOrder";
 import { getStorefrontProductsByIds } from "@/lib/supabase/queries/products";
 import {
   addOrderEvent,
+  getOrderById,
   transitionOrderStatus,
   updateOrderPrintifyId,
 } from "@/lib/supabase/queries/orders";
@@ -89,7 +91,7 @@ export async function fulfillOrder(
   order: Order,
   stripeEventId?: string
 ): Promise<FulfillmentOutcome> {
-  if (order.printifyOrderId) return "already_submitted";
+  if (order.combinedShipping || order.printifyOrderId) return "already_submitted";
 
   const items = order.items ?? [];
   const designerItems = items.filter(
@@ -112,7 +114,18 @@ export async function fulfillOrder(
   }
 
   try {
-    const { printifyOrderId, payload, expressRejected } = await submitOrder(order);
+    const combined: OrderItem[] = [];
+    if (order.hasCombinedShipping) {
+      const { data, error } = await requireServiceClient().from("orders").select("id")
+        .eq("offer_parent_id", order.id).eq("combined_shipping", true).eq("status", "paid");
+      if (error) throw new Error(error.message);
+      for (const row of data) {
+        const { data: child } = await getOrderById(row.id);
+        if (!child?.items?.length || child.status !== "paid") throw new Error("Shared order changed");
+        combined.push(...child.items);
+      }
+    }
+    const { printifyOrderId, payload, expressRejected } = await submitOrder({...order, items:[...items,...combined]});
 
     if (!printifyOrderId) {
       await addOrderEvent({

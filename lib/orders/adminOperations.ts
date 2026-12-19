@@ -1,3 +1,5 @@
+import { sendArtworkOffer } from "@/lib/offers/email";
+import { issueOfferTerms } from "@/lib/offers/server";
 import { ARTWORK } from "@/lib/downloads/artwork";
 import { fail, ok, type ActionResult } from "@/lib/admin/action";
 import { createSignedUpload, storedDownloadObject } from "@/lib/downloads/privateDownloads";
@@ -37,12 +39,12 @@ const CANCELLABLE_STATUSES: OrderStatus[] = [
 const RETRYABLE_STATUSES: OrderStatus[] = ["paid", "fulfillment_failed"];
 
 export function canRetryFulfillment(order: Order): boolean {
-  return RETRYABLE_STATUSES.includes(order.status) && !order.printifyOrderId;
+  return !order.combinedShipping && RETRYABLE_STATUSES.includes(order.status) && !order.printifyOrderId;
 }
 
 export function canCancelOrder(order: Order): boolean {
   return (
-    CANCELLABLE_STATUSES.includes(order.status) &&
+    !order.combinedShipping && !order.hasCombinedShipping && CANCELLABLE_STATUSES.includes(order.status) &&
     (!order.printifyOrderId || isPrintifyCancellable(order.printifyStatus))
   );
 }
@@ -163,6 +165,10 @@ export async function retryFulfillment(
   const fresh = await loadOrder(order.id);
   if (!fresh) return fail("Order not found.");
   const outcome = await fulfillOrder(fresh);
+  if (outcome === "submitted" && fresh.items?.some(item => item.artworkApprovedAt)) {
+    await issueOfferTerms(fresh, "artwork").catch(() => console.error("[offers] terms not issued", fresh.id));
+    await sendArtworkOffer(fresh);
+  }
 
   switch (outcome) {
     case "submitted":
@@ -195,6 +201,10 @@ export async function refundOrder(
     });
   }
 
+  if ((order.combinedShipping || order.hasCombinedShipping) &&
+      (input.cancelPrintify || (input.amount === remaining && !order.printifyOrderId && order.hasCombinedShipping))) {
+    return fail("Shared shipment. Review both orders and resolve fulfilment before refunding.");
+  }
   if (input.cancelPrintify) {
     const cancelled = await cancelAtPrintify(order, admin);
     if (!cancelled.ok) return cancelled;
@@ -254,6 +264,7 @@ export async function cancelOrder(
 ): Promise<ActionResult<null>> {
   const order = await loadOrder(input.orderId);
   if (!order) return fail("Order not found.");
+  if (order.combinedShipping || order.hasCombinedShipping) return fail("Shared shipment. Review both orders before cancelling at Printify.");
   if (!CANCELLABLE_STATUSES.includes(order.status)) {
     return fail(`Orders that are ${order.status.replace(/_/g, " ")} can't be cancelled.`);
   }
@@ -453,6 +464,10 @@ export async function approveDesignerArtwork(
   const fresh = await loadOrder(order.id);
   if (!fresh) return fail("Order not found.");
   const outcome = await fulfillOrder(fresh);
+  if (outcome === "submitted") {
+    await issueOfferTerms(fresh, "artwork").catch(() => console.error("[offers] terms not issued", fresh.id));
+    await sendArtworkOffer(fresh);
+  }
   switch (outcome) {
     case "submitted":
       return ok(null, "Approved and sent to Printify");

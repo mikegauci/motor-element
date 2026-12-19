@@ -1,5 +1,7 @@
 import { artworkObject } from "@/lib/downloads/artwork";
 import { darkHeatherVariants } from "@/lib/printify/brandTee";
+import { getOfferSettings } from "@/lib/offers/settingsServer";
+import { bundleAllows, discountedPrice, effectivePercent, type CartOfferSettings } from "@/lib/offers/settings";
 import { siteUrl } from "@/lib/email/layout";
 import { getProductById } from "@/lib/supabase/queries/products";
 import { findCheckoutVariant, isPurchasable } from "@/lib/supabase/queries/catalog";
@@ -26,14 +28,11 @@ import { getDropStock, getDropsByProductIds } from "@/lib/supabase/queries/drops
 import { dropPhase } from "@/lib/drops/phase";
 import type { ProductDrop } from "@/types/drop";
 import {
-  BRAND_TEE_PRICE_CENTS,
   BRAND_TEE_LIST_PRICE_CENTS,
   BRAND_TEE_PRODUCT_SLUG,
   BRAND_TEE_SIZES,
-  BUNDLE_DISCOUNT_PERCENT,
   brandTeeColor,
   brandTeePrintPath,
-  bundleUnitPrice,
   lineKindOf,
 } from "@/lib/shop/upsells";
 
@@ -195,7 +194,10 @@ export async function priceCheckoutItems(
         .filter((id): id is string => typeof id === "string" && UUID_PATTERN.test(id))
     )
   );
-  const { data: drops, error: dropsError } = await getDropsByProductIds(requestedIds);
+  const [{ data: drops, error: dropsError }, offers] = await Promise.all([
+    getDropsByProductIds(requestedIds),
+    getOfferSettings(),
+  ]);
   if (!drops) throw new Error(`Drop lookup failed: ${dropsError}`);
   const now = Date.now();
 
@@ -246,7 +248,7 @@ export async function priceCheckoutItems(
       const lineKind = drop && item.kind === "bundle" ? undefined : lineKindOf(item.kind);
 
       if (lineKind === "brand") {
-        return priceBrandTee(item, product, size, color, {
+        return priceBrandTee(item, product, size, color, offers, {
           printifyProductId,
           printifyVariantId,
         });
@@ -395,7 +397,7 @@ export async function priceCheckoutItems(
 
   if (!allowNonPublic) await assertDropStock(drafts);
 
-  return drafts.map((line) => applyBundlePricing(line, drafts));
+  return drafts.map((line) => applyBundlePricing(line, drafts, offers));
 }
 
 export function dropStockMessage(name: string, left: number): string {
@@ -425,9 +427,11 @@ async function assertDropStock(lines: DraftLine[]): Promise<void> {
   }
 }
 
-function applyBundlePricing(line: DraftLine, all: DraftLine[]): PricedLine {
+function applyBundlePricing(line: DraftLine, all: DraftLine[], offers: CartOfferSettings): PricedLine {
   const { bundleSourceRef, ...priced } = line;
-  if (!bundleSourceRef) return priced;
+  if (!bundleSourceRef || !bundleAllows(offers, priced.order.productId) || offers.bundle.percent === 0) {
+    return priced;
+  }
   const sameDesign =
     priced.order.illustrationMode !== "designer" ||
     priced.order.customization.customerPhotoUrl === bundleSourceRef;
@@ -443,11 +447,11 @@ function applyBundlePricing(line: DraftLine, all: DraftLine[]): PricedLine {
     ...priced,
     order: {
       ...priced.order,
-      price: bundleUnitPrice(priced.order.price),
+      price: discountedPrice(priced.order.price, offers.bundle.percent),
       customization: {
         ...priced.order.customization,
         lineKind: "bundle",
-        bundleDiscountPercent: BUNDLE_DISCOUNT_PERCENT,
+        bundleDiscountPercent: offers.bundle.percent,
         listPrice: priced.order.price,
       },
     },
@@ -469,6 +473,7 @@ function priceBrandTee(
   product: Product,
   size: string,
   color: string,
+  offers: CartOfferSettings,
   ids: { printifyProductId: string; printifyVariantId: number }
 ): DraftLine {
   const brandColor = brandTeeColor(color);
@@ -488,7 +493,7 @@ function priceBrandTee(
       quantity: item.quantity,
       size,
       color: brandColor,
-      price: BRAND_TEE_PRICE_CENTS,
+      price: discountedPrice(BRAND_TEE_LIST_PRICE_CENTS, effectivePercent(offers.brandTee)),
       addonsTotal: 0,
       printifyProductId: ids.printifyProductId,
       printifyVariantId: ids.printifyVariantId,

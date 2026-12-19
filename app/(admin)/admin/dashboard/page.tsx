@@ -160,6 +160,7 @@ export default async function AdminDashboardPage({
     <AdminPage title="Dashboard" description={`${range.label} · amounts in USD`} actions={
       <>
         <Link className={buttonClass.secondary} href="/admin/orders?status=attention">Needs attention</Link>
+        <Link className={buttonClass.secondary} href="/admin/offers">Manage offers</Link>
         <Link className={buttonClass.secondary} href="/admin/studio">Open Studio</Link>
         <Link className={buttonClass.primary} href="/admin/products/new">+ Add product</Link>
       </>

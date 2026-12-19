@@ -1,3 +1,6 @@
+import { verifiedBuyer } from "@/lib/offers/server";
+import { issueTerms } from "@/lib/offers/rules";
+import { getOfferSettings } from "@/lib/offers/settingsServer";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { Stripe } from "@/lib/stripe/client";
@@ -145,6 +148,7 @@ async function handleCheckout(request: Request) {
     total: orderTotal(lines) + amountShipping,
     channel: "web",
     marketingOptIn: parsed.data?.marketingOptIn === true,
+    offerTerms: issueTerms(null, "confirmation", (await getOfferSettings()).confirmation),
     shippingMethod,
     amountShipping,
     items: lines.map((line) => line.order),
@@ -190,6 +194,7 @@ async function handleCheckout(request: Request) {
       origin,
       expiresInMinutes: hasDrop ? DROP_CHECKOUT_EXPIRY_MINUTES : CHECKOUT_EXPIRY_MINUTES,
       recovery: !hasDrop,
+      buyer: hasDrop ? null : await verifiedBuyer().catch(() => null),
       analyticsId: validAnalyticsId(parsed.data?.analyticsId),
       ...(promotion && { promotionCodeId: promotion.id }),
     });

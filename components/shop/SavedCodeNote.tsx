@@ -4,13 +4,15 @@ import { useCart } from "@/hooks/useCart";
 import { useSavedCode } from "@/hooks/useSavedCode";
 import { codeBeatsBundle } from "@/lib/conversion/savedCode";
 import { cartBundleSavingsCents } from "@/lib/shop/upsells";
+import { useCartOffers } from "@/components/providers/OfferSettingsProvider";
 
 export function SavedCodeNote({ className = "" }: { className?: string }) {
   const { items, totalPrice } = useCart();
   const saved = useSavedCode();
+  const offers = useCartOffers();
   if (!saved || items.length === 0) return null;
 
-  const bundleSavingsCents = cartBundleSavingsCents(items);
+  const bundleSavingsCents = cartBundleSavingsCents(items, offers);
   const useCode = codeBeatsBundle({
     bundleSavingsCents,
     discountedSubtotalCents: totalPrice,
